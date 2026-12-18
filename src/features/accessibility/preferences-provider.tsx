@@ -118,32 +118,44 @@ export function PreferencesProvider({
 
   React.useEffect(() => {
     document.documentElement.lang = locale;
-    const msgs = messagesByLocale[locale] as {
-      meta?: {
-        title?: string;
-        designSystemTitle?: string;
-        trackTitle?: string;
-        verifyTitle?: string;
-        birthApplyTitle?: string;
-        deathApplyTitle?: string;
-        payTitle?: string;
-      };
-    };
+    const msgs = messagesByLocale[locale] as { meta?: Record<string, string> };
     if (typeof window !== 'undefined' && msgs?.meta) {
       const path = window.location.pathname;
-      const nextTitle = path.startsWith('/design-system')
-        ? msgs.meta.designSystemTitle
-        : path.startsWith('/track')
-          ? msgs.meta.trackTitle
-          : path.startsWith('/verify')
-            ? msgs.meta.verifyTitle
-            : path.startsWith('/services/birth/apply')
-              ? msgs.meta.birthApplyTitle
-              : path.startsWith('/services/death/apply')
-                ? msgs.meta.deathApplyTitle
-                : path.startsWith('/pay')
-                  ? msgs.meta.payTitle
-                  : msgs.meta.title;
+      const routeTitleMap: [string, string][] = [
+        ['/services/birth/apply', 'birthApplyTitle'],
+        ['/services/birth/correction', 'birthCorrectionTitle'],
+        ['/services/birth/reprint', 'birthReprintTitle'],
+        ['/services/birth/cancel', 'cancelTitle'],
+        ['/services/death/apply', 'deathApplyTitle'],
+        ['/services/death/correction', 'deathCorrectionTitle'],
+        ['/services/death/reprint', 'deathReprintTitle'],
+        ['/services', 'servicesTitle'],
+        ['/guides/process', 'howToApplyTitle'],
+        ['/guides/fees-documents', 'feesDocumentsTitle'],
+        ['/guides/faq', 'faqTitle'],
+        ['/guides', 'guidesTitle'],
+        ['/laws/statistics', 'statisticsTitle'],
+        ['/laws', 'lawsTitle'],
+        ['/design-system', 'designSystemTitle'],
+        ['/track', 'trackTitle'],
+        ['/verify', 'verifyTitle'],
+        ['/print', 'printTitle'],
+        ['/pay', 'payTitle'],
+        ['/login', 'loginTitle'],
+        ['/staff/login', 'loginTitle'],
+        ['/user/create', 'registerTitle'],
+        ['/staff/create-user', 'registerTitle'],
+        ['/forgot-password', 'forgotPasswordTitle'],
+        ['/dashboard', 'dashboardTitle'],
+        ['/help', 'helpTitle'],
+        ['/sitemap', 'sitemapTitle'],
+        ['/privacy', 'privacyTitle'],
+        ['/accessibility', 'accessibilityTitle'],
+      ];
+      const matched = routeTitleMap.find(
+        ([prefix]) => path === prefix || path.startsWith(`${prefix}/`),
+      );
+      const nextTitle = matched ? msgs.meta[matched[1]] : msgs.meta.title;
       if (nextTitle) document.title = nextTitle;
     }
   }, [locale, messagesByLocale]);

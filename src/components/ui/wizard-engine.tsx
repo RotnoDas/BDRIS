@@ -338,6 +338,7 @@ export function WizardShell<TData>({
     if (prevStepRef.current !== wizard.stepIndex) {
       prevStepRef.current = wizard.stepIndex;
       stepTopRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      stepTopRef.current?.focus({ preventScroll: true });
     }
   }, [wizard.stepIndex]);
 
@@ -457,10 +458,11 @@ export function WizardShell<TData>({
           {/* Primary Wizard Column */}
           <div
             ref={stepTopRef}
+            tabIndex={-1}
             className={
               sidebar && !isConfirmationStep
-                ? 'min-w-0 scroll-mt-36 space-y-6 lg:col-span-8'
-                : 'min-w-0 scroll-mt-36 space-y-6 lg:col-span-12'
+                ? 'min-w-0 scroll-mt-36 space-y-6 outline-none lg:col-span-8'
+                : 'min-w-0 scroll-mt-36 space-y-6 outline-none lg:col-span-12'
             }
           >
             {/* Error Summary */}

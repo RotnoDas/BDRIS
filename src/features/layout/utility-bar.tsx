@@ -2,13 +2,15 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { Contrast, Globe, LogIn } from 'lucide-react';
+import { Contrast, Globe, LayoutDashboard, LogIn } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { usePreferences } from '@/features/accessibility/preferences-provider';
 import { cn } from '@/lib/cn';
+import { useDemoSession } from '@/lib/demo-auth';
 
 export function UtilityBar() {
   const t = useTranslations('utilityBar');
+  const session = useDemoSession();
   const {
     locale,
     toggleLocale,
@@ -103,15 +105,23 @@ export function UtilityBar() {
             <span className="sr-only"> — {t('languageLabel')}</span>
           </button>
 
-          <Link
-            href="/staff/login"
-            prefetch={false}
-            title={t('staffLoginHint')}
-            className="border-border-subtle bg-surface text-text-secondary hover:border-brand-primary hover:text-brand-primary inline-flex min-h-[36px] items-center gap-1.5 rounded-[6px] border px-2.5 text-xs font-semibold"
-          >
-            <LogIn className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            <span>{t('staffLogin')}</span>
-          </Link>
+          {session ? (
+            <Link
+              href="/dashboard"
+              className="border-brand-primary/40 bg-brand-tint text-brand-dark hover:border-brand-primary [[data-contrast=high]_&]:text-brand-primary inline-flex min-h-[36px] items-center gap-1.5 rounded-[6px] border px-2.5 text-xs font-bold"
+            >
+              <LayoutDashboard className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>{t('myApplications')}</span>
+            </Link>
+          ) : (
+            <Link
+              href="/login"
+              className="border-border-subtle bg-surface text-text-secondary hover:border-brand-primary hover:text-brand-primary inline-flex min-h-[36px] items-center gap-1.5 rounded-[6px] border px-2.5 text-xs font-semibold"
+            >
+              <LogIn className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>{t('login')}</span>
+            </Link>
+          )}
         </div>
       </div>
     </div>

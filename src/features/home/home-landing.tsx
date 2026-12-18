@@ -65,16 +65,6 @@ const NOTICES = [
   { key: 'n3', iso: '2026-11-28' },
 ] as const;
 
-const BUILT_ROUTES = new Set([
-  '/',
-  '/track',
-  '/verify',
-  '/design-system',
-  '/services/birth/apply',
-  '/services/death/apply',
-  '/pay',
-]);
-
 export function HomeLanding() {
   const locale = useLocale() as Locale;
   const t = useTranslations('home');
@@ -118,7 +108,6 @@ export function HomeLanding() {
                 <Link
                   key={key}
                   href={href}
-                  prefetch={BUILT_ROUTES.has(href) ? undefined : false}
                   className="group border-border-subtle bg-surface hover:border-brand-primary flex flex-col justify-between gap-4 rounded-[var(--radius-lg)] border p-5 shadow-[var(--shadow-xs)] transition-all duration-150 hover:shadow-[var(--shadow-sm)]"
                 >
                   <div className="flex items-start justify-between gap-3">
@@ -216,7 +205,7 @@ export function HomeLanding() {
               <p className="text-text-secondary">{t('notices.subtitle')}</p>
             </div>
             <Button asChild variant="outline" size="sm">
-              <Link href="/laws" prefetch={false}>
+              <Link href="/laws">
                 <span>{t('notices.viewAll')}</span>
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
@@ -355,15 +344,13 @@ export function HomeLanding() {
 
                 <div className="flex flex-wrap gap-3">
                   <Button asChild size="sm">
-                    <Link href="/help" prefetch={false}>
+                    <Link href="/help">
                       <span>{t('faq.helpCta')}</span>
                       <ArrowRight className="h-4 w-4" aria-hidden="true" />
                     </Link>
                   </Button>
                   <Button asChild variant="outline" size="sm">
-                    <Link href="/laws" prefetch={false}>
-                      {t('notices.viewAll')}
-                    </Link>
+                    <Link href="/laws">{t('notices.viewAll')}</Link>
                   </Button>
                 </div>
               </CardContent>

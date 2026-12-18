@@ -422,7 +422,7 @@ export function DeathWizard() {
     <WizardShell
       breadcrumbs={[
         { label: tCommon('home'), href: '/' },
-        { label: tNav('services'), href: '/' },
+        { label: tNav('services'), href: '/services' },
         { label: t('pageTitle') },
       ]}
       pageTitle={t('pageTitle')}

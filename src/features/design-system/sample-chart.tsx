@@ -71,12 +71,14 @@ export function SampleRegistrationChart() {
             name={t('chartBirthLabel')}
             fill={birthFill}
             radius={[6, 6, 0, 0]}
+            isAnimationActive={false}
           />
           <Bar
             dataKey="deaths"
             name={t('chartDeathLabel')}
             fill={deathFill}
             radius={[6, 6, 0, 0]}
+            isAnimationActive={false}
           />
         </BarChart>
       </ResponsiveContainer>
