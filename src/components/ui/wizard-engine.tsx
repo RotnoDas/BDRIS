@@ -1,0 +1,535 @@
+'use client';
+
+import * as React from 'react';
+import { ArrowLeft, ArrowRight, Check, Clock, RotateCcw, Save, Sparkles } from 'lucide-react';
+import { useLocale, useTranslations } from 'next-intl';
+import type { z } from 'zod';
+import { Alert, ErrorSummary, type ErrorSummaryItem } from './alert';
+import { Breadcrumb, type BreadcrumbItem } from './breadcrumb';
+import { Button } from './button';
+import { StatusChip } from './status-chip';
+import { Stepper, type StepItem } from './stepper';
+import type { Locale } from '@/i18n/config';
+import { formatDate, formatNumber } from '@/lib/format';
+
+export type WizardFieldErrors = Record<string, string>;
+
+export interface WizardStepConfig<TData> {
+  id: string;
+  title: string;
+  shortTitle: string;
+  description?: string;
+  estimatedMinutes: number;
+  /** Optional Zod schema validating a slice or the full wizard data for this step */
+  schema?: z.ZodType;
+  /** Optional custom/cross-step validator returning fieldId -> translated error message */
+  validate?: (data: TData) => WizardFieldErrors;
+  /** Maps Zod issue paths to DOM input IDs for ErrorSummary jump links */
+  pathToFieldId?: Record<string, string | undefined>;
+  /** Translates Zod issue error codes to localized messages */
+  translateError?: (code: string) => string;
+}
+
+export interface StoredWizardDraft<TData> {
+  stepIndex: number;
+  data: TData;
+  savedAt: string;
+}
+
+export interface UseWizardOptions<TData> {
+  storageKey: string;
+  initialData: TData;
+  steps: readonly WizardStepConfig<TData>[];
+  onSubmitFinal?: (data: TData) => void;
+}
+
+const draftListeners = new Map<string, Set<() => void>>();
+
+function subscribeDraft(key: string, listener: () => void): () => void {
+  let set = draftListeners.get(key);
+  if (!set) {
+    set = new Set();
+    draftListeners.set(key, set);
+  }
+  set.add(listener);
+  return () => {
+    set?.delete(listener);
+  };
+}
+
+function notifyDraft(key: string): void {
+  const set = draftListeners.get(key);
+  if (!set) return;
+  for (const listener of set) listener();
+}
+
+function readRawDraft(key: string): string | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    return window.localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+export function useWizard<TData>({
+  storageKey,
+  initialData,
+  steps,
+  onSubmitFinal,
+}: UseWizardOptions<TData>) {
+  const [stepIndex, setStepIndex] = React.useState(0);
+  const [data, setData] = React.useState<TData>(initialData);
+  const [errors, setErrors] = React.useState<WizardFieldErrors>({});
+  const [completedSteps, setCompletedSteps] = React.useState<Set<number>>(() => new Set());
+  const [draftDismissed, setDraftDismissed] = React.useState(false);
+  const [draftSavedNotice, setDraftSavedNotice] = React.useState(false);
+  const [submitted, setSubmitted] = React.useState(false);
+  const [validationTick, setValidationTick] = React.useState(0);
+
+  const rawStoredDraft = React.useSyncExternalStore(
+    React.useCallback((listener) => subscribeDraft(storageKey, listener), [storageKey]),
+    () => readRawDraft(storageKey),
+    () => null,
+  );
+
+  const savedDraft = React.useMemo<StoredWizardDraft<TData> | null>(() => {
+    if (draftDismissed || draftSavedNotice || submitted || !rawStoredDraft) return null;
+    try {
+      const parsed = JSON.parse(rawStoredDraft) as Partial<StoredWizardDraft<TData>>;
+      if (parsed && parsed.data && typeof parsed.stepIndex === 'number') {
+        const safeStep = Math.min(Math.max(0, parsed.stepIndex), Math.max(0, steps.length - 2));
+        return {
+          stepIndex: safeStep,
+          data: { ...initialData, ...parsed.data },
+          savedAt: parsed.savedAt ?? new Date().toISOString(),
+        };
+      }
+    } catch {
+      return null;
+    }
+    return null;
+  }, [draftDismissed, draftSavedNotice, submitted, rawStoredDraft, steps.length, initialData]);
+
+  const persistDraft = React.useCallback(
+    (nextStep: number, nextData: TData) => {
+      if (nextStep >= steps.length - 1) return; // Don't persist final confirmation step as draft
+      try {
+        const payload: StoredWizardDraft<TData> = {
+          stepIndex: nextStep,
+          data: nextData,
+          savedAt: new Date().toISOString(),
+        };
+        window.localStorage.setItem(storageKey, JSON.stringify(payload));
+        setDraftDismissed(true);
+        setDraftSavedNotice(true);
+        notifyDraft(storageKey);
+      } catch {
+        // Ignore storage quota errors
+      }
+    },
+    [storageKey, steps.length],
+  );
+
+  const updateData = React.useCallback(
+    (updater: Partial<TData> | ((prev: TData) => TData)) => {
+      setData((prev) => {
+        const next =
+          typeof updater === 'function'
+            ? (updater as (p: TData) => TData)(prev)
+            : { ...prev, ...updater };
+        persistDraft(stepIndex, next);
+        return next;
+      });
+    },
+    [persistDraft, stepIndex],
+  );
+
+  const clearFieldError = React.useCallback((fieldId: string) => {
+    setErrors((prev) => {
+      if (!(fieldId in prev)) return prev;
+      const copy = { ...prev };
+      delete copy[fieldId];
+      return copy;
+    });
+  }, []);
+
+  const resumeDraft = React.useCallback(() => {
+    if (!savedDraft) return;
+    setData(savedDraft.data);
+    setStepIndex(savedDraft.stepIndex);
+    const completed = new Set<number>();
+    for (let i = 0; i < savedDraft.stepIndex; i++) completed.add(i);
+    setCompletedSteps(completed);
+    setDraftDismissed(true);
+    setDraftSavedNotice(true);
+    setErrors({});
+  }, [savedDraft]);
+
+  const discardDraft = React.useCallback(() => {
+    try {
+      window.localStorage.removeItem(storageKey);
+      notifyDraft(storageKey);
+    } catch {
+      // Ignore
+    }
+    setDraftDismissed(true);
+    setData(initialData);
+    setStepIndex(0);
+    setCompletedSteps(new Set());
+    setErrors({});
+    setDraftSavedNotice(false);
+    setSubmitted(false);
+  }, [initialData, storageKey]);
+
+  const validateCurrentStep = React.useCallback(
+    (overrideData?: TData): WizardFieldErrors => {
+      const targetData = overrideData ?? data;
+      const step = steps[stepIndex];
+      if (!step) return {};
+      const collected: WizardFieldErrors = {};
+
+      if (step.schema) {
+        const parsed = step.schema.safeParse(targetData);
+        if (!parsed.success) {
+          for (const issue of parsed.error.issues) {
+            const rawPath = issue.path.join('.');
+            const mappedId = step.pathToFieldId?.[rawPath] ?? rawPath;
+            if (!collected[mappedId]) {
+              collected[mappedId] = step.translateError
+                ? step.translateError(issue.message)
+                : issue.message;
+            }
+          }
+        }
+      }
+
+      if (step.validate) {
+        const customErrors = step.validate(targetData);
+        for (const [k, v] of Object.entries(customErrors)) {
+          if (v && !collected[k]) collected[k] = v;
+        }
+      }
+
+      return collected;
+    },
+    [data, stepIndex, steps],
+  );
+
+  const goNext = React.useCallback(() => {
+    const found = validateCurrentStep();
+    if (Object.keys(found).length > 0) {
+      setErrors(found);
+      setValidationTick((c) => c + 1);
+      return false;
+    }
+
+    setErrors({});
+    setCompletedSteps((prev) => {
+      const next = new Set(prev);
+      next.add(stepIndex);
+      return next;
+    });
+
+    const isSubmittingReview = stepIndex === steps.length - 2;
+    const nextIdx = Math.min(steps.length - 1, stepIndex + 1);
+    setStepIndex(nextIdx);
+
+    if (isSubmittingReview) {
+      setSubmitted(true);
+      try {
+        window.localStorage.removeItem(storageKey);
+      } catch {
+        // Ignore
+      }
+      setDraftSavedNotice(false);
+      onSubmitFinal?.(data);
+    } else {
+      persistDraft(nextIdx, data);
+    }
+
+    return true;
+  }, [validateCurrentStep, stepIndex, steps.length, storageKey, onSubmitFinal, data, persistDraft]);
+
+  const goBack = React.useCallback(() => {
+    if (stepIndex === 0) return;
+    setErrors({});
+    const prevIdx = Math.max(0, stepIndex - 1);
+    setStepIndex(prevIdx);
+    persistDraft(prevIdx, data);
+  }, [stepIndex, persistDraft, data]);
+
+  const goToStep = React.useCallback(
+    (targetIdx: number) => {
+      if (targetIdx < 0 || targetIdx >= steps.length - 1) return;
+      if (targetIdx <= stepIndex || completedSteps.has(targetIdx)) {
+        setErrors({});
+        setStepIndex(targetIdx);
+      }
+    },
+    [completedSteps, stepIndex, steps.length],
+  );
+
+  const remainingMinutes = React.useMemo(() => {
+    if (stepIndex >= steps.length - 1) return 0;
+    return steps.slice(stepIndex, steps.length - 1).reduce((sum, s) => sum + s.estimatedMinutes, 0);
+  }, [stepIndex, steps]);
+
+  return {
+    stepIndex,
+    currentStep: steps[stepIndex]!,
+    data,
+    errors,
+    setErrors,
+    clearFieldError,
+    updateData,
+    completedSteps,
+    savedDraft,
+    draftSavedNotice,
+    submitted,
+    remainingMinutes,
+    resumeDraft,
+    discardDraft,
+    goNext,
+    goBack,
+    goToStep,
+    validationTick,
+  };
+}
+
+export interface WizardShellProps<TData> {
+  breadcrumbs: BreadcrumbItem[];
+  pageTitle: string;
+  pageLead: string;
+  steps: readonly WizardStepConfig<TData>[];
+  wizard: ReturnType<typeof useWizard<TData>>;
+  /** Label for final step submit button (before Confirmation) */
+  submitLabel?: string;
+  /** Optional demo helper to fill current step with realistic fictitious data */
+  onFillStepDemo?: () => void;
+  /** Optional contextual right sidebar on desktop (e.g. live fee/checklist) */
+  sidebar?: React.ReactNode;
+  children: React.ReactNode;
+}
+
+export function WizardShell<TData>({
+  breadcrumbs,
+  pageTitle,
+  pageLead,
+  steps,
+  wizard,
+  submitLabel,
+  onFillStepDemo,
+  sidebar,
+  children,
+}: WizardShellProps<TData>) {
+  const locale = useLocale() as Locale;
+  const t = useTranslations('wizard.shell');
+  const tCommon = useTranslations('common');
+
+  const errorSummaryRef = React.useRef<HTMLDivElement>(null);
+  const stepTopRef = React.useRef<HTMLDivElement>(null);
+  const prevStepRef = React.useRef(wizard.stepIndex);
+
+  React.useEffect(() => {
+    if (prevStepRef.current !== wizard.stepIndex) {
+      prevStepRef.current = wizard.stepIndex;
+      stepTopRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }, [wizard.stepIndex]);
+
+  React.useEffect(() => {
+    if (wizard.validationTick > 0) {
+      errorSummaryRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      errorSummaryRef.current?.focus();
+    }
+  }, [wizard.validationTick]);
+
+  const isConfirmationStep = wizard.stepIndex === steps.length - 1;
+  const isReviewStep = wizard.stepIndex === steps.length - 2;
+
+  const stepperItems: StepItem[] = steps.map((step, idx) => ({
+    id: step.id,
+    label: step.shortTitle,
+    status:
+      idx === wizard.stepIndex
+        ? Object.keys(wizard.errors).length > 0
+          ? 'error'
+          : 'current'
+        : wizard.completedSteps.has(idx) || idx < wizard.stepIndex
+          ? 'completed'
+          : 'upcoming',
+  }));
+
+  const errorSummaryItems: ErrorSummaryItem[] = Object.entries(wizard.errors).map(
+    ([fieldId, message]) => ({ fieldId, message }),
+  );
+
+  const savedDateLabel = React.useMemo(() => {
+    if (!wizard.savedDraft?.savedAt) return '';
+    const d = new Date(wizard.savedDraft.savedAt);
+    return Number.isNaN(d.getTime()) ? '' : formatDate(d, locale);
+  }, [wizard.savedDraft, locale]);
+
+  return (
+    <div className="pb-16">
+      {/* Header Band */}
+      <section className="no-print nakshi-pattern border-border-subtle bg-surface border-b">
+        <div className="bdris-container pt-4 pb-7">
+          <Breadcrumb items={breadcrumbs} />
+          <div className="mt-2 flex flex-wrap items-start justify-between gap-4">
+            <div className="max-w-3xl space-y-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <StatusChip variant="online" />
+                <StatusChip variant="demo" />
+                {!isConfirmationStep && wizard.remainingMinutes > 0 ? (
+                  <span className="border-border-subtle bg-canvas text-text-secondary inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold tabular-nums">
+                    <Clock className="text-brand-primary h-3.5 w-3.5" aria-hidden="true" />
+                    {t('timeEstimate', {
+                      minutes: formatNumber(wizard.remainingMinutes, locale),
+                    })}
+                  </span>
+                ) : null}
+              </div>
+              <h1 className="heading-display text-brand-dark [[data-contrast=high]_&]:text-white">
+                {pageTitle}
+              </h1>
+              <p className="text-text-secondary max-w-[65ch] text-base">{pageLead}</p>
+            </div>
+
+            {wizard.draftSavedNotice && !isConfirmationStep ? (
+              <div
+                role="status"
+                aria-live="polite"
+                className="border-success-border bg-success-bg text-success inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold"
+              >
+                <Save className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{t('draftSaved')}</span>
+              </div>
+            ) : null}
+          </div>
+
+          {/* Stepper Progress */}
+          <div className="mt-6">
+            <Stepper
+              steps={stepperItems}
+              onStepClick={isConfirmationStep ? undefined : wizard.goToStep}
+            />
+          </div>
+        </div>
+      </section>
+
+      <div className="bdris-container mt-8 space-y-6">
+        {/* Resume Draft Banner */}
+        {wizard.savedDraft && !isConfirmationStep ? (
+          <div className="no-print">
+            <Alert
+              variant="info"
+              title={t('resumeTitle')}
+              description={
+                <div className="mt-1 space-y-3">
+                  <p>
+                    {t('resumeBody', {
+                      step: formatNumber(wizard.savedDraft.stepIndex + 1, locale),
+                      date: savedDateLabel,
+                    })}
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    <Button size="sm" variant="primary" onClick={wizard.resumeDraft}>
+                      <Check className="h-4 w-4" aria-hidden="true" />
+                      <span>{t('resumeBtn')}</span>
+                    </Button>
+                    <Button size="sm" variant="outline" onClick={wizard.discardDraft}>
+                      <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                      <span>{t('startFreshBtn')}</span>
+                    </Button>
+                  </div>
+                </div>
+              }
+            />
+          </div>
+        ) : null}
+
+        <div className="grid items-start gap-8 lg:grid-cols-12">
+          {/* Primary Wizard Column */}
+          <div
+            ref={stepTopRef}
+            className={
+              sidebar && !isConfirmationStep
+                ? 'min-w-0 scroll-mt-36 space-y-6 lg:col-span-8'
+                : 'min-w-0 scroll-mt-36 space-y-6 lg:col-span-12'
+            }
+          >
+            {/* Error Summary */}
+            {errorSummaryItems.length > 0 ? (
+              <div ref={errorSummaryRef} tabIndex={-1} className="scroll-mt-36 focus:outline-none">
+                <ErrorSummary items={errorSummaryItems} />
+              </div>
+            ) : null}
+
+            {/* Step Title Header */}
+            {!isConfirmationStep ? (
+              <div className="no-print border-border-subtle flex flex-wrap items-start justify-between gap-3 border-b pb-4">
+                <div className="space-y-1">
+                  <p className="text-brand-primary text-sm font-bold tabular-nums">
+                    {t('stepCounter', {
+                      current: formatNumber(wizard.stepIndex + 1, locale),
+                      total: formatNumber(steps.length, locale),
+                    })}
+                  </p>
+                  <h2 className="heading-section text-text-primary">{wizard.currentStep.title}</h2>
+                  {wizard.currentStep.description ? (
+                    <p className="text-text-secondary max-w-[65ch] text-sm sm:text-base">
+                      {wizard.currentStep.description}
+                    </p>
+                  ) : null}
+                </div>
+
+                {onFillStepDemo ? (
+                  <Button size="sm" variant="secondary" onClick={onFillStepDemo}>
+                    <Sparkles className="h-4 w-4" aria-hidden="true" />
+                    <span>{t('fillDemoStep')}</span>
+                  </Button>
+                ) : null}
+              </div>
+            ) : null}
+
+            {/* Active Step Content */}
+            <div>{children}</div>
+
+            {/* Always-Visible Sticky Back / Next Navigation Bar */}
+            {!isConfirmationStep ? (
+              <div className="no-print border-border-subtle bg-surface sticky bottom-0 z-30 -mx-4 border-t px-4 py-4 shadow-[0_-4px_16px_rgba(16,42,67,0.06)] sm:mx-0 sm:rounded-[var(--radius-lg)] sm:border sm:px-6">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={wizard.stepIndex === 0}
+                    onClick={wizard.goBack}
+                  >
+                    <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                    <span>{tCommon('previous')}</span>
+                  </Button>
+
+                  <Button type="button" variant="primary" onClick={wizard.goNext}>
+                    <span>
+                      {isReviewStep ? (submitLabel ?? t('submitApplication')) : tCommon('continue')}
+                    </span>
+                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  </Button>
+                </div>
+              </div>
+            ) : null}
+          </div>
+
+          {/* Contextual Sidebar */}
+          {sidebar && !isConfirmationStep ? (
+            <aside className="no-print min-w-0 space-y-5 lg:sticky lg:top-32 lg:col-span-4">
+              {sidebar}
+            </aside>
+          ) : null}
+        </div>
+      </div>
+    </div>
+  );
+}

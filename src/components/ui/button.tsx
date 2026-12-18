@@ -8,7 +8,7 @@ import { cn } from '@/lib/cn';
 
 export const buttonVariants = cva(
   [
-    'inline-flex items-center justify-center gap-2 whitespace-nowrap font-semibold',
+    'inline-flex max-w-full items-center justify-center gap-2 text-center font-semibold [&_svg]:shrink-0',
     'rounded-[var(--radius-sm)] transition-colors duration-150',
     'disabled:pointer-events-none disabled:opacity-55',
     'cursor-pointer select-none',

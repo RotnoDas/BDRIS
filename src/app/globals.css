@@ -299,7 +299,12 @@ html[lang='en'] .heading-section,
   }
 }
 
-/* Print stylesheet for official-concept application sheets */
+/* Print stylesheet for A4 official-concept application sheets */
+@page {
+  size: A4 portrait;
+  margin: 14mm;
+}
+
 @media print {
   .no-print {
     display: none !important;
@@ -308,6 +313,15 @@ html[lang='en'] .heading-section,
   body {
     background: #ffffff !important;
     color: #000000 !important;
-    font-size: 12pt !important;
+    font-size: 11pt !important;
+    line-height: 1.45 !important;
+  }
+
+  .print-sheet {
+    border: 1px solid #333333 !important;
+    box-shadow: none !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    page-break-inside: avoid;
   }
 }

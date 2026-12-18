@@ -63,14 +63,14 @@ export function StatusChip({ variant, label, className, ...props }: StatusChipPr
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm leading-tight font-semibold',
+        'inline-flex max-w-full items-center gap-1.5 rounded-full border px-3 py-1 text-sm leading-tight font-semibold',
         VARIANT_STYLES[variant],
         className,
       )}
       {...props}
     >
       <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-      <span>{label ?? t(variant)}</span>
+      <span className="min-w-0 break-words">{label ?? t(variant)}</span>
     </span>
   );
 }

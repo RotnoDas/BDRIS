@@ -86,12 +86,12 @@ export function ErrorSummary({ title, items, className }: ErrorSummaryProps) {
         <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
         <div className="space-y-2">
           <h2 className="text-error text-base font-bold">{title ?? t('defaultTitle')}</h2>
-          <ul className="list-disc space-y-1.5 pl-5 text-sm">
+          <ul className="list-disc space-y-2 pl-5 text-sm">
             {items.map((item) => (
               <li key={item.fieldId}>
                 <a
                   href={`#${item.fieldId}`}
-                  className="text-error font-medium underline underline-offset-4 hover:opacity-80"
+                  className="text-error inline-flex min-h-[24px] items-center py-0.5 leading-snug font-medium underline underline-offset-4 hover:opacity-80"
                 >
                   {item.message}
                 </a>

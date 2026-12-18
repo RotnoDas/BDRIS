@@ -4,7 +4,10 @@
     "description": "Office of the Registrar General, Birth and Death Registration — calm, accessible, bilingual civic digital service concept.",
     "designSystemTitle": "Design System & Component Library — BDRIS Concept",
     "trackTitle": "Track Application Status — BDRIS Concept",
-    "verifyTitle": "Verify Birth & Death Certificate — BDRIS Concept"
+    "verifyTitle": "Verify Birth & Death Certificate — BDRIS Concept",
+    "birthApplyTitle": "Apply for Birth Registration — BDRIS Concept",
+    "deathApplyTitle": "Apply for Death Registration — BDRIS Concept",
+    "payTitle": "Demo Online Fee Payment — BDRIS Concept"
   },
   "common": {
     "skipToContent": "Skip to main content",
@@ -290,6 +293,7 @@
     },
     "stepper": {
       "ariaLabel": "Application steps",
+      "progressAria": "Application progress",
       "stepOf": "Step {current} of {total}",
       "completed": "Completed",
       "current": "Current step",
@@ -302,6 +306,7 @@
       "constraints": "Allowed formats: {types} · Max size: {maxMb} MB",
       "removeFile": "Remove {name}",
       "uploaded": "Attached (Demo)",
+      "progressAria": "Upload progress for {name}",
       "errorType": "Unsupported file type. Please choose JPG, PNG or PDF.",
       "errorSize": "File size cannot exceed {maxMb} MB.",
       "demoNote": "Demo mode: files are validated locally in your browser and never uploaded."
@@ -659,6 +664,364 @@
       "notFoundTip2": "Double-check that the date uses exact YYYY-MM-DD format.",
       "notFoundTip3": "To preview a verified demo record, use any 17-digit number ending in 1 (e.g. 20012691043201181)."
     }
+  },
+  "wizard": {
+    "shell": {
+      "stepCounter": "Step {current} of {total}",
+      "timeEstimate": "About {minutes} min remaining",
+      "draftSaved": "Draft autosaved locally",
+      "resumeTitle": "You have a saved draft in this browser",
+      "resumeBody": "Your progress from step {step} ({date}) was saved automatically. Would you like to resume where you left off?",
+      "resumeBtn": "Resume draft",
+      "startFreshBtn": "Start fresh",
+      "fillDemoStep": "Fill step with sample data",
+      "submitApplication": "Submit demo application"
+    },
+    "privacy": {
+      "title": "Your personal information & privacy",
+      "body": "In this concept prototype, draft inputs stay only inside your browser (localStorage) and are never sent to any government server. Please enter fictitious sample data only."
+    },
+    "address": {
+      "country": "Country",
+      "division": "Division",
+      "district": "District",
+      "upazila": "Upazila / City Corporation",
+      "union": "Union / Pourashava / Ward",
+      "foreignCity": "City / State (Abroad)",
+      "foreignCityPlaceholder": "e.g. London / Dubai",
+      "postOfficeBn": "Post Office (in Bangla)",
+      "postOfficeBnPlaceholder": "যেমন: মিরপুর",
+      "postOfficeEn": "Post Office (in English)",
+      "postOfficeEnPlaceholder": "e.g. Mirpur",
+      "villageBn": "Village / Locality & House/Road (in Bangla)",
+      "villageBnPlaceholder": "যেমন: সেকশন-১০, রোড-৪, বাসা-১২",
+      "villageEn": "Village / Locality & House/Road (in English)",
+      "villageEnPlaceholder": "e.g. Section 10, Road 4, House 12"
+    },
+    "validation": {
+      "required": "This field is required.",
+      "officeTypeRequired": "Select a registration office type.",
+      "missionCountryRequired": "Select the country and Bangladesh mission abroad.",
+      "nameBnRequired": "Enter the name in Bangla (at least 2 characters).",
+      "nameBnScript": "Bangla name fields must contain Bangla script characters only (no Latin letters or digits).",
+      "nameEnRequired": "Enter the name in English (at least 2 characters).",
+      "nameEnScript": "English name fields must contain Latin letters only (no Bangla characters or digits).",
+      "dateInvalid": "Enter a valid date in YYYY-MM-DD format.",
+      "dateFuture": "Date cannot be in the future.",
+      "genderRequired": "Select a gender.",
+      "childOrderRequired": "Select the child's birth order among siblings.",
+      "brnInvalid": "Enter a complete 17-digit Birth Registration Number (UBRN).",
+      "nidInvalid": "National ID (NID) must be exactly 10, 13 or 17 digits.",
+      "parentOlderThanChild": "Parent's date of birth must be at least 12 years earlier than the child's date of birth.",
+      "deathBeforeBirth": "Date of death cannot be earlier than the date of birth.",
+      "nationalityRequired": "Select a nationality.",
+      "countryRequired": "Select a country.",
+      "divisionRequired": "Select a division or enter city.",
+      "districtRequired": "Select a district.",
+      "upazilaRequired": "Select an Upazila or City Corporation.",
+      "unionRequired": "Select a Union, Pourashava or Ward.",
+      "postBnRequired": "Enter the post office name in Bangla.",
+      "postEnRequired": "Enter the post office name in English.",
+      "villageBnRequired": "Enter the village or locality in Bangla.",
+      "villageEnRequired": "Enter the village or locality in English.",
+      "applicantTypeRequired": "Select who is submitting the application.",
+      "relationRequired": "Select the applicant's relationship.",
+      "documentsRequired": "Attach at least one supporting document (or add the sample demo file) before continuing.",
+      "mobileInvalid": "Enter a valid 11-digit Bangladesh mobile number starting with 01 (e.g. 017XXXXXXXX).",
+      "emailInvalid": "Enter a valid email address (e.g. name@example.com).",
+      "otpNotVerified": "Verify the 6-digit demo OTP (123456) before submitting.",
+      "otpWrong": "Incorrect verification code. Enter the demo code 123456.",
+      "causeRequired": "Select the primary cause of death.",
+      "placeCategoryRequired": "Select the place of death category."
+    },
+    "review": {
+      "editSection": "Edit",
+      "notProvided": "Not provided"
+    },
+    "otp": {
+      "cardTitle": "Contact Details & Mobile OTP Verification",
+      "cardDesc": "Enter an active mobile number for status alerts and 6-digit OTP verification.",
+      "mobileLabel": "Bangladesh Mobile Number (01XXXXXXXXX)",
+      "mobilePlaceholder": "e.g. 01712345678",
+      "mobileHint": "One mobile number can be linked to at most 5 family members.",
+      "emailLabel": "Email Address (Optional / Required for Missions Abroad)",
+      "emailPlaceholder": "name@example.com",
+      "sendOtpBtn": "Send demo OTP",
+      "resendOtpBtn": "Resend OTP",
+      "otpSentBanner": "Demo OTP sent. Use sample verification code: 123456",
+      "fillDemoOtpBtn": "Fill demo code 123456",
+      "otpInputLabel": "6-Digit OTP Verification Code",
+      "verifyOtpBtn": "Verify OTP",
+      "verifiedTitle": "Mobile OTP Verified",
+      "verifiedDesc": "You can now submit your demo application using the button below."
+    },
+    "confirmation": {
+      "title": "Demo Application Submitted Successfully",
+      "subtitle": "Save your concept Application ID and print your A4 application summary for office submission.",
+      "appIdLabel": "Demo Application ID",
+      "copyBtn": "Copy ID",
+      "copiedToast": "Application ID copied to clipboard.",
+      "qrAlt": "Sample QR code placeholder",
+      "barcodeAlt": "Sample barcode placeholder",
+      "barcodeLabel": "Demo Barcode / QR Placeholder",
+      "feeDueLabel": "Applicable Sample Fee",
+      "feePaidBadge": "Fee Paid (Demo)",
+      "payOnlineBtn": "Pay fee online (Demo)",
+      "printBtn": "Download / Print Application (A4)",
+      "trackBtn": "Track Application Status",
+      "newAppBtn": "Start a new application",
+      "nextStepsTitle": "What happens next",
+      "printHeaderTitle": "Birth & Death Registration Application Summary (Concept Demo)",
+      "printWatermark": "SAMPLE APPLICATION — NOT FOR OFFICIAL SUBMISSION",
+      "nextStep1Title": "Print your A4 application summary",
+      "nextStep1Desc": "Use the Download / Print button above to save or print the bilingual summary sheet.",
+      "nextStep2Title": "Confirm applicable government fee",
+      "nextStep2Desc": "Registration within 45 days is free; otherwise settle the applicable fee online or at the registrar office.",
+      "nextStep3Title": "Submit printed copy and original documents at your local office",
+      "nextStep3Desc": "Present the printed application and original proofs at your Union Parishad, Pourashava, City Corporation or Bangladesh Mission within 15 days.",
+      "nextStep4Title": "Collect your bilingual certificate",
+      "nextStep4Desc": "Once approved by the registrar, collect your signed Bangla and English certificate and verify it online."
+    }
+  },
+  "birthWizard": {
+    "pageTitle": "Apply for New Birth Registration",
+    "pageLead": "Step-by-step guided bilingual application. Your progress autosaves locally in this browser.",
+    "sidebar": {
+      "title": "Live Fee & Document Summary",
+      "ageBracket": "Detected age bracket",
+      "sampleFee": "Sample fee (Rules 2018)",
+      "officeSelected": "Registration office type",
+      "docsAttached": "Attached files",
+      "demoNote": "Sample fee figures — always confirm against the official fees page."
+    },
+    "steps": {
+      "office": {
+        "short": "Office",
+        "title": "1. Registration type and office",
+        "desc": "Choose whether to register through your birthplace, permanent address or a Bangladesh mission abroad."
+      },
+      "person": {
+        "short": "Person",
+        "title": "2. Person's details",
+        "desc": "Enter Bangla names in Bangla script only and English names in Latin letters only."
+      },
+      "parents": {
+        "short": "Parents",
+        "title": "3. Parents' details",
+        "desc": "Provide father's and mother's 17-digit UBRN, date of birth, bilingual names and nationality."
+      },
+      "addresses": {
+        "short": "Addresses",
+        "title": "4. Birthplace, permanent and present addresses",
+        "desc": "Select cascading Country, Division, District, Upazila/City Corporation and Union/Ward."
+      },
+      "applicant": {
+        "short": "Applicant",
+        "title": "5. Applicant details",
+        "desc": "Tell us who is submitting this birth registration application."
+      },
+      "documents": {
+        "short": "Documents",
+        "title": "6. Supporting documents",
+        "desc": "Review the age-based checklist derived from date of birth and attach JPG, PNG or PDF files (max 2 MB)."
+      },
+      "review": {
+        "short": "Review & OTP",
+        "title": "7. Review and verify by OTP",
+        "desc": "Check every section carefully (use Edit to fix any typo), then verify your mobile number with the 6-digit demo OTP."
+      },
+      "confirmation": {
+        "short": "Done",
+        "title": "8. Application Confirmation & Next Steps"
+      }
+    },
+    "fields": {
+      "officeLegend": "Which address will you register under?",
+      "officeBirthplace": "Birthplace address",
+      "officeBirthplaceDesc": "Union Parishad, Pourashava or City Corporation where the birth took place",
+      "officePermanent": "Permanent address",
+      "officePermanentDesc": "Registrar office covering the parents' permanent residence",
+      "officeMission": "Bangladesh mission / embassy abroad",
+      "officeMissionDesc": "For Bangladeshi citizens residing outside Bangladesh",
+      "missionCountryLabel": "Select country and Bangladesh mission",
+      "missionOfficeAuto": "Assigned Mission Office (Auto-selected)",
+      "firstNameBn": "First name (in Bangla)",
+      "firstNameBnPh": "যেমন: আয়ান",
+      "lastNameBn": "Last name (in Bangla)",
+      "lastNameBnPh": "যেমন: রহমান",
+      "firstNameEn": "First name (in English)",
+      "firstNameEnPh": "e.g. Ayan",
+      "lastNameEn": "Last name (in English)",
+      "lastNameEnPh": "e.g. Rahman",
+      "fullNameBn": "Full name (in Bangla)",
+      "fullNameEn": "Full name (in English)",
+      "dob": "Date of birth (YYYY-MM-DD)",
+      "gender": "Gender",
+      "genderMale": "Male",
+      "genderFemale": "Female",
+      "genderThird": "Third gender",
+      "childOrder": "Child number among parents' children",
+      "childOrderTooltipLabel": "Help with child order",
+      "childOrderTooltip": "Select 1st, 2nd, 3rd, etc. according to birth order among parents' children. For twins, submit both online applications before approval of the first.",
+      "fatherSection": "Father's details",
+      "motherSection": "Mother's details",
+      "parentBrn": "17-digit Birth Registration Number (UBRN)",
+      "parentBrnHint": "Parents' online UBRNs are required for births on or after 01/01/2001.",
+      "parentDob": "Date of birth (YYYY-MM-DD)",
+      "parentNameBn": "Full name (in Bangla)",
+      "parentNameEn": "Full name (in English)",
+      "parentNid": "National ID Number (NID — 10, 13 or 17 digits, optional)",
+      "nationality": "Nationality",
+      "natBangladeshi": "Bangladeshi",
+      "natOther": "Other",
+      "birthplaceAddrTitle": "Birthplace address",
+      "permanentAddrTitle": "Permanent address",
+      "presentAddrTitle": "Present address",
+      "sameAsBirthplace": "Permanent address is the same as birthplace address",
+      "sameAsPermanent": "Present address is the same as permanent address",
+      "applicantLegend": "Who is submitting this application?",
+      "appSelf": "Self (applying for own birth record)",
+      "appFather": "Father",
+      "appMother": "Mother",
+      "appOther": "Other (grandparent / legal guardian)",
+      "relationLabel": "Relationship to the person being registered",
+      "relGrandfather": "Paternal grandfather",
+      "relGrandmother": "Paternal grandmother",
+      "relMaternalGrandfather": "Maternal grandfather",
+      "relMaternalGrandmother": "Maternal grandmother",
+      "relGuardian": "Legal guardian",
+      "relOther": "Other relative",
+      "otherNameBn": "Applicant full name (in Bangla)",
+      "otherNameEn": "Applicant full name (in English)",
+      "otherNid": "Applicant National ID (NID — 10, 13 or 17 digits)",
+      "docChecklistTitle": "Required documents for your age bracket",
+      "docCategoryLabel": "Select document category",
+      "docUploadLabel": "Upload supporting documents (Demo)",
+      "docUploadHint": "Drag and drop or browse — JPG, PNG or PDF (max 2 MB)",
+      "addDemoFileBtn": "Attach sample EPI card file (Demo)",
+      "docCategories": {
+        "epi": "EPI Vaccination Card",
+        "hospital": "Hospital / Clinic Discharge Certificate",
+        "parentId": "Parents' UBRN / NID",
+        "academic": "Academic Certificate (PSC / JSC / SSC)",
+        "address": "Address Proof (Holding Tax / Utility Bill)"
+      }
+    }
+  },
+  "deathWizard": {
+    "pageTitle": "Apply for New Death Registration",
+    "pageLead": "Guided death registration workflow linked to the deceased's 17-digit Birth Registration Number.",
+    "ubrnPrereqTitle": "17-Digit Birth Registration Number Prerequisite (Act 2004)",
+    "ubrnPrereqBody": "Under the Birth and Death Registration Act 2004, death registration connects to the deceased's 17-digit birth record. Load a sample record below or contact your local registrar if the birth was never digitized.",
+    "lookupBtn": "Load sample birth record",
+    "lookupLoadedMsg": "Deceased profile pre-filled from fictitious sample birth record (Demo).",
+    "steps": {
+      "deceased": {
+        "short": "Deceased",
+        "title": "1. Deceased person's details",
+        "desc": "Enter the deceased person's 17-digit UBRN, bilingual names, date of birth and parents' names."
+      },
+      "event": {
+        "short": "Death details",
+        "title": "2. Date, place and cause of death",
+        "desc": "Provide the date of death (not in the future and on or after date of birth) and registration office."
+      },
+      "addresses": {
+        "short": "Addresses",
+        "title": "3. Place of death and permanent address",
+        "desc": "Specify where the death occurred and the deceased person's permanent address."
+      },
+      "informant": {
+        "short": "Informant",
+        "title": "4. Informant / applicant details",
+        "desc": "Enter the details and National ID of the family member or informant filing this registration."
+      },
+      "documents": {
+        "short": "Documents",
+        "title": "5. Supporting death documents",
+        "desc": "Attach medical death certification, hospital discharge or burial/cremation attestation."
+      },
+      "review": {
+        "short": "Review & OTP",
+        "title": "6. Review and verify by OTP",
+        "desc": "Review all sections carefully and confirm with the 6-digit demo OTP."
+      },
+      "confirmation": {
+        "short": "Done",
+        "title": "7. Death Registration Confirmation"
+      }
+    },
+    "fields": {
+      "deceasedBrn": "Deceased Person's 17-Digit Birth Registration Number (UBRN)",
+      "deceasedNameBn": "Deceased Full Name (in Bangla)",
+      "deceasedNameEn": "Deceased Full Name (in English)",
+      "deceasedDob": "Deceased Date of Birth (YYYY-MM-DD)",
+      "deceasedFatherBn": "Father's Name (in Bangla)",
+      "deceasedMotherBn": "Mother's Name (in Bangla)",
+      "officeLegend": "Which address will you register the death under?",
+      "officeDeathPlaceDesc": "Union Parishad, Pourashava or City Corporation where the death occurred",
+      "officePermanentDesc": "Registrar office covering the deceased person's permanent residence",
+      "officeMissionDesc": "For a Bangladeshi citizen who passed away outside Bangladesh",
+      "dateOfDeath": "Date of Death (YYYY-MM-DD)",
+      "placeCategory": "Place of Death Category",
+      "placeHome": "Residence / Home",
+      "placeHospital": "Hospital / Clinic",
+      "placeAbroad": "Outside Bangladesh",
+      "placeOther": "Other location",
+      "causeOfDeath": "Primary Cause of Death",
+      "causeNatural": "Natural / Old age",
+      "causeIllness": "Illness / Medical condition",
+      "causeCardiac": "Cardiac arrest / Stroke",
+      "causeAccident": "Accident",
+      "causeOther": "Other",
+      "causeNotes": "Additional medical notes (optional)",
+      "deathPlaceAddr": "Place of Death Address",
+      "sameAsDeathPlace": "Permanent address is the same as place of death address",
+      "informantRelation": "Informant's Relationship to Deceased",
+      "relSpouse": "Spouse",
+      "relSon": "Son",
+      "relDaughter": "Daughter",
+      "relParent": "Parent",
+      "relSibling": "Sibling",
+      "relOther": "Other relative / guardian",
+      "informantNameBn": "Informant Full Name (in Bangla)",
+      "informantNameEn": "Informant Full Name (in English)",
+      "informantNid": "Informant National ID (NID — 10, 13 or 17 digits)",
+      "addDemoDeathDocBtn": "Attach sample hospital death certificate (Demo)",
+      "docCategories": {
+        "medical": "Hospital / Physician Death Certificate",
+        "burial": "Burial / Cremation Receipt",
+        "informantNid": "Informant NID Copy",
+        "localCert": "Chairman / Ward Councilor Attestation"
+      }
+    }
+  },
+  "payPage": {
+    "pageTitle": "Demo Online Fee Payment (Simulated ePay)",
+    "pageLead": "This is a completely fictitious payment preview for concept evaluation. No real bank, card or wallet is charged.",
+    "summaryTitle": "Payment Summary (Demo)",
+    "appIdLabel": "Application ID",
+    "serviceLabel": "Service",
+    "serviceBirth": "New Birth Registration",
+    "serviceDeath": "New Death Registration",
+    "amountLabel": "Sample Fee Payable",
+    "methodLegend": "Select a simulated payment channel",
+    "methodMfs": "Mobile Financial Service (Demo MFS)",
+    "methodMfsDesc": "Simulated bKash / Nagad / Rocket mobile wallet",
+    "methodCard": "Debit / Credit Card (Demo)",
+    "methodCardDesc": "Simulated Visa / Mastercard / Nexus card",
+    "methodBank": "Sonali e-Sheba / Online Challan (Demo)",
+    "methodBankDesc": "Simulated government treasury challan",
+    "payNowBtn": "Complete Demo Payment",
+    "freeNoticeTitle": "No Fee Applicable (Free Registration)",
+    "freeNoticeBody": "Registration within 0–45 days is free of charge. Confirm below to record your zero-fee demo receipt.",
+    "confirmFreeBtn": "Confirm Free Demo Receipt",
+    "successTitle": "Demo Fee Payment Completed",
+    "successBody": "Sample receipt {receipt} has been recorded locally. Bring this receipt and your printed application to the local registrar office.",
+    "receiptLabel": "Demo Receipt ID",
+    "printReceiptBtn": "Print Demo Receipt",
+    "trackBtn": "Track Application Status",
+    "homeBtn": "Return to Home"
   },
   "homePreview": {
     "badge": "Phase 2 Foundation Ready · Concept Demo",

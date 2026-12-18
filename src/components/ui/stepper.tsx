@@ -48,6 +48,7 @@ export function Stepper({ steps, onStepClick, className }: StepperProps) {
         <div
           className="bg-surface-subtle h-2 w-full overflow-hidden rounded-full"
           role="progressbar"
+          aria-label={t('progressAria')}
           aria-valuenow={progressPct}
           aria-valuemin={0}
           aria-valuemax={100}

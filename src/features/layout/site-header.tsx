@@ -16,7 +16,15 @@ export interface SiteHeaderProps {
   onOpenSearch: () => void;
 }
 
-const BUILT_ROUTES = new Set(['/', '/track', '/verify', '/design-system']);
+const BUILT_ROUTES = new Set([
+  '/',
+  '/track',
+  '/verify',
+  '/design-system',
+  '/services/birth/apply',
+  '/services/death/apply',
+  '/pay',
+]);
 
 export function SiteHeader({ onOpenSearch }: SiteHeaderProps) {
   const pathname = usePathname();

@@ -51,7 +51,7 @@ export function Select({
   const tCommon = useTranslations('common');
 
   return (
-    <div className={cn('flex flex-col gap-1.5', className)}>
+    <div className={cn('flex min-w-0 flex-col gap-1.5', className)}>
       {label ? (
         <label
           htmlFor={selectId}
@@ -86,7 +86,7 @@ export function Select({
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy}
           className={cn(
-            'bg-surface text-text-primary flex min-h-[48px] w-full items-center justify-between gap-2 rounded-[var(--radius-sm)] border-[1.5px] px-4 py-2.5 text-left text-base',
+            'bg-surface text-text-primary flex min-h-[48px] w-full min-w-0 items-center justify-between gap-2 rounded-[var(--radius-sm)] border-[1.5px] px-4 py-2.5 text-left text-base',
             'data-[placeholder]:text-text-muted transition-colors duration-150',
             error
               ? 'border-error bg-error-bg/40'
@@ -94,7 +94,9 @@ export function Select({
             disabled && 'bg-surface-subtle text-text-muted cursor-not-allowed opacity-75',
           )}
         >
-          <SelectPrimitive.Value placeholder={placeholder ?? tCommon('selectOption')} />
+          <span className="min-w-0 flex-1 truncate">
+            <SelectPrimitive.Value placeholder={placeholder ?? tCommon('selectOption')} />
+          </span>
           <SelectPrimitive.Icon asChild>
             <ChevronDown className="text-text-secondary h-5 w-5 shrink-0" aria-hidden="true" />
           </SelectPrimitive.Icon>

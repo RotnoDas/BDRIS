@@ -124,6 +124,9 @@ export function PreferencesProvider({
         designSystemTitle?: string;
         trackTitle?: string;
         verifyTitle?: string;
+        birthApplyTitle?: string;
+        deathApplyTitle?: string;
+        payTitle?: string;
       };
     };
     if (typeof window !== 'undefined' && msgs?.meta) {
@@ -134,7 +137,13 @@ export function PreferencesProvider({
           ? msgs.meta.trackTitle
           : path.startsWith('/verify')
             ? msgs.meta.verifyTitle
-            : msgs.meta.title;
+            : path.startsWith('/services/birth/apply')
+              ? msgs.meta.birthApplyTitle
+              : path.startsWith('/services/death/apply')
+                ? msgs.meta.deathApplyTitle
+                : path.startsWith('/pay')
+                  ? msgs.meta.payTitle
+                  : msgs.meta.title;
       if (nextTitle) document.title = nextTitle;
     }
   }, [locale, messagesByLocale]);

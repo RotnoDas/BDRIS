@@ -65,7 +65,15 @@ const NOTICES = [
   { key: 'n3', iso: '2026-11-28' },
 ] as const;
 
-const BUILT_ROUTES = new Set(['/', '/track', '/verify', '/design-system']);
+const BUILT_ROUTES = new Set([
+  '/',
+  '/track',
+  '/verify',
+  '/design-system',
+  '/services/birth/apply',
+  '/services/death/apply',
+  '/pay',
+]);
 
 export function HomeLanding() {
   const locale = useLocale() as Locale;
