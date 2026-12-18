@@ -1,0 +1,313 @@
+@import 'tailwindcss';
+
+@theme inline {
+  /* Brand & Civic Accents */
+  --color-brand-primary: var(--color-brand-primary);
+  --color-brand-dark: var(--color-brand-dark);
+  --color-brand-tint: var(--color-brand-tint);
+  --color-brand-tint-border: var(--color-brand-tint-border);
+  --color-accent-red: var(--color-accent-red);
+  --color-accent-gold: var(--color-accent-gold);
+
+  /* Neutrals */
+  --color-canvas: var(--color-canvas);
+  --color-surface: var(--color-surface);
+  --color-surface-subtle: var(--color-surface-subtle);
+  --color-border-subtle: var(--color-border-subtle);
+  --color-border-strong: var(--color-border-strong);
+  --color-text-primary: var(--color-text-primary);
+  --color-text-secondary: var(--color-text-secondary);
+  --color-text-muted: var(--color-text-muted);
+
+  /* Semantic */
+  --color-error: var(--color-error);
+  --color-error-bg: var(--color-error-bg);
+  --color-error-border: var(--color-error-border);
+  --color-success: var(--color-success);
+  --color-success-bg: var(--color-success-bg);
+  --color-success-border: var(--color-success-border);
+  --color-warning: var(--color-warning);
+  --color-warning-bg: var(--color-warning-bg);
+  --color-warning-border: var(--color-warning-border);
+  --color-info: var(--color-info);
+  --color-info-bg: var(--color-info-bg);
+  --color-info-border: var(--color-info-border);
+
+  /* Focus */
+  --color-focus-ring: var(--color-focus-ring);
+  --color-focus-halo: var(--color-focus-halo);
+  --color-on-brand: var(--color-on-brand);
+
+  /* Typography */
+  --font-sans:
+    var(--font-noto-sans-bengali), var(--font-inter), system-ui, -apple-system, 'Segoe UI',
+    sans-serif;
+  --font-serif: var(--font-noto-serif-bengali), var(--font-source-serif-4), Georgia, serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, 'Cascadia Mono', Consolas, monospace;
+
+  /* Radii */
+  --radius-sm: 0.5rem;
+  --radius-md: 0.625rem;
+  --radius-lg: 0.75rem;
+
+  /* Shadows */
+  --shadow-xs: var(--shadow-xs);
+  --shadow-sm: var(--shadow-sm);
+  --shadow-md: var(--shadow-md);
+}
+
+:root,
+[data-contrast='light'] {
+  /* Brand & Civic Accents */
+  --color-brand-primary: #006a4e;
+  --color-brand-dark: #00452f;
+  --color-brand-tint: #e8f3ee;
+  --color-brand-tint-border: #b7dfc9;
+  --color-on-brand: #ffffff;
+  --color-accent-red: #f42a41;
+  --color-accent-gold: #b8892b;
+
+  /* Neutrals */
+  --color-canvas: #f8fafc;
+  --color-surface: #ffffff;
+  --color-surface-subtle: #f1f5f9;
+  --color-border-subtle: #d9e2ec;
+  --color-border-strong: #7b8794;
+  --color-text-primary: #1f2933;
+  --color-text-secondary: #3e4c59;
+  --color-text-muted: #52606d;
+
+  /* Semantic */
+  --color-error: #b42318;
+  --color-error-bg: #fef3f2;
+  --color-error-border: #fecdca;
+  --color-success: #067647;
+  --color-success-bg: #ecfdf3;
+  --color-success-border: #abefc6;
+  --color-warning: #93370d;
+  --color-warning-bg: #fffaeb;
+  --color-warning-border: #fedf89;
+  --color-info: #1e40af;
+  --color-info-bg: #eff6ff;
+  --color-info-border: #bfdbfe;
+
+  /* Focus */
+  --color-focus-ring: #00452f;
+  --color-focus-halo: #ffbf47;
+
+  /* Layout & Spacing (8px base) */
+  --container-max: 80rem;
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 1rem;
+  --space-4: 1.5rem;
+  --space-5: 2rem;
+  --space-6: 2.5rem;
+  --space-7: 3rem;
+  --space-8: 4rem;
+  --space-10: 5rem;
+
+  /* Radii & Shadows */
+  --radius-sm: 0.5rem;
+  --radius-md: 0.625rem;
+  --radius-lg: 0.75rem;
+  --shadow-xs: 0 1px 2px rgba(16, 42, 67, 0.06);
+  --shadow-sm: 0 2px 8px rgba(16, 42, 67, 0.07), 0 1px 2px rgba(16, 42, 67, 0.04);
+  --shadow-md: 0 8px 24px rgba(16, 42, 67, 0.1), 0 2px 6px rgba(16, 42, 67, 0.05);
+
+  /* Motion */
+  --motion-fast: 150ms cubic-bezier(0.2, 0, 0, 1);
+  --motion-base: 200ms cubic-bezier(0.2, 0, 0, 1);
+  --motion-slow: 250ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+[data-contrast='high'] {
+  --color-brand-primary: #7cffb2;
+  --color-brand-dark: #0b0f14;
+  --color-brand-tint: #132a20;
+  --color-brand-tint-border: #7cffb2;
+  --color-on-brand: #0b0f14;
+  --color-accent-red: #ff6b7b;
+  --color-accent-gold: #ffd54f;
+
+  --color-canvas: #0b0f14;
+  --color-surface: #111827;
+  --color-surface-subtle: #1f2937;
+  --color-border-subtle: #9ca3af;
+  --color-border-strong: #ffffff;
+  --color-text-primary: #ffffff;
+  --color-text-secondary: #f3f4f6;
+  --color-text-muted: #e5e7eb;
+
+  --color-error: #ff8a80;
+  --color-error-bg: #2b0d0e;
+  --color-error-border: #ff8a80;
+  --color-success: #7cffb2;
+  --color-success-bg: #0d291c;
+  --color-success-border: #7cffb2;
+  --color-warning: #ffe082;
+  --color-warning-bg: #2c2108;
+  --color-warning-border: #ffe082;
+  --color-info: #93c5fd;
+  --color-info-bg: #0f1e3a;
+  --color-info-border: #93c5fd;
+
+  --color-focus-ring: #ffeb3b;
+  --color-focus-halo: #0b0f14;
+
+  --shadow-xs: none;
+  --shadow-sm: none;
+  --shadow-md: 0 0 0 2px #ffffff;
+}
+
+/* Text size scaling persisted via Utility Bar */
+html[data-text-scale='md'] {
+  font-size: 100%;
+}
+
+html[data-text-scale='lg'] {
+  font-size: 112.5%;
+}
+
+html[data-text-scale='xl'] {
+  font-size: 125%;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--color-canvas);
+  color: var(--color-text-primary);
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
+}
+
+html[lang='bn'] body {
+  font-size: 1.0625rem;
+  line-height: 1.7;
+}
+
+@media (min-width: 768px) {
+  html[lang='bn'] body {
+    font-size: 1.125rem;
+  }
+}
+
+/* Scoped Bangla typography inside preview containers */
+[lang='bn'] {
+  line-height: 1.7;
+}
+
+[lang='en'] {
+  line-height: 1.55;
+}
+
+/* Formal serif strictly for hero and major section headings */
+.heading-display {
+  font-family: var(--font-serif);
+  font-weight: 700;
+  font-size: 1.875rem;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+}
+
+@media (min-width: 768px) {
+  .heading-display {
+    font-size: 2.5rem;
+  }
+}
+
+html[lang='en'] .heading-display,
+[lang='en'] .heading-display {
+  line-height: 1.2;
+}
+
+.heading-section {
+  font-family: var(--font-serif);
+  font-weight: 700;
+  font-size: 1.5rem;
+  line-height: 1.4;
+}
+
+@media (min-width: 768px) {
+  .heading-section {
+    font-size: 1.875rem;
+  }
+}
+
+html[lang='en'] .heading-section,
+[lang='en'] .heading-section {
+  line-height: 1.25;
+}
+
+/* Tabular numerals for UBRN, IDs, dates and fees */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Universal WCAG 2.2 dual-layer keyboard focus indicator */
+:focus-visible {
+  outline: 3px solid var(--color-focus-ring);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 5px var(--color-focus-halo);
+}
+
+/* Subtle Nakshi / Jamdani geometric woven lattice (<600B data URI) */
+.nakshi-pattern {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48' fill='none'%3E%3Cpath d='M24 4L44 24L24 44L4 24Z' stroke='%23006A4E' stroke-opacity='0.05' stroke-width='1'/%3E%3Cpath d='M24 14L34 24L24 34L14 24Z' stroke='%23B8892B' stroke-opacity='0.07' stroke-width='1'/%3E%3Ccircle cx='24' cy='24' r='2' fill='%23006A4E' fill-opacity='0.06'/%3E%3C/svg%3E");
+  background-size: 48px 48px;
+}
+
+[data-contrast='high'] .nakshi-pattern {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48' fill='none'%3E%3Cpath d='M24 4L44 24L24 44L4 24Z' stroke='%237CFFB2' stroke-opacity='0.12' stroke-width='1'/%3E%3C/svg%3E");
+}
+
+/* Container utility */
+.bdris-container {
+  width: 100%;
+  max-width: var(--container-max);
+  margin-inline: auto;
+  padding-inline: 1rem;
+}
+
+@media (min-width: 768px) {
+  .bdris-container {
+    padding-inline: 1.5rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .bdris-container {
+    padding-inline: 2rem;
+  }
+}
+
+/* Reduced motion mandate */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Print stylesheet for official-concept application sheets */
+@media print {
+  .no-print {
+    display: none !important;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+    font-size: 12pt !important;
+  }
+}

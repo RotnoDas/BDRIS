@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none" role="img" aria-label="Placeholder Civic Emblem">
+  <!-- Concept redesign placeholder emblem — not an official government seal -->
+  <circle cx="32" cy="32" r="30" fill="#E8F3EE" stroke="#006A4E" stroke-width="2.5" />
+  <circle cx="32" cy="32" r="25.5" stroke="#B8892B" stroke-width="1" stroke-dasharray="3 2.5" />
+  <!-- Stylized geometric lotus / jamdani diamond motif -->
+  <path d="M32 12L44 32L32 52L20 32L32 12Z" stroke="#006A4E" stroke-width="1.75" fill="#FFFFFF" />
+  <path d="M14 32L32 20L50 32L32 44L14 32Z" stroke="#006A4E" stroke-width="1.5" fill="none" opacity="0.65" />
+  <circle cx="32" cy="32" r="7.5" fill="#006A4E" />
+  <circle cx="32" cy="32" r="3.2" fill="#F42A41" />
+</svg>

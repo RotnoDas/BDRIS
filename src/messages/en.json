@@ -1,0 +1,587 @@
+{
+  "meta": {
+    "title": "Birth & Death Registration Portal (BDRIS) — Concept Redesign",
+    "description": "Office of the Registrar General, Birth and Death Registration — calm, accessible, bilingual civic digital service concept.",
+    "designSystemTitle": "Design System & Component Library — BDRIS Concept"
+  },
+  "common": {
+    "skipToContent": "Skip to main content",
+    "home": "Home",
+    "close": "Close",
+    "cancel": "Cancel",
+    "confirm": "Confirm",
+    "save": "Save",
+    "continue": "Continue",
+    "previous": "Previous step",
+    "search": "Search",
+    "clear": "Clear",
+    "loading": "Loading...",
+    "required": "Required",
+    "optional": "Optional",
+    "free": "Free",
+    "demoBadge": "Demo data",
+    "conceptNote": "Concept redesign, sample data",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu",
+    "learnMore": "Learn more",
+    "viewAll": "View all",
+    "noResults": "No matching results found",
+    "remove": "Remove",
+    "selectOption": "Select an option"
+  },
+  "officialStrip": {
+    "text": "An official website of the Government of the People's Republic of Bangladesh",
+    "conceptTag": "Concept demo",
+    "toggleLabel": "Here's how you know",
+    "govInfoTitle": "Official websites use .gov.bd",
+    "govInfoBody": "Authentic government portals in Bangladesh operate on verified .gov.bd domains over encrypted HTTPS connections.",
+    "demoInfoTitle": "Concept redesign using sample data",
+    "demoInfoBody": "This is a front-end concept prototype built for a government innovation competition. All records, fees and numbers are fictitious sample data with no connection to live government servers."
+  },
+  "utilityBar": {
+    "regionLabel": "Accessibility and language controls",
+    "languageLabel": "Switch language",
+    "switchToEnglish": "English",
+    "switchToBangla": "বাংলা",
+    "textSizeLabel": "Text size",
+    "textDecrease": "A-",
+    "textDecreaseAria": "Decrease text size",
+    "textReset": "A",
+    "textResetAria": "Reset text size to default",
+    "textIncrease": "A+",
+    "textIncreaseAria": "Increase text size",
+    "contrastLabel": "High contrast",
+    "contrastStandard": "Standard theme",
+    "contrastAria": "Toggle high contrast theme",
+    "staffLogin": "Registrar login",
+    "staffLoginHint": "Authorized registrar and office staff only"
+  },
+  "header": {
+    "brandTitle": "Birth & Death Registration Portal",
+    "brandSubtitle": "Office of the Registrar General · Local Government Division (Concept)",
+    "emblemAlt": "Concept portal emblem placeholder",
+    "logoAlt": "BDRIS concept logo placeholder",
+    "searchPlaceholder": "Search services, guides or FAQs...",
+    "searchShortcut": "Ctrl+K",
+    "searchButtonAria": "Open quick search (Ctrl+K)",
+    "menuLabel": "Menu",
+    "primaryNavAria": "Primary navigation"
+  },
+  "nav": {
+    "services": "Services",
+    "track": "Track Application",
+    "verify": "Verify Certificate",
+    "guides": "Guides",
+    "laws": "Laws and Policies",
+    "help": "Contact and Help",
+    "designSystem": "Design System"
+  },
+  "megaMenu": {
+    "panelLabel": "Citizen services directory",
+    "footerNote": "After online submission, bring your printed application copy and original documents to your designated registrar office.",
+    "viewAllServices": "View all citizen services",
+    "birth": {
+      "title": "Birth Registration Services",
+      "apply": {
+        "title": "Apply for Birth Registration",
+        "desc": "Register at birthplace, permanent address or a Bangladesh mission abroad"
+      },
+      "correction": {
+        "title": "Birth Record Correction",
+        "desc": "Guided workflow for name, date of birth, parent or address updates"
+      },
+      "reprint": {
+        "title": "Birth Certificate Reprint",
+        "desc": "Request guidance and demo flow for duplicate or replacement copies"
+      },
+      "cancel": {
+        "title": "Certificate Cancellation Guide",
+        "desc": "Clear office procedure for duplicate record cancellation"
+      }
+    },
+    "death": {
+      "title": "Death Registration Services",
+      "apply": {
+        "title": "Apply for Death Registration",
+        "desc": "Guided application linked to the 17-digit Birth Registration Number"
+      },
+      "correction": {
+        "title": "Death Record Correction",
+        "desc": "Procedure and checklist for amending registered death details"
+      },
+      "reprint": {
+        "title": "Death Certificate Reprint",
+        "desc": "Collect duplicate or bilingual copies from the local registrar"
+      }
+    },
+    "tools": {
+      "title": "Quick Tools & Resources",
+      "verify": {
+        "title": "Verify Birth or Death Record",
+        "desc": "Instant unified verification using 17-digit number and date"
+      },
+      "print": {
+        "title": "Print Application Copy",
+        "desc": "Reprint submitted Birth and Death application packets"
+      },
+      "fees": {
+        "title": "Fees & Required Documents",
+        "desc": "Find applicable Rules 2018 fees and supporting documents by age"
+      },
+      "designSystem": {
+        "title": "Design System (Phase 2)",
+        "desc": "Inspect all 22 accessible components, tokens, languages and themes"
+      }
+    }
+  },
+  "searchPalette": {
+    "title": "Quick Search",
+    "description": "Search across citizen services, frequently asked questions and guides",
+    "inputPlaceholder": "Try: birth registration, correction fee, 2001 rule, verify...",
+    "groups": {
+      "services": "Services",
+      "guides": "Guides & Laws",
+      "faq": "Frequently Asked Questions"
+    },
+    "hintNavigate": "Navigate",
+    "hintSelect": "Open",
+    "hintClose": "Close",
+    "emptyTitle": "No matches found",
+    "emptyBody": "Try another keyword such as 'birth', 'fee', 'correction' or 'verify'.",
+    "items": {
+      "birthApply": {
+        "title": "Apply for New Birth Registration",
+        "desc": "8-step guided wizard — Free within 0–45 days of birth (demo schedule)",
+        "keywords": "জন্ম নিবন্ধন নতুন আবেদন birth apply new registration epi"
+      },
+      "birthCorrection": {
+        "title": "Birth Record Correction Application",
+        "desc": "Interactive 01/01/2001 policy checker, parent UBRN mapping & UNO approval guide",
+        "keywords": "সংশোধন নাম জন্ম তারিখ ২০০১ correction dob name uno ddlg"
+      },
+      "deathApply": {
+        "title": "Apply for New Death Registration",
+        "desc": "Empathetic flow with 17-digit UBRN prerequisite explanation",
+        "keywords": "মৃত্যু নিবন্ধন death registration apply ubrn"
+      },
+      "verify": {
+        "title": "Verify Birth & Death Certificate",
+        "desc": "Unified single-page verification for Birth (UBRN) and Death (UDRN) records",
+        "keywords": "যাচাই অনুসন্ধান everify verify certificate ubrn udrn"
+      },
+      "track": {
+        "title": "Track Application Status",
+        "desc": "Check real-time milestone progress without a login wall",
+        "keywords": "অবস্থা ট্র্যাক স্ট্যাটাস track status application"
+      },
+      "print": {
+        "title": "Print Submitted Application",
+        "desc": "Print official-concept packets for both Birth and Death applications",
+        "keywords": "প্রিন্ট print application copy pdf"
+      },
+      "feesGuide": {
+        "title": "Registration & Correction Fee Schedule (Rules 2018)",
+        "desc": "0–45d Free, 46d–5y BDT 25, 5+y BDT 50, DOB Correction BDT 100 (demo values)",
+        "keywords": "ফি টাকা fee cost taka 25 50 100 mission abroad"
+      },
+      "lawsGuide": {
+        "title": "Birth & Death Registration Act 2004 and Rules 2018",
+        "desc": "Section 18 evidential value across 19 mandatory services & Guidelines 2021",
+        "keywords": "আইন বিধিমালা নির্দেশিকা law act 2004 rules 2018 guidelines 2021"
+      },
+      "faq2001": {
+        "title": "Are parents' birth certificates mandatory for births after 01/01/2001?",
+        "desc": "Rules on parent UBRN mapping and death proof when parents are deceased",
+        "keywords": "২০০১ পিতা মাতা parents 2001 rule mapping deceased"
+      },
+      "faqPhoneLimit": {
+        "title": "How many family members can share one mobile number?",
+        "desc": "One mobile number can be linked to a maximum of 5 family records",
+        "keywords": "মোবাইল ফোন ৫ জন otp phone limit 5 members"
+      },
+      "faqTwins": {
+        "title": "How should twins be registered online?",
+        "desc": "Submit both online applications consecutively before the first one is approved",
+        "keywords": "যমজ twins sibling birth registration"
+      },
+      "designSystem": {
+        "title": "Design System & Component Showcase",
+        "desc": "All 22 accessible UI primitives, design tokens, languages and themes",
+        "keywords": "ডিজাইন সিস্টেম উপাদান design system components tokens wcag"
+      }
+    }
+  },
+  "footer": {
+    "aboutTitle": "Birth & Death Registration Portal (Concept)",
+    "aboutBody": "A calm, bilingual, accessible concept redesign unifying Bangladesh's vital registration services, verification and guidance.",
+    "servicesTitle": "Core Services",
+    "relatedTitle": "Related Government Links (Placeholder)",
+    "relatedLinks": {
+      "portal": "Bangladesh National Portal (Placeholder)",
+      "lgd": "Local Government Division (Placeholder)",
+      "orgbdr": "Office of the Registrar General (Placeholder)",
+      "bdlaws": "Laws of Bangladesh Portal (Placeholder)"
+    },
+    "contactTitle": "Contact & Helpline (Placeholder)",
+    "addressLabel": "Office Address (Placeholder)",
+    "addressValue": "Transport Pool Building (9th Floor), Secretariat Link Road, Dhaka-1000 (Sample)",
+    "helplineLabel": "Citizen Helpline (Placeholder)",
+    "helplineValue": "16152 (09:00–17:00, Sun–Thu)",
+    "emailLabel": "Support Email (Placeholder)",
+    "emailValue": "help-demo@example.invalid",
+    "legalLinks": {
+      "sitemap": "Sitemap",
+      "privacy": "Privacy Policy",
+      "accessibility": "Accessibility Statement",
+      "designSystem": "Design System"
+    },
+    "conceptDisclaimer": "Concept redesign, sample data — this is an unofficial competition prototype; no live government endpoints are called and no real citizen data is collected.",
+    "copyright": "© 2026 BDRIS Concept Redesign · Civic Innovation Prototype"
+  },
+  "status": {
+    "verified": "Verified",
+    "approved": "Approved",
+    "pending": "Pending",
+    "inReview": "In Review",
+    "escalated": "UNO / DDLG Review",
+    "rejected": "Rejected",
+    "demo": "Demo data",
+    "online": "Online",
+    "officeAssisted": "Office-assisted"
+  },
+  "components": {
+    "combobox": {
+      "placeholder": "Search and select...",
+      "searchPlaceholder": "Type to filter options...",
+      "empty": "No matching options",
+      "clearAria": "Clear selection"
+    },
+    "datePicker": {
+      "placeholder": "DD/MM/YYYY (e.g. 18/12/2026)",
+      "formatHint": "Format: DD/MM/YYYY (accepts Bangla or English digits)",
+      "openCalendar": "Open calendar",
+      "prevMonth": "Previous month",
+      "nextMonth": "Next month",
+      "today": "Today",
+      "clear": "Clear",
+      "invalidDate": "Enter a valid date in DD/MM/YYYY format"
+    },
+    "segmentedInput": {
+      "digitCounter": "{count} / {total} digits",
+      "ubrnAria": "17-digit registration number",
+      "otpAria": "6-digit verification code",
+      "digitLabel": "Digit {index}"
+    },
+    "stepper": {
+      "ariaLabel": "Application steps",
+      "stepOf": "Step {current} of {total}",
+      "completed": "Completed",
+      "current": "Current step",
+      "upcoming": "Upcoming",
+      "error": "Needs attention"
+    },
+    "fileUpload": {
+      "dropPrompt": "Drag and drop files here, or",
+      "browseButton": "Choose files",
+      "constraints": "Allowed formats: {types} · Max size: {maxMb} MB",
+      "removeFile": "Remove {name}",
+      "uploaded": "Attached (Demo)",
+      "errorType": "Unsupported file type. Please choose JPG, PNG or PDF.",
+      "errorSize": "File size cannot exceed {maxMb} MB.",
+      "demoNote": "Demo mode: files are validated locally in your browser and never uploaded."
+    },
+    "table": {
+      "scrollHint": "Scroll horizontally to view full table"
+    },
+    "breadcrumb": {
+      "ariaLabel": "Breadcrumb navigation",
+      "exampleAriaLabel": "Example breadcrumb navigation"
+    },
+    "toast": {
+      "dismiss": "Dismiss notification"
+    },
+    "errorSummary": {
+      "defaultTitle": "There is a problem — please fix the following"
+    }
+  },
+  "homePreview": {
+    "badge": "Phase 2 Foundation Ready · Concept Demo",
+    "title": "Birth & Death Registration Portal — Civic Digital Foundation",
+    "subtitle": "The unified design system, bilingual next-intl architecture, accessibility controls and 22 WCAG 2.2 AA core components are now ready for review before Phase 3 workflows.",
+    "ctaDesignSystem": "Explore Design System & 22 Components",
+    "ctaSearch": "Open Quick Search (Ctrl+K)",
+    "highlightsTitle": "Built in Phase 2",
+    "highlights": {
+      "tokens": {
+        "title": "Verified WCAG 2.2 AA Tokens & Themes",
+        "desc": "Bottle green (#006A4E) civic palette, WCAG AAA high-contrast theme, and persistent text scaling (A- / A / A+)."
+      },
+      "i18n": {
+        "title": "Bangla-First Bilingual i18n",
+        "desc": "Typed next-intl message files, Bangla default, zero hard-coded strings, and Intl Bangla numerals."
+      },
+      "shell": {
+        "title": "Unified Layout Shell & Ctrl+K Search",
+        "desc": "6-item primary nav, Services mega menu, single mobile drawer, and client-side command palette."
+      },
+      "components": {
+        "title": "22 Typed Accessible Components",
+        "desc": "Radix UI forms, 17-digit segmented UBRN/OTP inputs, bilingual DatePicker, Stepper, Timeline and FileUpload."
+      }
+    }
+  },
+  "designSystem": {
+    "pageTitle": "Design System & Component Library",
+    "pageLead": "Complete visual tokens, bilingual Bangla/English typography, and all 22 accessible UI primitives built for the BDRIS concept redesign.",
+    "demoNoticeTitle": "Concept Showcase (Phase 2 Review)",
+    "demoNoticeBody": "All names, 17-digit numbers, fees and statistics shown below are fictitious sample data. Use the utility bar above or quick controls below to inspect both languages, text scales and high-contrast mode.",
+    "controls": {
+      "title": "Live Language & Theme Switcher",
+      "language": "Active language",
+      "theme": "Active theme",
+      "textSize": "Text scale",
+      "lightMode": "Light Theme (WCAG AA)",
+      "highContrastMode": "High Contrast (WCAG AAA)",
+      "banglaDefaultBtn": "বাংলা (Default)",
+      "englishBtn": "English",
+      "scale100": "100%",
+      "scale112": "112.5%",
+      "scale125": "125%",
+      "wcagBadge": "WCAG 2.2 AA",
+      "jumpTo": "Jump to section"
+    },
+    "nav": {
+      "tokens": "Colours & Type",
+      "comparison": "Bilingual & Theme Matrix",
+      "buttons": "Buttons & Chips",
+      "inputs": "Form Inputs",
+      "selection": "Selection & Date",
+      "feedback": "Alerts, Dialog & Toast",
+      "navigation": "Stepper, Tabs & Accordion",
+      "data": "Table, Timeline & Chart"
+    },
+    "sections": {
+      "tokens": {
+        "title": "1. Colour Palette, Brand Placeholders & Typography",
+        "desc": "Verified WCAG 2.2 contrast pairs from DESIGN_TOKENS.md paired with Bangla-calibrated serif and sans typography.",
+        "paletteTitle": "Core & Semantic Palette",
+        "brandTitle": "Placeholder Emblem & Wordmark (Non-Official Concept Marks)",
+        "typeTitle": "Typography Scale (Bangla 1.7 line-height, Latin 1.55)",
+        "sampleHero": "Birth & Death Registration — First Step of Citizen Identity",
+        "sampleSection": "Check required documents before you start your application",
+        "sampleCardTitle": "Apply online for a new birth registration",
+        "sampleBody": "Registration within 45 days of birth is free of charge. Submit your online application, print the confirmation copy, and present original supporting documents at your local registrar office.",
+        "sampleMono": "Demo UBRN: 2001 2691 0432 01185 · App ID: BDRIS-2026-004192",
+        "swatches": {
+          "brandPrimary": "Bottle Green (Primary)",
+          "brandDark": "Dark Green (Hover / Strip)",
+          "brandTint": "Light Tint (Surface)",
+          "accentRed": "Flag Red (Tiny Accent Only)",
+          "accentGold": "Gold (Decoration Only)",
+          "textPrimary": "Primary Slate (Body Text)",
+          "error": "Error Semantic",
+          "success": "Success Semantic",
+          "warning": "Warning Semantic",
+          "info": "Info Semantic"
+        },
+        "contrastNote": "Contrast"
+      },
+      "comparison": {
+        "title": "2. Side-by-Side Bilingual & Theme Resilience Matrix",
+        "desc": "Live preview verifying that longer Bangla copy and WCAG AAA high-contrast tokens maintain clean card geometry.",
+        "lightBn": "Light Theme · Bangla (Default)",
+        "highContrastBn": "High Contrast · Bangla",
+        "lightEn": "Light Theme · English",
+        "highContrastEn": "High Contrast · English",
+        "cardTitle": "Apply for New Birth Registration",
+        "cardBody": "Apply online through your birthplace or permanent address registrar office. Registration within 0–45 days is free of charge.",
+        "cardCta": "Start application",
+        "cardSecondary": "Required documents",
+        "cardFeeLabel": "Sample fee (0–45 days)"
+      },
+      "buttons": {
+        "title": "3. Buttons & Status Chips (Button & StatusChip)",
+        "desc": "All semantic variants, sizes, interactive states (default, hover, focus, disabled, loading) and icon-paired status chips.",
+        "variantsTitle": "Variants",
+        "statesTitle": "State Matrix (Default · Hover · Focus · Disabled · Loading)",
+        "chipsTitle": "Status Chips (Never Colour Alone)",
+        "primary": "Primary Action",
+        "secondary": "Secondary",
+        "outline": "Outline",
+        "ghost": "Ghost",
+        "destructive": "Cancel / Remove",
+        "link": "Text Link",
+        "stateDefault": "Default",
+        "stateHover": "Hover Preview",
+        "stateFocus": "Focus Ring",
+        "stateDisabled": "Disabled",
+        "stateLoading": "Submitting"
+      },
+      "inputs": {
+        "title": "4. Form Inputs, Textarea & Segmented Numbers (Input, Textarea, SegmentedNumberInput)",
+        "desc": "Default, focus, error and disabled states plus 17-digit UBRN and 6-digit OTP inputs accepting both Bangla and English digits.",
+        "nameLabel": "Full Name of Person in Bangla",
+        "namePlaceholder": "e.g. Tanvir Ahmed Chowdhury (Sample)",
+        "nameHint": "Enter the exact spelling to appear on the certificate.",
+        "focusLabel": "Full Name in English (Focus State Preview)",
+        "focusValue": "Tanvir Ahmed Chowdhury",
+        "errorLabel": "Mobile Number (Error State)",
+        "errorValue": "01712",
+        "errorMessage": "Enter a valid 11-digit Bangladesh mobile number (e.g. 017XXXXXXXX).",
+        "disabledLabel": "Registrar Office (Disabled / Auto-Assigned)",
+        "disabledValue": "Dhaka North City Corporation — Zone 3 (Sample)",
+        "textareaLabel": "Reason for Correction (Textarea)",
+        "textareaPlaceholder": "Briefly describe why the spelling matches your SSC certificate...",
+        "textareaHint": "Keep the explanation clear within 200 characters.",
+        "textareaErrorLabel": "Permanent Address (Error State)",
+        "textareaErrorMsg": "Village or locality name is required.",
+        "ubrnLabel": "17-Digit Birth Registration Number (UBRN — Sample)",
+        "ubrnHint": "Type or paste in either Bangla or English digits.",
+        "otpLabel": "6-Digit Verification Code (Demo OTP: 123456)",
+        "otpErrorLabel": "Verification Code (Error State)",
+        "otpErrorMsg": "Invalid demo code. Re-enter the 6-digit verification code."
+      },
+      "selection": {
+        "title": "5. Selection, Combobox, DatePicker & FileUpload",
+        "desc": "Radix UI keyboard-accessible Select, searchable Combobox, bilingual DD/MM/YYYY DatePicker, Checkbox, Radio and local-only FileUpload.",
+        "divisionLabel": "Select Division (Select)",
+        "divisionHint": "All 8 administrative divisions of Bangladesh",
+        "divisionErrorLabel": "Registration Type (Error State)",
+        "divisionErrorMsg": "Select an option before continuing.",
+        "districtLabel": "Search District or Mission Abroad (Combobox)",
+        "districtHint": "Filter by Bangla or English name",
+        "dobLabel": "Date of Birth (DatePicker)",
+        "dobErrorLabel": "Date of Death (Error State)",
+        "dobErrorMsg": "Date of death cannot be in the future.",
+        "dobDisabledLabel": "Registration Date (Disabled State)",
+        "radioTitle": "Where do you want to apply? (Radio)",
+        "radioBirthplace": "Birthplace Address",
+        "radioBirthplaceDesc": "The Upazila, Pourashava or City Corporation where the birth occurred",
+        "radioPermanent": "Permanent Address",
+        "radioPermanentDesc": "Registrar office covering the parents' permanent address",
+        "radioMission": "Bangladesh Mission / Embassy Abroad",
+        "radioMissionDesc": "For Bangladeshi citizens residing outside the country",
+        "radioDisabled": "Special Emergency Desk (Currently Disabled)",
+        "checkboxTitle": "Declarations & Preferences (Checkbox)",
+        "checkboxSameAddr": "Present address is the same as permanent address",
+        "checkboxSameAddrDesc": "Checking this copies permanent address fields automatically.",
+        "checkboxDeclare": "I confirm that all demo information entered above is accurate",
+        "checkboxError": "You must confirm the declaration before submitting.",
+        "checkboxDisabled": "Email copy enabled (Auto-selected)",
+        "uploadTitle": "Supporting Documents (FileUpload — Demo)",
+        "uploadHint": "EPI vaccination card, hospital discharge certificate or SSC certificate",
+        "divisions": {
+          "dhaka": "Dhaka Division",
+          "chattogram": "Chattogram Division",
+          "rajshahi": "Rajshahi Division",
+          "khulna": "Khulna Division",
+          "sylhet": "Sylhet Division",
+          "barishal": "Barishal Division",
+          "rangpur": "Rangpur Division",
+          "mymensingh": "Mymensingh Division"
+        },
+        "districts": {
+          "dhaka": "Dhaka (ঢাকা)",
+          "gazipur": "Gazipur (গাজীপুর)",
+          "narayanganj": "Narayanganj (নারায়ণগঞ্জ)",
+          "chattogram": "Chattogram (চট্টগ্রাম)",
+          "coxsbazar": "Cox's Bazar (কক্সবাজার)",
+          "sylhet": "Sylhet (সিলেট)",
+          "rajshahi": "Rajshahi (রাজশাহী)",
+          "khulna": "Khulna (খুলনা)",
+          "ukMission": "Bangladesh High Commission, London (UK)",
+          "uaeMission": "Embassy of Bangladesh, Abu Dhabi (UAE)"
+        }
+      },
+      "feedback": {
+        "title": "6. Alerts, Dialog, Toast, Card & Skeleton",
+        "desc": "GOV.UK-style error summary, semantic alerts, focus-trapped Radix Dialog, live-region Toast notifications and loading skeletons.",
+        "infoTitle": "Post-01/01/2001 Birth Registration Rule",
+        "infoBody": "For births on or after 01/01/2001, parents' online 17-digit Birth Registration Numbers are linked to the application.",
+        "successTitle": "Demo Application Received",
+        "successBody": "Your sample application ID BDRIS-2026-004192 has been saved. Print the summary sheet for registrar office submission.",
+        "warningTitle": "Mobile Number Family Limit (Max 5 Records)",
+        "warningBody": "One mobile phone number can be linked to at most 5 family members in BDRIS.",
+        "errorTitle": "Verification Record Mismatch",
+        "errorBody": "Check the 17-digit registration number and date of birth and try again.",
+        "errorSummaryItem1": "Mobile number must be 11 valid digits",
+        "errorSummaryItem2": "Date of death is required",
+        "dialogToastCardTitle": "Dialog & Toast Notifications",
+        "dialogTrigger": "Open Confirmation Dialog",
+        "dialogTitle": "Confirm Demo Application Submission",
+        "dialogDesc": "Once submitted, online applications cannot be self-cancelled. Verify all Bangla and English spellings before proceeding.",
+        "dialogBody": "This is a concept dialog preview. Confirming triggers a sample toast notification without contacting any server.",
+        "toastSuccessBtn": "Show Success Toast",
+        "toastWarningBtn": "Show Warning Toast",
+        "toastErrorBtn": "Show Error Toast",
+        "toastSuccessMsg": "Demo draft saved safely in your browser.",
+        "toastWarningMsg": "Your progress is stored locally to prevent session timeout loss.",
+        "toastErrorMsg": "Sample validation error: please complete all required fields.",
+        "skeletonTitle": "Loading Skeleton (Slow Connection States)"
+      },
+      "navigation": {
+        "title": "7. Stepper, Tabs, Accordion & Breadcrumb",
+        "desc": "Multi-step form progress indicator, unified verification tabs, accessible FAQ accordion and semantic breadcrumbs.",
+        "steps": {
+          "office": "Office",
+          "identity": "Identity",
+          "birthplace": "Birthplace",
+          "parents": "Parents",
+          "documents": "Documents",
+          "review": "Review"
+        },
+        "tabBirth": "Verify Birth Record",
+        "tabDeath": "Verify Death Record",
+        "tabStatus": "Application Status",
+        "tabBirthContent": "Verify any 17-digit Birth Registration Number and date of birth directly inside the main portal — no disconnected subdomain.",
+        "tabDeathContent": "Verify Death Registration Records (UDRN) using the exact same consistent DD/MM/YYYY date input.",
+        "tabStatusContent": "Track submitted applications transparently with an Application ID and date of birth — no hidden staff login wall.",
+        "faq1Q": "Within how many days of birth is registration free of charge?",
+        "faq1A": "Under the Birth and Death Registration Rules 2018, registration within 45 days is free. From 46 days to 5 years the sample fee is BDT 25, and after 5 years it is BDT 50 (demo schedule).",
+        "faq2Q": "What are the correction fees and approval authorities?",
+        "faq2A": "Sample fees are BDT 100 for Date of Birth correction and BDT 50 for other fields. Up to 5-year academic DOB shifts are reviewed at the UNO level, with higher escalations handled by DDLG or the Registrar General.",
+        "faq3Q": "Is a Birth Registration Number required before applying for Death Registration?",
+        "faq3A": "Yes, under Act 2004 online death registration links to the deceased's 17-digit Birth Registration Number. If the birth was never digitized, the local registrar office assists with birth entry first."
+      },
+      "data": {
+        "title": "8. Table, Timeline & Sample Analytics Chart (Table, Timeline, Recharts)",
+        "desc": "Rules 2018 sample fee table, milestone tracking timeline, and fictitious monthly registration trend chart.",
+        "tableCaption": "Sample Government Fee Schedule (Illustrative Rules 2018 Demo Data)",
+        "colService": "Service Category",
+        "colDomestic": "Domestic (Demo)",
+        "colMission": "Missions Abroad (Demo)",
+        "colStatus": "Channel",
+        "row1": "Birth / Death Registration (0–45 days)",
+        "row2": "Delayed Registration (46 days – 5 years)",
+        "row3": "Late Registration (Over 5 years)",
+        "row4": "Information Correction (Name, Parents, Address)",
+        "row5": "Date of Birth Correction",
+        "row6": "Duplicate / Reprint Certificate",
+        "missionFree": "Free",
+        "mission1Usd": "US $1",
+        "mission2Usd": "US $2",
+        "timelineTitle": "Application Milestone Timeline (Demo ID: BDRIS-2026-004192)",
+        "t1Title": "Online Application & OTP Verified",
+        "t1Desc": "Form submitted via citizen portal and 6-digit demo OTP verified.",
+        "t2Title": "Sample Fee Payment Confirmed",
+        "t2Desc": "Demo e-Payment receipt EP-DEMO-88412 recorded.",
+        "t3Title": "Under Local Registrar Review",
+        "t3Desc": "Original EPI card and printed sheet are being reviewed at Dhaka North City Corp Zone-3.",
+        "t4Title": "Approval & Bilingual Certificate Ready",
+        "t4Desc": "Upon registrar sign-off, Bangla and English certificates will be ready for collection.",
+        "chartTitle": "Sample Monthly Registration Trend (Demo Data · in Thousands)",
+        "chartSubtitle": "Fictitious illustrative statistics for concept demonstration only",
+        "chartBirthLabel": "Birth Registrations (Demo)",
+        "chartDeathLabel": "Death Registrations (Demo)",
+        "months": {
+          "jul": "Jul",
+          "aug": "Aug",
+          "sep": "Sep",
+          "oct": "Oct",
+          "nov": "Nov",
+          "dec": "Dec"
+        }
+      }
+    }
+  }
+}
