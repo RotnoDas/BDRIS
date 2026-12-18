@@ -80,6 +80,7 @@ export function useWizard<TData>({
 }: UseWizardOptions<TData>) {
   const [stepIndex, setStepIndex] = React.useState(0);
   const [data, setData] = React.useState<TData>(initialData);
+  const dataRef = React.useRef<TData>(initialData);
   const [errors, setErrors] = React.useState<WizardFieldErrors>({});
   const [completedSteps, setCompletedSteps] = React.useState<Set<number>>(() => new Set());
   const [draftDismissed, setDraftDismissed] = React.useState(false);
@@ -133,14 +134,13 @@ export function useWizard<TData>({
 
   const updateData = React.useCallback(
     (updater: Partial<TData> | ((prev: TData) => TData)) => {
-      setData((prev) => {
-        const next =
-          typeof updater === 'function'
-            ? (updater as (p: TData) => TData)(prev)
-            : { ...prev, ...updater };
-        persistDraft(stepIndex, next);
-        return next;
-      });
+      const next =
+        typeof updater === 'function'
+          ? (updater as (p: TData) => TData)(dataRef.current)
+          : { ...dataRef.current, ...updater };
+      dataRef.current = next;
+      setData(next);
+      persistDraft(stepIndex, next);
     },
     [persistDraft, stepIndex],
   );
@@ -156,6 +156,7 @@ export function useWizard<TData>({
 
   const resumeDraft = React.useCallback(() => {
     if (!savedDraft) return;
+    dataRef.current = savedDraft.data;
     setData(savedDraft.data);
     setStepIndex(savedDraft.stepIndex);
     const completed = new Set<number>();
@@ -174,6 +175,7 @@ export function useWizard<TData>({
       // Ignore
     }
     setDraftDismissed(true);
+    dataRef.current = initialData;
     setData(initialData);
     setStepIndex(0);
     setCompletedSteps(new Set());
@@ -239,6 +241,7 @@ export function useWizard<TData>({
       setSubmitted(true);
       try {
         window.localStorage.removeItem(storageKey);
+        notifyDraft(storageKey);
       } catch {
         // Ignore
       }
