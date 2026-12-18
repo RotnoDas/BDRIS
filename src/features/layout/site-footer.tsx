@@ -22,6 +22,7 @@ export function SiteFooter() {
                 alt={t('header.logoAlt')}
                 width={150}
                 height={40}
+                loading="eager"
                 className="h-9 w-auto"
               />
             </div>
@@ -41,20 +42,29 @@ export function SiteFooter() {
             </h2>
             <ul className="space-y-2 text-sm text-white/90">
               <li>
-                <Link href="/services/birth/apply" className="hover:text-white hover:underline">
+                <Link
+                  href="/services/birth/apply"
+                  prefetch={false}
+                  className="hover:text-white hover:underline"
+                >
                   {t('megaMenu.birth.apply.title')}
                 </Link>
               </li>
               <li>
                 <Link
                   href="/services/birth/correction"
+                  prefetch={false}
                   className="hover:text-white hover:underline"
                 >
                   {t('megaMenu.birth.correction.title')}
                 </Link>
               </li>
               <li>
-                <Link href="/services/death/apply" className="hover:text-white hover:underline">
+                <Link
+                  href="/services/death/apply"
+                  prefetch={false}
+                  className="hover:text-white hover:underline"
+                >
                   {t('megaMenu.death.apply.title')}
                 </Link>
               </li>
@@ -78,22 +88,22 @@ export function SiteFooter() {
             </h2>
             <ul className="space-y-2 text-sm text-white/90">
               <li>
-                <Link href="/laws" className="hover:text-white hover:underline">
+                <Link href="/laws" prefetch={false} className="hover:text-white hover:underline">
                   {t('footer.relatedLinks.portal')}
                 </Link>
               </li>
               <li>
-                <Link href="/laws" className="hover:text-white hover:underline">
+                <Link href="/laws" prefetch={false} className="hover:text-white hover:underline">
                   {t('footer.relatedLinks.lgd')}
                 </Link>
               </li>
               <li>
-                <Link href="/guides" className="hover:text-white hover:underline">
+                <Link href="/guides" prefetch={false} className="hover:text-white hover:underline">
                   {t('footer.relatedLinks.orgbdr')}
                 </Link>
               </li>
               <li>
-                <Link href="/laws" className="hover:text-white hover:underline">
+                <Link href="/laws" prefetch={false} className="hover:text-white hover:underline">
                   {t('footer.relatedLinks.bdlaws')}
                 </Link>
               </li>
@@ -138,14 +148,23 @@ export function SiteFooter() {
               aria-label={t('footer.legalLinks.sitemap')}
               className="flex flex-wrap gap-x-5 gap-y-2"
             >
-              <Link href="/sitemap" className="text-white/90 hover:text-white hover:underline">
+              <Link
+                href="/sitemap"
+                prefetch={false}
+                className="text-white/90 hover:text-white hover:underline"
+              >
                 {t('footer.legalLinks.sitemap')}
               </Link>
-              <Link href="/privacy" className="text-white/90 hover:text-white hover:underline">
+              <Link
+                href="/privacy"
+                prefetch={false}
+                className="text-white/90 hover:text-white hover:underline"
+              >
                 {t('footer.legalLinks.privacy')}
               </Link>
               <Link
                 href="/accessibility"
+                prefetch={false}
                 className="text-white/90 hover:text-white hover:underline"
               >
                 {t('footer.legalLinks.accessibility')}

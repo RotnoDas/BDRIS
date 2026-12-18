@@ -2,7 +2,9 @@
   "meta": {
     "title": "Birth & Death Registration Portal (BDRIS) — Concept Redesign",
     "description": "Office of the Registrar General, Birth and Death Registration — calm, accessible, bilingual civic digital service concept.",
-    "designSystemTitle": "Design System & Component Library — BDRIS Concept"
+    "designSystemTitle": "Design System & Component Library — BDRIS Concept",
+    "trackTitle": "Track Application Status — BDRIS Concept",
+    "verifyTitle": "Verify Birth & Death Certificate — BDRIS Concept"
   },
   "common": {
     "skipToContent": "Skip to main content",
@@ -266,6 +268,20 @@
       "clear": "Clear",
       "invalidDate": "Enter a valid date in DD/MM/YYYY format"
     },
+    "isoDate": {
+      "placeholder": "YYYY-MM-DD (e.g. 2001-05-14)",
+      "formatHint": "Format: YYYY-MM-DD (accepts Bangla or English digits)",
+      "invalid": "Enter a valid date in YYYY-MM-DD format (e.g. 2001-05-14)."
+    },
+    "challenge": {
+      "label": "Accessible security question",
+      "questionPrompt": "To confirm you are a person, enter the sum: {a} + {b} =",
+      "placeholder": "Enter answer (e.g. 11)",
+      "listen": "Listen",
+      "newQuestion": "New question",
+      "errorRequired": "Please enter your answer to the security question.",
+      "errorMismatch": "That answer does not match. Please try again."
+    },
     "segmentedInput": {
       "digitCounter": "{count} / {total} digits",
       "ubrnAria": "17-digit registration number",
@@ -302,6 +318,346 @@
     },
     "errorSummary": {
       "defaultTitle": "There is a problem — please fix the following"
+    }
+  },
+  "feeFinder": {
+    "documentsHeading": "Required Documents Checklist",
+    "feeHeading": "Government Fee (Sample)",
+    "feeDisclaimer": "Sample data: fee values shown here are illustrative demo figures — always confirm against the official fees page.",
+    "applyCta": "Start birth registration",
+    "allFeesCta": "View full fee table",
+    "brackets": {
+      "age0to45": {
+        "tab": "0–45 days",
+        "summary": "Registering within 45 days of birth is the fastest path and carries no registration fee.",
+        "doc1": "Hospital or clinic discharge certificate, or certified birth attendant attestation",
+        "doc2": "Original and photocopy of the EPI vaccination card",
+        "doc3": "Parents' 17-digit online Birth Registration Numbers (UBRN) and National IDs",
+        "doc4": "Address proof such as an updated holding tax receipt or utility bill",
+        "officeNote": "Original bilingual Bangla and English certificates carry no extra issuance fee."
+      },
+      "age46dTo5y": {
+        "tab": "46 days – 5 years",
+        "summary": "Registrations between 46 days and 5 years require age verification alongside parental records.",
+        "doc1": "EPI immunization card, medical record or primary school enrolment attestation",
+        "doc2": "Parents' 17-digit online Birth Registration Certificates and NIDs",
+        "doc3": "Birthplace or permanent address proof (holding tax receipt or utility bill)",
+        "doc4": "Printed online application copy and sample fee payment receipt",
+        "officeNote": "Present original documents at your Union Parishad, Pourashava or City Corporation office."
+      },
+      "ageOver5y": {
+        "tab": "Over 5 years",
+        "summary": "Registrations over age 5 require formal academic or registered medical age proof.",
+        "doc1": "PSC, JSC or SSC certificate, or age certification from a registered MBBS physician",
+        "doc2": "Parents' online UBRNs if born on/after 01/01/2001 (or death proof if parents are deceased)",
+        "doc3": "Permanent or birthplace address proof (holding tax, land record or utility bill)",
+        "doc4": "Printed online application copy and fee payment receipt",
+        "officeNote": "Final approval follows physical verification of original documents by the registrar."
+      },
+      "abroad": {
+        "tab": "Abroad (Missions)",
+        "summary": "For Bangladeshi citizens residing overseas applying through a Bangladesh Embassy or High Commission.",
+        "sampleFee": "0–45d Free · 46d+ US $1",
+        "doc1": "Local hospital or municipal birth certificate issued in the country of birth",
+        "doc2": "Parents' valid Bangladeshi passports and 17-digit UBRNs / NIDs",
+        "doc3": "Proof of overseas residence (residence permit, visa or utility bill)",
+        "doc4": "Printed online application copy and mission fee receipt",
+        "officeNote": "Visit your designated Bangladesh Embassy or Consulate with original documents."
+      }
+    }
+  },
+  "home": {
+    "hero": {
+      "badge": "Unified Civic Portal · Concept Redesign",
+      "title": "Birth and death registration made clear, accessible and unified",
+      "subtitle": "Apply online, verify certificates, track progress and check required documents in one trustworthy civic portal.",
+      "taskHeading": "What would you like to do?",
+      "tasks": {
+        "birthApply": {
+          "title": "Register a birth",
+          "desc": "Apply online for a newborn or citizen birth record"
+        },
+        "deathApply": {
+          "title": "Register a death",
+          "desc": "Register a death linked to a 17-digit birth record"
+        },
+        "track": {
+          "title": "Track an application",
+          "desc": "Check live milestones with your Application ID"
+        },
+        "verify": {
+          "title": "Verify a certificate",
+          "desc": "Check authenticity of Birth or Death records"
+        },
+        "correction": {
+          "title": "Correct information",
+          "desc": "Update name, date of birth, parent or address"
+        },
+        "reprint": {
+          "title": "Reprint a certificate",
+          "desc": "Request a duplicate or replacement copy"
+        }
+      },
+      "trustNote": "Legal proof across 19 essential citizen services · Birth and Death Registration Act, 2004 (Section 18)"
+    },
+    "quickVerify": {
+      "eyebrow": "Instant check",
+      "title": "Quick-verify a birth or death certificate",
+      "subtitle": "Verify any 17-digit registration number right here — no separate subdomain required.",
+      "recordTypeLabel": "Certificate type",
+      "birthOption": "Birth Certificate (UBRN)",
+      "deathOption": "Death Certificate (UDRN)",
+      "numberLabel": "17-digit registration number",
+      "numberPlaceholder": "e.g. 20012691043201181",
+      "dateLabelBirth": "Date of birth (YYYY-MM-DD)",
+      "dateLabelDeath": "Date of death (YYYY-MM-DD)",
+      "submitBtn": "Verify now",
+      "fullVerifyLink": "Open full verification page",
+      "fillDemoBtn": "Fill sample verified ID (...1)",
+      "errorNumber": "Enter a valid 17-digit registration number.",
+      "errorDate": "Enter a valid date in YYYY-MM-DD format.",
+      "verifiedTitle": "Sample certificate verified",
+      "verifiedBody": "Registered Name: {name} · Office: {office} (Demo data)",
+      "notFoundTitle": "No matching certificate found",
+      "notFoundBody": "No sample record matched that 17-digit number and date. Try the full verification page."
+    },
+    "howItWorks": {
+      "title": "How registration works",
+      "subtitle": "Four straightforward steps from online application to collecting your bilingual certificate.",
+      "stepPrefix": "Step",
+      "steps": {
+        "apply": {
+          "title": "Apply online",
+          "desc": "Select your birthplace, permanent address or Bangladesh mission abroad and complete details in Bangla and English."
+        },
+        "otp": {
+          "title": "Verify by OTP",
+          "desc": "Confirm your mobile number using the 6-digit verification code and receive your Application ID."
+        },
+        "office": {
+          "title": "Submit printed copy, documents and fee at your local office",
+          "desc": "Bring the printed form, original supporting records and applicable fee receipt to your designated registrar office."
+        },
+        "collect": {
+          "title": "Collect the certificate",
+          "desc": "Once reviewed and approved by the registrar, collect your signed Bangla and English certificate."
+        }
+      }
+    },
+    "feeSection": {
+      "title": "Documents and Fee Finder",
+      "subtitle": "Select an age bracket or overseas mission to see required documents and sample fees before you start."
+    },
+    "notices": {
+      "title": "Notices & Policy Updates",
+      "subtitle": "Recent illustrative circulars and citizen advisories (sample data).",
+      "viewAll": "All laws and policies",
+      "items": {
+        "n1": {
+          "tag": "Correction Policy",
+          "title": "Upazila UNO authority for academic date-of-birth corrections up to 5 years",
+          "desc": "Decentralized review procedure to speed up verified date-of-birth amendments at the upazila level.",
+          "date": "2026-12-12"
+        },
+        "n2": {
+          "tag": "Parental UBRN",
+          "title": "Parents' 17-digit birth record linking for births on or after 01/01/2001",
+          "desc": "Guidance on family-tree UBRN mapping and death proof requirements where parents are deceased.",
+          "date": "2026-12-05"
+        },
+        "n3": {
+          "tag": "Citizen Advisory",
+          "title": "Maximum 5 family members linked to one mobile phone number",
+          "desc": "Avoid linking more than 5 vital records to a single mobile number to prevent OTP lookup blocks.",
+          "date": "2026-11-28"
+        }
+      }
+    },
+    "stats": {
+      "title": "National Registration Snapshot",
+      "subtitle": "Fictitious illustrative statistics displayed for competition concept demonstration.",
+      "birthTotalLabel": "Births Registered (Sample)",
+      "birthTotalSub": "Digitized 17-digit birth records",
+      "birthTotalSuffix": "M+",
+      "deathTotalLabel": "Deaths Registered (Sample)",
+      "deathTotalSub": "Digitized death registration records",
+      "deathTotalSuffix": "M+",
+      "officesLabel": "Registrar Offices & Missions (Sample)",
+      "officesSub": "Union Parishads, Pourashavas, City Corps & Embassies",
+      "officesSuffix": "+",
+      "verificationsLabel": "Monthly Verifications (Sample)",
+      "verificationsSub": "Instant online certificate checks",
+      "verificationsSuffix": "M+"
+    },
+    "faq": {
+      "title": "Frequently Asked Questions",
+      "subtitle": "Plain-language answers to the most common registration questions.",
+      "q1": "Within how many days of birth is registration free of charge?",
+      "a1": "Under the Birth and Death Registration Rules 2018, registration within 45 days of birth or death is completely free of charge.",
+      "q2": "Are parents' birth certificates required for births after 01/01/2001?",
+      "a2": "Yes. For individuals born on or after 01/01/2001, parents' online 17-digit UBRNs are linked to the record (death proof is attached if parents are deceased without UBRNs).",
+      "q3": "Why does Death Registration ask for a Birth Registration Number first?",
+      "a3": "Under the Birth and Death Registration Act 2004, death records link to the deceased person's 17-digit birth record. If never digitized, the local registrar helps enter the birth record first.",
+      "q4": "What should I do if I notice a mistake after submitting an online application?",
+      "a4": "Submitted applications cannot be self-cancelled online. Bring the printed application copy to your selected registrar office so the registrar can reject or advise on correction.",
+      "helpCardTitle": "Need further assistance?",
+      "helpCardBody": "For help with applications, corrections or verification, reach the citizen helpline or visit your Union Parishad, Pourashava, City Corporation or Bangladesh Mission.",
+      "helplineNumber": "16152",
+      "helplineHours": "Sunday – Thursday · 09:00 – 17:00 (Sample placeholder)",
+      "helpCta": "Contact and Help",
+      "searchCta": "Search FAQs (Ctrl+K)"
+    }
+  },
+  "track": {
+    "pageTitle": "Track Your Application",
+    "pageLead": "Check real-time milestone progress without a login wall using your application type, Application ID and date of birth.",
+    "formTitle": "Application Lookup",
+    "typeLabel": "Application type",
+    "types": {
+      "birthNew": "New Birth Registration",
+      "deathNew": "New Death Registration",
+      "birthCorrection": "Birth Record Correction",
+      "deathCorrection": "Death Record Correction",
+      "reprint": "Certificate Reprint"
+    },
+    "appIdLabel": "Application ID",
+    "appIdPlaceholder": "e.g. BDRIS-2026-10421",
+    "appIdHint": "Enter the ID shown on your submitted application receipt (Bangla or English digits).",
+    "dobLabel": "Date of birth (YYYY-MM-DD)",
+    "submitBtn": "Track status",
+    "resetBtn": "New lookup",
+    "demoBoxTitle": "Quick Demo Test (Demo Rules)",
+    "demoBoxHint": "ID ending in 1 = Certificate ready · 2 = Under review · 3 = Awaiting fee · anything else = Not found",
+    "demoBtnReady": "Sample (...1) Ready",
+    "demoBtnReview": "Sample (...2) Under review",
+    "demoBtnFee": "Sample (...3) Awaiting fee",
+    "demoBtnNotFound": "Sample (...9) Not found",
+    "errors": {
+      "typeRequired": "Select an application type.",
+      "appIdRequired": "Enter a valid Application ID (at least 5 characters).",
+      "dobInvalid": "Enter a valid date of birth in YYYY-MM-DD format."
+    },
+    "result": {
+      "summaryTitle": "Application Summary (Sample Data)",
+      "applicantLabel": "Applicant Name (Sample)",
+      "appIdLabel": "Application ID",
+      "typeLabel": "Service Type",
+      "officeLabel": "Designated Registrar Office",
+      "timelineHeading": "Status Timeline",
+      "sampleApplicant": "Mahmudul Hasan Rakib (Sample)",
+      "sampleOffice": "Dhaka North City Corporation — Zone 3 (Sample)",
+      "readyBannerTitle": "Your certificate is ready for collection",
+      "readyBannerBody": "The registrar has approved your application. Visit the designated office with your printed application sheet and original ID to collect your bilingual certificate.",
+      "reviewBannerTitle": "Under review at local registrar",
+      "reviewBannerBody": "Your submitted documents are being checked by the registrar office. If you have not yet delivered original copies, please submit them promptly.",
+      "feeBannerTitle": "Government fee payment awaiting confirmation",
+      "feeBannerBody": "Initial verification passed. Settle the applicable sample fee (BDT 25 — demo) online or at the registrar office to move to final approval.",
+      "notFoundTitle": "No matching application found",
+      "notFoundBody": "We could not find a demo application matching that ID and date of birth. Try an ID ending in 1, 2 or 3 to preview sample statuses.",
+      "notFoundTip1": "Double-check the Application ID printed at the top right of your submission sheet.",
+      "notFoundTip2": "Confirm the date of birth matches YYYY-MM-DD format.",
+      "notFoundTip3": "Call the placeholder citizen helpline 16152 for assistance.",
+      "printBtn": "Print status summary",
+      "steps": {
+        "submitted": {
+          "title": "Submitted",
+          "desc": "Online application completed and 6-digit mobile OTP confirmed."
+        },
+        "underReview": {
+          "title": "Under review at local registrar",
+          "desc": "Supporting records and family details are checked at the registrar office."
+        },
+        "feePaid": {
+          "title": "Fee paid",
+          "desc": "Applicable government fee receipt verified (sample)."
+        },
+        "feePending": {
+          "title": "Awaiting fee payment",
+          "desc": "Application will advance to approval once the sample fee is confirmed."
+        },
+        "approved": {
+          "title": "Approved",
+          "desc": "Local registrar completed final verification and digital sign-off."
+        },
+        "ready": {
+          "title": "Certificate ready",
+          "desc": "Signed Bangla and English certificate is ready for collection at your registrar office."
+        }
+      }
+    }
+  },
+  "verify": {
+    "pageTitle": "Verify Birth & Death Certificate",
+    "pageLead": "Confirm the authenticity of any 17-digit Birth or Death certificate directly inside the main portal.",
+    "tabBirth": "Birth Certificate",
+    "tabDeath": "Death Certificate",
+    "brnLabel": "17-Digit Birth Registration Number (UBRN)",
+    "drnLabel": "17-Digit Death Registration Number (UDRN)",
+    "regNumberHint": "Type or paste 17 digits using either Bangla or English numerals.",
+    "dobLabel": "Date of birth (YYYY-MM-DD)",
+    "dodLabel": "Date of death (YYYY-MM-DD)",
+    "submitBtn": "Verify certificate",
+    "clearBtn": "Clear",
+    "demoBoxTitle": "Quick Demo Test (Demo Rule)",
+    "demoBoxHint": "Any 17-digit number ending in 1 returns a Verified sample certificate; all others return Not found.",
+    "demoFillVerified": "Sample Verified (...1)",
+    "demoFillNotFound": "Sample Not Found (...5)",
+    "errors": {
+      "regInvalid": "Enter a complete 17-digit registration number.",
+      "dateInvalid": "Enter a valid date in YYYY-MM-DD format."
+    },
+    "result": {
+      "verifiedHeadingBirth": "Birth Certificate Verified",
+      "verifiedHeadingDeath": "Death Certificate Verified",
+      "verifiedSubtitle": "Record matched in the concept demo registry (fictitious sample data).",
+      "printBtn": "Print verification copy",
+      "fields": {
+        "regNumber": "17-Digit Registration Number",
+        "regDate": "Date of Registration",
+        "issueDate": "Date of Issuance",
+        "dob": "Date of Birth",
+        "dod": "Date of Death",
+        "nameBn": "Registered Name (Bangla)",
+        "nameEn": "Registered Name (English)",
+        "gender": "Gender",
+        "fatherBn": "Father's Name (Bangla)",
+        "fatherEn": "Father's Name (English)",
+        "motherBn": "Mother's Name (Bangla)",
+        "motherEn": "Mother's Name (English)",
+        "nationality": "Parents' Nationality",
+        "placeBirth": "Place of Birth",
+        "placeDeath": "Place of Death",
+        "office": "Issuing Registrar Office"
+      },
+      "sampleBirth": {
+        "nameBn": "নুসরাত জাহান তাবাসসুম (নমুনা)",
+        "nameEn": "Nusrat Jahan Tabassum (Sample)",
+        "gender": "Female",
+        "fatherBn": "মোঃ রফিকুল ইসলাম (নমুনা)",
+        "fatherEn": "Md. Rafiqul Islam (Sample)",
+        "motherBn": "সালমা আক্তার বেগম (নমুনা)",
+        "motherEn": "Salma Akter Begum (Sample)",
+        "nationality": "Bangladeshi",
+        "place": "Mirpur, Dhaka North City Corporation, Dhaka, Bangladesh",
+        "office": "Zone-2, Dhaka North City Corporation (Sample)"
+      },
+      "sampleDeath": {
+        "nameBn": "আবদুল করিম মৃধা (নমুনা)",
+        "nameEn": "Abdul Karim Mridha (Sample)",
+        "gender": "Male",
+        "fatherBn": "মরহুম সামসুল হক মৃধা (নমুনা)",
+        "fatherEn": "Late Samsul Haque Mridha (Sample)",
+        "motherBn": "আমিনা খাতুন (নমুনা)",
+        "motherEn": "Amina Khatun (Sample)",
+        "nationality": "Bangladeshi",
+        "place": "Savar Upazila, Dhaka, Bangladesh",
+        "office": "Savar Pourashava Office, Dhaka (Sample)"
+      },
+      "notFoundTitle": "No matching certificate found",
+      "notFoundBody": "We could not find a demo certificate matching that 17-digit number and date.",
+      "notFoundTip1": "Legacy handwritten certificates with fewer than 17 digits must first be digitized at your local registrar office.",
+      "notFoundTip2": "Double-check that the date uses exact YYYY-MM-DD format.",
+      "notFoundTip3": "To preview a verified demo record, use any 17-digit number ending in 1 (e.g. 20012691043201181)."
     }
   },
   "homePreview": {

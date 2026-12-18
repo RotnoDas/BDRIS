@@ -105,6 +105,7 @@ export function UtilityBar() {
 
           <Link
             href="/staff/login"
+            prefetch={false}
             title={t('staffLoginHint')}
             className="border-border-subtle bg-surface text-text-secondary hover:border-brand-primary hover:text-brand-primary inline-flex min-h-[36px] items-center gap-1.5 rounded-[6px] border px-2.5 text-xs font-semibold"
           >

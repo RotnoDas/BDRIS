@@ -16,6 +16,8 @@ export interface SiteHeaderProps {
   onOpenSearch: () => void;
 }
 
+const BUILT_ROUTES = new Set(['/', '/track', '/verify', '/design-system']);
+
 export function SiteHeader({ onOpenSearch }: SiteHeaderProps) {
   const pathname = usePathname();
   const t = useTranslations();
@@ -57,7 +59,7 @@ export function SiteHeader({ onOpenSearch }: SiteHeaderProps) {
             alt={t('header.emblemAlt')}
             width={44}
             height={44}
-            priority
+            loading="eager"
             className="h-11 w-11 shrink-0"
           />
           <div className="min-w-0">
@@ -160,6 +162,7 @@ export function SiteHeader({ onOpenSearch }: SiteHeaderProps) {
                                       <Link
                                         key={sub.id}
                                         href={sub.href}
+                                        prefetch={BUILT_ROUTES.has(sub.href) ? undefined : false}
                                         onClick={() => setMobileOpen(false)}
                                         className="text-text-primary hover:bg-surface-subtle block rounded-[6px] px-2 py-2 text-sm font-medium"
                                       >
@@ -179,6 +182,7 @@ export function SiteHeader({ onOpenSearch }: SiteHeaderProps) {
                         <li key={item.id}>
                           <Link
                             href={item.href}
+                            prefetch={BUILT_ROUTES.has(item.href) ? undefined : false}
                             onClick={() => setMobileOpen(false)}
                             aria-current={active ? 'page' : undefined}
                             className={cn(
@@ -243,6 +247,7 @@ export function SiteHeader({ onOpenSearch }: SiteHeaderProps) {
               <Link
                 key={item.id}
                 href={item.href}
+                prefetch={BUILT_ROUTES.has(item.href) ? undefined : false}
                 aria-current={isActive ? 'page' : undefined}
                 className={cn(
                   'inline-flex min-h-[48px] items-center border-b-[3px] px-4 py-2.5 text-sm font-semibold transition-colors xl:text-base',
@@ -282,6 +287,7 @@ export function SiteHeader({ onOpenSearch }: SiteHeaderProps) {
                           <li key={sub.id}>
                             <Link
                               href={sub.href}
+                              prefetch={BUILT_ROUTES.has(sub.href) ? undefined : false}
                               onClick={() => setMegaOpen(false)}
                               className="group hover:bg-brand-tint/60 block rounded-[var(--radius-sm)] p-2.5 transition-colors"
                             >
@@ -313,6 +319,7 @@ export function SiteHeader({ onOpenSearch }: SiteHeaderProps) {
                   <p className="text-text-secondary">{t('megaMenu.footerNote')}</p>
                   <Link
                     href="/services"
+                    prefetch={false}
                     onClick={() => setMegaOpen(false)}
                     className="text-brand-primary inline-flex items-center gap-1.5 font-semibold hover:underline"
                   >

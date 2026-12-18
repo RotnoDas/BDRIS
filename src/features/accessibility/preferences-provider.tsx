@@ -119,11 +119,22 @@ export function PreferencesProvider({
   React.useEffect(() => {
     document.documentElement.lang = locale;
     const msgs = messagesByLocale[locale] as {
-      meta?: { title?: string; designSystemTitle?: string };
+      meta?: {
+        title?: string;
+        designSystemTitle?: string;
+        trackTitle?: string;
+        verifyTitle?: string;
+      };
     };
     if (typeof window !== 'undefined' && msgs?.meta) {
-      const isDesignSystem = window.location.pathname.startsWith('/design-system');
-      const nextTitle = isDesignSystem ? msgs.meta.designSystemTitle : msgs.meta.title;
+      const path = window.location.pathname;
+      const nextTitle = path.startsWith('/design-system')
+        ? msgs.meta.designSystemTitle
+        : path.startsWith('/track')
+          ? msgs.meta.trackTitle
+          : path.startsWith('/verify')
+            ? msgs.meta.verifyTitle
+            : msgs.meta.title;
       if (nextTitle) document.title = nextTitle;
     }
   }, [locale, messagesByLocale]);

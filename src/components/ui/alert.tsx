@@ -78,14 +78,14 @@ export function ErrorSummary({ title, items, className }: ErrorSummaryProps) {
       role="alert"
       tabIndex={-1}
       className={cn(
-        'border-error bg-error-bg text-error rounded-[var(--radius-md)] border-2 p-5',
+        'border-error bg-error-bg text-error scroll-mt-36 rounded-[var(--radius-md)] border-2 p-5',
         className,
       )}
     >
       <div className="flex items-start gap-3">
         <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
         <div className="space-y-2">
-          <h3 className="text-error text-base font-bold">{title ?? t('defaultTitle')}</h3>
+          <h2 className="text-error text-base font-bold">{title ?? t('defaultTitle')}</h2>
           <ul className="list-disc space-y-1.5 pl-5 text-sm">
             {items.map((item) => (
               <li key={item.fieldId}>
