@@ -16,15 +16,23 @@ export function SiteFooter() {
         <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-4">
           {/* Column 1: Concept Identity */}
           <div className="space-y-4">
-            <div className="inline-flex items-center gap-3 rounded-[var(--radius-sm)] bg-white px-3 py-2">
+            <div className="inline-flex items-center gap-3 rounded-[var(--radius-sm)] bg-white px-3.5 py-2.5 text-[#00452F] shadow-[var(--shadow-xs)]">
               <Image
-                src="/brand/bdris-logo.svg"
+                src="/brand/bdris-logo.png"
                 alt={t('header.logoAlt')}
-                width={150}
-                height={40}
+                width={44}
+                height={44}
                 loading="eager"
-                className="h-9 w-auto"
+                className="h-11 w-11 shrink-0 object-contain"
               />
+              <div className="leading-tight">
+                <span className="block font-serif text-base font-bold tracking-wide text-[#00452F]">
+                  BDRIS
+                </span>
+                <span className="block text-[11px] font-semibold text-[#3E4C59]">
+                  {t('header.brandTitle')}
+                </span>
+              </div>
             </div>
             <p className="text-sm font-semibold text-white">{t('footer.aboutTitle')}</p>
             <p className="text-sm leading-relaxed text-white/85">{t('footer.aboutBody')}</p>

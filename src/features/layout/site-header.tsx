@@ -53,12 +53,12 @@ export function SiteHeader({ onOpenSearch }: SiteHeaderProps) {
       <div className="bdris-container flex items-center justify-between gap-4 py-3.5">
         <Link href="/" className="group flex min-w-0 items-center gap-3 rounded-[var(--radius-sm)]">
           <Image
-            src="/brand/emblem.svg"
+            src="/brand/bdris-logo.png"
             alt={t('header.emblemAlt')}
-            width={44}
-            height={44}
+            width={48}
+            height={48}
             loading="eager"
-            className="h-11 w-11 shrink-0"
+            className="h-12 w-12 shrink-0 rounded-full bg-white object-contain p-0.5"
           />
           <div className="min-w-0">
             <span className="text-brand-dark group-hover:text-brand-primary block truncate font-serif text-lg leading-tight font-bold sm:text-xl [html[data-contrast=high]_&]:text-white">

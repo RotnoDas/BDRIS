@@ -587,27 +587,35 @@ export function DesignSystemShowcase() {
               <CardContent className="space-y-4">
                 <div className="border-border-subtle bg-canvas flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-md)] border p-4">
                   <Image
-                    src="/brand/emblem.svg"
+                    src="/brand/bdris-logo.png"
                     alt={t('header.emblemAlt')}
-                    width={56}
-                    height={56}
-                    className="h-14 w-14"
+                    width={64}
+                    height={64}
+                    className="h-16 w-16 rounded-full bg-white object-contain p-0.5"
                   />
                   <code className="text-text-secondary font-mono text-xs">
-                    public/brand/emblem.svg
+                    public/brand/bdris-logo.png
                   </code>
                 </div>
-                <div className="border-border-subtle flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-md)] border bg-white p-4">
-                  <Image
-                    src="/brand/bdris-logo.svg"
-                    alt={t('header.logoAlt')}
-                    width={160}
-                    height={44}
-                    className="h-11 w-auto"
-                  />
-                  <code className="font-mono text-xs text-[#3E4C59]">
-                    public/brand/bdris-logo.svg
-                  </code>
+                <div className="border-border-subtle flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-md)] border bg-[#00452F] p-4">
+                  <div className="inline-flex items-center gap-3 rounded-[var(--radius-sm)] bg-white px-3 py-2">
+                    <Image
+                      src="/brand/bdris-logo.png"
+                      alt={t('header.logoAlt')}
+                      width={40}
+                      height={40}
+                      className="h-10 w-10 object-contain"
+                    />
+                    <div className="leading-tight">
+                      <span className="block font-serif text-sm font-bold tracking-wide text-[#00452F]">
+                        BDRIS
+                      </span>
+                      <span className="block text-[11px] font-semibold text-[#3E4C59]">
+                        {t('header.brandTitle')}
+                      </span>
+                    </div>
+                  </div>
+                  <code className="font-mono text-xs text-white/85">Footer Lockup</code>
                 </div>
               </CardContent>
             </Card>
