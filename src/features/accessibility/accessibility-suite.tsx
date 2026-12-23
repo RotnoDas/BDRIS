@@ -1,0 +1,1562 @@
+'use client';
+
+import * as React from 'react';
+import Link from 'next/link';
+import { usePathname, useRouter } from 'next/navigation';
+import * as DialogPrimitive from '@radix-ui/react-dialog';
+import {
+  ArrowRight,
+  BookOpen,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  ChevronUp,
+  Eye,
+  Glasses,
+  Heading,
+  Keyboard,
+  Link2,
+  Minimize2,
+  MousePointer2,
+  Pause,
+  PauseCircle,
+  Play,
+  RotateCcw,
+  Space,
+  Sparkles,
+  Square,
+  UserCheck,
+  Volume2,
+  X,
+} from 'lucide-react';
+import { useTranslations } from 'next-intl';
+import { cn } from '@/lib/cn';
+import { formatDigits, formatNumber } from '@/lib/format';
+import { getBnAudioClipsForRoute, type BnNarrationClip } from './bn-narration';
+import {
+  TEXT_SCALE_ORDER,
+  TEXT_SCALE_PERCENT,
+  usePreferences,
+  type AccessibilityPreset,
+  type TextScale,
+  type VisualColorMode,
+} from './preferences-provider';
+import { UniversalAccessIcon } from './universal-access-icon';
+
+const SHORTCUT_ITEMS = [
+  { keys: ['Ctrl', 'K'], labelKey: 'search', scope: 'general' },
+  { keys: ['Alt', 'Shift', 'A'], labelKey: 'a11yPanel', scope: 'general' },
+  { keys: ['Alt', 'Shift', 'K'], labelKey: 'shortcutsModal', scope: 'general' },
+  { keys: ['Esc'], labelKey: 'closeDialog', scope: 'general' },
+  { keys: ['Alt', 'Shift', 'H'], labelKey: 'home', scope: 'nav' },
+  { keys: ['Alt', 'Shift', 'B'], labelKey: 'birthService', scope: 'nav' },
+  { keys: ['Alt', 'Shift', 'V'], labelKey: 'verify', scope: 'nav' },
+  { keys: ['Alt', 'Shift', 'T'], labelKey: 'track', scope: 'nav' },
+  { keys: ['Alt', 'Shift', 'S'], labelKey: 'services', scope: 'nav' },
+  { keys: ['Alt', 'Shift', 'D'], labelKey: 'dashboard', scope: 'nav' },
+  { keys: ['Alt', 'Shift', 'L'], labelKey: 'login', scope: 'nav' },
+] as const;
+
+const SCREEN_READER_TOOLS = [
+  { key: 'nvda', platform: 'Windows' },
+  { key: 'talkback', platform: 'Android' },
+  { key: 'voiceover', platform: 'iOS / macOS' },
+] as const;
+
+const SPEECH_RATES = [
+  { value: 0.85, labelKey: 'slow' },
+  { value: 1.0, labelKey: 'normal' },
+  { value: 1.2, labelKey: 'fast' },
+] as const;
+
+const TEXT_SCALE_SHORT: Record<TextScale, { bn: string; en: string }> = {
+  sm: { bn: '৯০%', en: '90%' },
+  md: { bn: '১০০%', en: '100%' },
+  lg: { bn: '১১২%', en: '112%' },
+  xl: { bn: '১২৫%', en: '125%' },
+};
+
+const ROUTE_EN_FALLBACK: readonly [string, string[]][] = [
+  [
+    '/services/birth/apply',
+    [
+      'New Birth Registration Application Wizard.',
+      'Complete eight guided steps covering office selection, personal details, and parents information.',
+      'Your draft saves automatically in this browser.',
+    ],
+  ],
+  [
+    '/services/birth',
+    [
+      'Birth Registration Service Guide.',
+      'Registration within forty five days of birth is completely free under Rules twenty eighteen.',
+      'Use the Smart Eligibility and Document Guide to check your personalized checklist.',
+    ],
+  ],
+  [
+    '/verify',
+    [
+      'Birth and Death Certificate Verification.',
+      'Enter a seventeen digit registration number, date of birth or death, and answer the verification question.',
+    ],
+  ],
+  [
+    '/track',
+    [
+      'Application Status Tracker.',
+      'Check your application progress using your application ID and date without logging in.',
+    ],
+  ],
+  [
+    '/',
+    [
+      'Welcome to the Bangladesh Birth and Death Registration Portal.',
+      'Access birth registration, death registration, certificate verification, and application tracking.',
+      'Registration within forty five days of birth is completely free.',
+    ],
+  ],
+];
+
+function splitIntoSpeechChunks(text: string, maxLen = 115): string[] {
+  const cleaned = text.replace(/\s+/g, ' ').trim();
+  if (!cleaned) return [];
+  const rawParts = cleaned
+    .split(/(?<=[।.!?])\s+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  const chunks: string[] = [];
+  for (const part of rawParts) {
+    if (part.length <= maxLen) {
+      chunks.push(part);
+    } else {
+      const subParts = part
+        .split(/(?<=[,;:])\s+/)
+        .map((s) => s.trim())
+        .filter(Boolean);
+      for (const sub of subParts) {
+        if (sub.length <= maxLen) {
+          chunks.push(sub);
+          continue;
+        }
+        const words = sub.split(' ');
+        let buf = '';
+        for (const w of words) {
+          if ((buf + ' ' + w).trim().length > maxLen) {
+            if (buf.trim()) chunks.push(buf.trim());
+            buf = w;
+          } else {
+            buf = buf ? `${buf} ${w}` : w;
+          }
+        }
+        if (buf.trim()) chunks.push(buf.trim());
+      }
+    }
+  }
+  return chunks.slice(0, 14);
+}
+
+function extractMainReadableText(): string {
+  if (typeof window === 'undefined') return '';
+  const selected = window.getSelection?.()?.toString().trim();
+  if (selected && selected.length >= 6) return selected.slice(0, 900);
+
+  const mainEl = document.getElementById('main-content');
+  if (!mainEl) return document.title;
+
+  const nodes = mainEl.querySelectorAll('h1, h2, h3, p');
+  const pieces: string[] = [];
+  const seen = new Set<string>();
+  let charCount = 0;
+
+  for (const node of nodes) {
+    const el = node as HTMLElement;
+    const hiddenAncestor = el.closest('[aria-hidden="true"]');
+    if (hiddenAncestor && mainEl.contains(hiddenAncestor)) continue;
+    if (el.closest('[data-a11y-ui="true"]')) continue;
+    if (el.offsetParent === null) continue;
+
+    const txt = (el.innerText || el.textContent || '').replace(/\s+/g, ' ').trim();
+    if (!txt || txt.length < 3 || seen.has(txt)) continue;
+    seen.add(txt);
+    pieces.push(txt);
+    charCount += txt.length;
+    if (charCount >= 950) break;
+  }
+
+  return pieces.map((p) => (/[।.!?]$/.test(p) ? p : `${p}.`)).join(' ');
+}
+
+function getEnglishFallbackChunks(pathname: string): string[] {
+  const matched = ROUTE_EN_FALLBACK.find(
+    ([prefix]) => prefix !== '/' && (pathname === prefix || pathname.startsWith(`${prefix}/`)),
+  );
+  if (matched) return matched[1];
+  return ROUTE_EN_FALLBACK[ROUTE_EN_FALLBACK.length - 1]?.[1] ?? [];
+}
+
+/**
+ * Non-obstructing pointer-tracking reading guide overlay.
+ */
+function ReadingGuideOverlay({ active }: { active: boolean }) {
+  const [yPos, setYPos] = React.useState(260);
+
+  React.useEffect(() => {
+    if (!active) return undefined;
+    const onMove = (e: PointerEvent) => {
+      setYPos(e.clientY);
+    };
+    window.addEventListener('pointermove', onMove, { passive: true });
+    return () => window.removeEventListener('pointermove', onMove);
+  }, [active]);
+
+  if (!active) return null;
+
+  return (
+    <div
+      aria-hidden="true"
+      data-a11y-ui="true"
+      className="no-print pointer-events-none fixed inset-x-0 z-50"
+      style={{ top: `${Math.max(0, yPos - 22)}px` }}
+    >
+      <div className="h-[44px] w-full border-y border-[#B8892B]/65 bg-[#FFEB3B]/[0.11] shadow-[0_2px_10px_rgba(0,56,43,0.12)]" />
+      <div className="h-[2.5px] w-full bg-[#005844]/85" />
+    </div>
+  );
+}
+
+/**
+ * Sovereign Accessibility Control Ribbon + Floating Mini Voice Player:
+ * - Unfolds cleanly beneath the header WITHOUT darkening or blocking the live website
+ * - Hybrid Bangla TTS:
+ *     * Bangla mode: Studio offline Bangladeshi Bangla MP3 narration (/audio/bn/*.mp3) so
+ *       Windows Chrome & every browser speaks genuine Bangla immediately with synced Bangla
+ *       captions, millisecond Pause/Resume, live 0.85x/1x/1.2x speed, and smooth progress;
+ *       plus optional native browser Bangla voice (Edge/Android) when installed.
+ *     * English mode: Live #main-content Web Speech reader with local OS voice priority.
+ * - Floating Mini Audio Bar stays docked unobtrusively when ribbon is folded during playback.
+ */
+export function AccessibilitySuite() {
+  const router = useRouter();
+  const pathname = usePathname();
+  const t = useTranslations('a11ySuite');
+  const {
+    locale,
+    textScale,
+    visualColorMode,
+    bigCursor,
+    highlightLinks,
+    showHeadings,
+    readingGuide,
+    textSpacing,
+    reduceMotion,
+    activeA11yCount,
+    activePreset,
+    a11yPanelOpen,
+    setA11yPanelOpen,
+    shortcutsOpen,
+    setShortcutsOpen,
+    setVisualColorMode,
+    applyPreset,
+    setTextScale,
+    toggleBigCursor,
+    toggleHighlightLinks,
+    toggleShowHeadings,
+    toggleReadingGuide,
+    toggleTextSpacing,
+    toggleReduceMotion,
+    resetAllAccessibility,
+  } = usePreferences();
+
+  const ribbonRef = React.useRef<HTMLElement | null>(null);
+  const [readerOpen, setReaderOpen] = React.useState(false);
+  const [statusMessage, setStatusMessage] = React.useState('');
+
+  // Hybrid TTS State (supports both Offline Studio Bangla MP3 & Live Browser Web Speech)
+  const [voices, setVoices] = React.useState<SpeechSynthesisVoice[]>([]);
+  const [selectedVoiceURI, setSelectedVoiceURI] = React.useState<string>('auto');
+  const [speechRate, setSpeechRate] = React.useState<number>(1.0);
+  const [ttsStatus, setTtsStatus] = React.useState<'idle' | 'speaking' | 'paused'>('idle');
+  const [activeEngine, setActiveEngine] = React.useState<'studio-bn' | 'web-speech'>('studio-bn');
+  const [captions, setCaptions] = React.useState<string[]>([]);
+  const [audioClips, setAudioClips] = React.useState<readonly BnNarrationClip[]>([]);
+  const [chunkIndex, setChunkIndex] = React.useState(0);
+  const [clipProgress, setClipProgress] = React.useState(0);
+  const [ttsError, setTtsError] = React.useState<string | null>(null);
+
+  const audioElRef = React.useRef<HTMLAudioElement | null>(null);
+  const activeUtteranceRef = React.useRef<SpeechSynthesisUtterance | null>(null);
+  const speakSessionRef = React.useRef(0);
+  const startTimerRef = React.useRef<number | null>(null);
+  const watchdogTimerRef = React.useRef<number | null>(null);
+  const keepAliveRef = React.useRef<number | null>(null);
+
+  const clearTtsTimers = React.useCallback(() => {
+    if (startTimerRef.current) {
+      window.clearTimeout(startTimerRef.current);
+      startTimerRef.current = null;
+    }
+    if (watchdogTimerRef.current) {
+      window.clearTimeout(watchdogTimerRef.current);
+      watchdogTimerRef.current = null;
+    }
+    if (keepAliveRef.current) {
+      window.clearInterval(keepAliveRef.current);
+      keepAliveRef.current = null;
+    }
+  }, []);
+
+  const stopAudioElement = React.useCallback(() => {
+    const audio = audioElRef.current;
+    if (!audio) return;
+    audio.onended = null;
+    audio.ontimeupdate = null;
+    audio.onerror = null;
+    audio.pause();
+    audio.currentTime = 0;
+  }, []);
+
+  const stopSpeech = React.useCallback(() => {
+    speakSessionRef.current += 1;
+    clearTtsTimers();
+    stopAudioElement();
+    activeUtteranceRef.current = null;
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+    setTtsStatus('idle');
+    setChunkIndex(0);
+    setClipProgress(0);
+  }, [clearTtsTimers, stopAudioElement]);
+
+  // Scroll smoothly to top ribbon if user clicks the sticky nav trigger while scrolled down
+  React.useEffect(() => {
+    if (a11yPanelOpen && typeof window !== 'undefined' && window.scrollY > 180) {
+      ribbonRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  }, [a11yPanelOpen]);
+
+  // Close top ribbon cleanly on Escape (leaving TTS running in Floating Mini Audio Bar!)
+  React.useEffect(() => {
+    if (!a11yPanelOpen) return undefined;
+    const onEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setA11yPanelOpen(false);
+    };
+    window.addEventListener('keydown', onEsc);
+    return () => window.removeEventListener('keydown', onEsc);
+  }, [a11yPanelOpen, setA11yPanelOpen]);
+
+  // Load installed browser/OS speech voices reliably (async on Chrome/Edge)
+  React.useEffect(() => {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return undefined;
+    const syncVoices = () => {
+      const list = window.speechSynthesis.getVoices();
+      if (list.length > 0) setVoices(list);
+    };
+    syncVoices();
+    window.speechSynthesis.addEventListener?.('voiceschanged', syncVoices);
+    const poll = window.setTimeout(syncVoices, 350);
+    return () => {
+      window.clearTimeout(poll);
+      window.speechSynthesis.removeEventListener?.('voiceschanged', syncVoices);
+    };
+  }, []);
+
+  // Stop speech cleanly on route or locale change (cleanup avoids synchronous setState in effect)
+  React.useEffect(() => {
+    return () => {
+      speakSessionRef.current += 1;
+      clearTtsTimers();
+      stopAudioElement();
+      activeUtteranceRef.current = null;
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+      setTtsStatus('idle');
+      setChunkIndex(0);
+      setClipProgress(0);
+      setTtsError(null);
+    };
+  }, [pathname, locale, clearTtsTimers, stopAudioElement]);
+
+  const bnVoices = React.useMemo(
+    () => voices.filter((v) => v.lang.toLowerCase().startsWith('bn')),
+    [voices],
+  );
+  const enVoices = React.useMemo(
+    () => voices.filter((v) => v.lang.toLowerCase().startsWith('en')),
+    [voices],
+  );
+
+  // Resolve whether to use Studio Offline Bangla MP3 or Live Web Speech
+  const resolveEngineAndVoice = React.useCallback(
+    (overrideURI?: string) => {
+      const targetURI = overrideURI ?? selectedVoiceURI;
+      const liveVoices =
+        voices.length > 0
+          ? voices
+          : typeof window !== 'undefined' && 'speechSynthesis' in window
+            ? window.speechSynthesis.getVoices()
+            : [];
+
+      const liveBn = liveVoices.filter((v) => v.lang.toLowerCase().startsWith('bn'));
+      const liveEn = liveVoices.filter((v) => v.lang.toLowerCase().startsWith('en'));
+      const localEn = liveEn.filter((v) => v.localService);
+
+      const pickAlt = (chosen: SpeechSynthesisVoice | null): SpeechSynthesisVoice | null => {
+        const pool = [...localEn, ...liveEn, ...liveVoices];
+        return pool.find((v) => v.voiceURI !== chosen?.voiceURI) ?? null;
+      };
+
+      // Explicit Studio Bangla Audio choice
+      if (targetURI === 'studio-bn') {
+        return {
+          engine: 'studio-bn' as const,
+          voice: null,
+          alternateVoice: null,
+        };
+      }
+
+      // Auto mode in Bangla: ALWAYS use crisp offline Bangladeshi Bangla MP3 audio
+      // so Windows Chrome & every browser speaks genuine natural Bangla immediately!
+      if (locale === 'bn' && targetURI === 'auto') {
+        return {
+          engine: 'studio-bn' as const,
+          voice: null,
+          alternateVoice: null,
+        };
+      }
+
+      // Specific browser voice chosen manually
+      if (targetURI !== 'auto') {
+        const manual = liveVoices.find((v) => v.voiceURI === targetURI) ?? null;
+        if (manual) {
+          return {
+            engine: 'web-speech' as const,
+            voice: manual,
+            alternateVoice: pickAlt(manual),
+          };
+        }
+      }
+
+      // English mode (or fallback): pick clearest local OS English voice for 0ms offline reliability
+      const preferredEn =
+        localEn.find((v) => /zira|aria|jenny|natural|david/i.test(v.name)) ??
+        localEn[0] ??
+        liveEn.find((v) => /google|zira|natural/i.test(v.name)) ??
+        liveEn[0] ??
+        liveBn[0] ??
+        liveVoices[0] ??
+        null;
+
+      return {
+        engine: 'web-speech' as const,
+        voice: preferredEn,
+        alternateVoice: pickAlt(preferredEn),
+      };
+    },
+    [voices, selectedVoiceURI, locale],
+  );
+
+  // ENGINE A: Studio Offline Bangladeshi Bangla Audio Player (HTMLAudioElement)
+  const playStudioBnFromIndex = React.useCallback(
+    (clips: readonly BnNarrationClip[], startIdx: number, rate: number) => {
+      if (typeof window === 'undefined' || clips.length === 0) return;
+      if (startIdx >= clips.length) {
+        stopSpeech();
+        return;
+      }
+
+      const sessionId = ++speakSessionRef.current;
+      clearTtsTimers();
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      stopAudioElement();
+      setTtsError(null);
+      setActiveEngine('studio-bn');
+
+      const playClip = (idx: number) => {
+        if (speakSessionRef.current !== sessionId) return;
+        if (idx >= clips.length) {
+          stopSpeech();
+          return;
+        }
+        const clip = clips[idx];
+        if (!clip) {
+          stopSpeech();
+          return;
+        }
+
+        if (!audioElRef.current) {
+          audioElRef.current = new Audio();
+        }
+        const audio = audioElRef.current;
+        audio.onended = null;
+        audio.ontimeupdate = null;
+        audio.onerror = null;
+
+        setChunkIndex(idx);
+        setClipProgress(0);
+        setTtsStatus('speaking');
+
+        audio.src = clip.src;
+        audio.playbackRate = rate;
+
+        audio.ontimeupdate = () => {
+          if (speakSessionRef.current !== sessionId) return;
+          if (audio.duration && Number.isFinite(audio.duration) && audio.duration > 0) {
+            setClipProgress(Math.min(1, audio.currentTime / audio.duration));
+          }
+        };
+
+        audio.onended = () => {
+          if (speakSessionRef.current !== sessionId) return;
+          setClipProgress(1);
+          playClip(idx + 1);
+        };
+
+        audio.onerror = () => {
+          if (speakSessionRef.current !== sessionId) return;
+          setTtsError(t('tts.playbackError'));
+          stopSpeech();
+        };
+
+        audio.play().catch(() => {
+          if (speakSessionRef.current !== sessionId) return;
+          setTtsError(t('tts.playbackError'));
+          stopSpeech();
+        });
+      };
+
+      playClip(startIdx);
+    },
+    [clearTtsTimers, stopAudioElement, stopSpeech, t],
+  );
+
+  // ENGINE B: Live Browser Web Speech (English pages & native Bangla browser voices)
+  const playWebSpeechFromIndex = React.useCallback(
+    (
+      queue: string[],
+      startIdx: number,
+      primaryVoice: SpeechSynthesisVoice | null,
+      alternateVoice: SpeechSynthesisVoice | null,
+      rate: number,
+    ) => {
+      if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+      if (startIdx >= queue.length) {
+        stopSpeech();
+        return;
+      }
+
+      const sessionId = ++speakSessionRef.current;
+      clearTtsTimers();
+      stopAudioElement();
+      setTtsError(null);
+      setActiveEngine('web-speech');
+
+      const synth = window.speechSynthesis;
+      const needsCancel = synth.speaking || synth.paused || synth.pending;
+      if (needsCancel) {
+        synth.cancel();
+      }
+
+      const speakChunk = (
+        idx: number,
+        activeVoice: SpeechSynthesisVoice | null,
+        hasRetried: boolean,
+      ) => {
+        if (speakSessionRef.current !== sessionId) return;
+        if (idx >= queue.length) {
+          stopSpeech();
+          return;
+        }
+
+        const text = queue[idx];
+        if (!text) {
+          speakChunk(idx + 1, activeVoice, false);
+          return;
+        }
+
+        if (watchdogTimerRef.current) {
+          window.clearTimeout(watchdogTimerRef.current);
+          watchdogTimerRef.current = null;
+        }
+        if (keepAliveRef.current) {
+          window.clearInterval(keepAliveRef.current);
+          keepAliveRef.current = null;
+        }
+
+        setChunkIndex(idx);
+        setClipProgress(0);
+        setTtsStatus('speaking');
+
+        let started = false;
+        const utterance = new SpeechSynthesisUtterance(text);
+        if (activeVoice) {
+          utterance.voice = activeVoice;
+          utterance.lang = activeVoice.lang;
+        } else {
+          utterance.lang = locale === 'en' ? 'en-US' : 'bn-BD';
+        }
+        utterance.rate = rate;
+        utterance.pitch = 1.0;
+        utterance.volume = 1.0;
+
+        const recoverOrAdvance = () => {
+          if (speakSessionRef.current !== sessionId) return;
+          if (!hasRetried && alternateVoice && alternateVoice.voiceURI !== activeVoice?.voiceURI) {
+            synth.cancel();
+            startTimerRef.current = window.setTimeout(() => {
+              if (speakSessionRef.current !== sessionId) return;
+              speakChunk(idx, alternateVoice, true);
+            }, 90);
+            return;
+          }
+          if (idx + 1 < queue.length) {
+            speakChunk(idx + 1, activeVoice, false);
+          } else {
+            setTtsError(t('tts.playbackError'));
+            stopSpeech();
+          }
+        };
+
+        utterance.onstart = () => {
+          if (speakSessionRef.current !== sessionId) return;
+          started = true;
+          if (watchdogTimerRef.current) {
+            window.clearTimeout(watchdogTimerRef.current);
+            watchdogTimerRef.current = null;
+          }
+          if (activeVoice && !activeVoice.localService) {
+            keepAliveRef.current = window.setInterval(() => {
+              if (speakSessionRef.current === sessionId && synth.speaking && !synth.paused) {
+                synth.pause();
+                synth.resume();
+              }
+            }, 10000);
+          }
+        };
+
+        utterance.onend = () => {
+          if (speakSessionRef.current !== sessionId) return;
+          if (watchdogTimerRef.current) {
+            window.clearTimeout(watchdogTimerRef.current);
+            watchdogTimerRef.current = null;
+          }
+          if (keepAliveRef.current) {
+            window.clearInterval(keepAliveRef.current);
+            keepAliveRef.current = null;
+          }
+          setClipProgress(1);
+          speakChunk(idx + 1, activeVoice, false);
+        };
+
+        utterance.onerror = (ev) => {
+          if (speakSessionRef.current !== sessionId) return;
+          if (watchdogTimerRef.current) {
+            window.clearTimeout(watchdogTimerRef.current);
+            watchdogTimerRef.current = null;
+          }
+          if (ev.error === 'interrupted' || ev.error === 'canceled') return;
+          recoverOrAdvance();
+        };
+
+        activeUtteranceRef.current = utterance;
+        synth.speak(utterance);
+
+        watchdogTimerRef.current = window.setTimeout(() => {
+          if (speakSessionRef.current !== sessionId || started) return;
+          recoverOrAdvance();
+        }, 2500);
+      };
+
+      if (needsCancel) {
+        startTimerRef.current = window.setTimeout(() => {
+          if (speakSessionRef.current !== sessionId) return;
+          speakChunk(startIdx, primaryVoice, false);
+        }, 90);
+      } else {
+        speakChunk(startIdx, primaryVoice, false);
+      }
+    },
+    [locale, stopSpeech, clearTtsTimers, stopAudioElement, t],
+  );
+
+  const startPlayback = React.useCallback(
+    (overrideURI?: string, startAt = 0, rateOverride?: number) => {
+      const { engine, voice, alternateVoice } = resolveEngineAndVoice(overrideURI);
+      const effectiveRate = rateOverride ?? speechRate;
+
+      if (engine === 'studio-bn') {
+        const clips = getBnAudioClipsForRoute(pathname);
+        const safeIdx = Math.max(0, Math.min(clips.length - 1, startAt));
+        setAudioClips(clips);
+        setCaptions(clips.map((c) => c.caption));
+        setStatusMessage(t('speechStarted'));
+        playStudioBnFromIndex(clips, safeIdx, effectiveRate);
+        return;
+      }
+
+      if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+        setStatusMessage(t('speechUnsupported'));
+        return;
+      }
+
+      const domChunks = splitIntoSpeechChunks(extractMainReadableText());
+      const queue = domChunks.length > 0 ? domChunks : getEnglishFallbackChunks(pathname);
+      if (queue.length === 0) return;
+
+      const safeIdx = Math.max(0, Math.min(queue.length - 1, startAt));
+      setAudioClips([]);
+      setCaptions(queue);
+      setStatusMessage(t('speechStarted'));
+      playWebSpeechFromIndex(queue, safeIdx, voice, alternateVoice, effectiveRate);
+    },
+    [pathname, speechRate, resolveEngineAndVoice, playStudioBnFromIndex, playWebSpeechFromIndex, t],
+  );
+
+  const handleStartOrTogglePlay = () => {
+    if (ttsStatus === 'speaking') {
+      if (activeEngine === 'studio-bn' && audioElRef.current) {
+        audioElRef.current.pause();
+      } else {
+        speakSessionRef.current += 1;
+        clearTtsTimers();
+        activeUtteranceRef.current = null;
+        if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+          window.speechSynthesis.cancel();
+        }
+      }
+      setTtsStatus('paused');
+      setStatusMessage(t('tts.pausedStatus'));
+      return;
+    }
+
+    if (ttsStatus === 'paused') {
+      if (activeEngine === 'studio-bn' && audioElRef.current && audioElRef.current.src) {
+        audioElRef.current.playbackRate = speechRate;
+        audioElRef.current
+          .play()
+          .then(() => {
+            setTtsStatus('speaking');
+            setStatusMessage(t('speechStarted'));
+          })
+          .catch(() => {
+            startPlayback(undefined, chunkIndex);
+          });
+        return;
+      }
+      if (captions.length > 0) {
+        const { voice, alternateVoice } = resolveEngineAndVoice();
+        setStatusMessage(t('speechStarted'));
+        playWebSpeechFromIndex(captions, chunkIndex, voice, alternateVoice, speechRate);
+        return;
+      }
+    }
+
+    startPlayback(undefined, 0);
+  };
+
+  const handleStepSentence = (delta: number) => {
+    const total = activeEngine === 'studio-bn' ? audioClips.length : captions.length;
+    if (total === 0) return;
+    const nextIdx = Math.max(0, Math.min(total - 1, chunkIndex + delta));
+    if (activeEngine === 'studio-bn' && audioClips.length > 0) {
+      playStudioBnFromIndex(audioClips, nextIdx, speechRate);
+    } else if (captions.length > 0) {
+      const { voice, alternateVoice } = resolveEngineAndVoice();
+      playWebSpeechFromIndex(captions, nextIdx, voice, alternateVoice, speechRate);
+    }
+  };
+
+  const handleRateChange = (nextRate: number) => {
+    setSpeechRate(nextRate);
+    if (ttsStatus === 'speaking') {
+      if (activeEngine === 'studio-bn' && audioElRef.current) {
+        // Real-time smooth playbackRate change without restarting the Bangla sentence!
+        audioElRef.current.playbackRate = nextRate;
+      } else if (captions.length > 0) {
+        const { voice, alternateVoice } = resolveEngineAndVoice();
+        playWebSpeechFromIndex(captions, chunkIndex, voice, alternateVoice, nextRate);
+      }
+    }
+  };
+
+  const handleVoiceChange = (nextVoiceURI: string) => {
+    setSelectedVoiceURI(nextVoiceURI);
+    setTtsError(null);
+    if (ttsStatus === 'speaking') {
+      startPlayback(nextVoiceURI, 0);
+    }
+  };
+
+  // Global non-conflicting Alt+Shift keyboard shortcuts (skipped inside text inputs)
+  React.useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (!e.altKey || !e.shiftKey || e.ctrlKey || e.metaKey) return;
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+
+      const key = e.key.toLowerCase();
+      if (key === 'a') {
+        e.preventDefault();
+        setA11yPanelOpen(!a11yPanelOpen);
+      } else if (key === 'k') {
+        e.preventDefault();
+        setShortcutsOpen(!shortcutsOpen);
+      } else if (key === 'h') {
+        e.preventDefault();
+        router.push('/');
+      } else if (key === 'b') {
+        e.preventDefault();
+        router.push('/services/birth');
+      } else if (key === 'v') {
+        e.preventDefault();
+        router.push('/verify');
+      } else if (key === 't') {
+        e.preventDefault();
+        router.push('/track');
+      } else if (key === 's') {
+        e.preventDefault();
+        router.push('/services');
+      } else if (key === 'd') {
+        e.preventDefault();
+        router.push('/dashboard');
+      } else if (key === 'l') {
+        e.preventDefault();
+        router.push('/login');
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [a11yPanelOpen, setA11yPanelOpen, shortcutsOpen, setShortcutsOpen, router]);
+
+  const handleReset = () => {
+    stopSpeech();
+    resetAllAccessibility();
+    setStatusMessage(t('resetDone'));
+  };
+
+  const presets: {
+    id: AccessibilityPreset;
+    icon: React.ComponentType<{ className?: string }>;
+  }[] = [
+    { id: 'senior', icon: UserCheck },
+    { id: 'lowVision', icon: Glasses },
+    { id: 'easyRead', icon: Sparkles },
+  ];
+
+  const colorModes: {
+    id: VisualColorMode;
+    swatchBg: string;
+    swatchAccent: string;
+  }[] = [
+    { id: 'default', swatchBg: '#FFFFFF', swatchAccent: '#005844' },
+    { id: 'high', swatchBg: '#080D0B', swatchAccent: '#7CFFB2' },
+    { id: 'monochrome', swatchBg: '#2B2F30', swatchAccent: '#D1D5DB' },
+    { id: 'invert', swatchBg: '#121E36', swatchAccent: '#FCD34D' },
+  ];
+
+  const readingToggles = [
+    { id: 'bigCursor', active: bigCursor, onToggle: toggleBigCursor, icon: MousePointer2 },
+    { id: 'highlightLinks', active: highlightLinks, onToggle: toggleHighlightLinks, icon: Link2 },
+    { id: 'showHeadings', active: showHeadings, onToggle: toggleShowHeadings, icon: Heading },
+    { id: 'readingGuide', active: readingGuide, onToggle: toggleReadingGuide, icon: BookOpen },
+    { id: 'textSpacing', active: textSpacing, onToggle: toggleTextSpacing, icon: Space },
+    { id: 'reduceMotion', active: reduceMotion, onToggle: toggleReduceMotion, icon: PauseCircle },
+  ] as const;
+
+  const scaleIndex = TEXT_SCALE_ORDER.indexOf(textScale);
+  const currentCaption = captions[chunkIndex] ?? '';
+  const totalChunks = Math.max(1, captions.length);
+  const overallProgressPercent =
+    ttsStatus === 'idle'
+      ? 0
+      : Math.min(
+          100,
+          Math.max(
+            6,
+            Math.round(
+              ((chunkIndex + (activeEngine === 'studio-bn' ? clipProgress : 0.65)) / totalChunks) *
+                100,
+            ),
+          ),
+        );
+
+  const showFloatingMiniBar = ttsStatus !== 'idle' && !a11yPanelOpen;
+
+  return (
+    <>
+      <ReadingGuideOverlay active={readingGuide} />
+
+      {/* Screen-reader polite announcements */}
+      <p className="sr-only" role="status" aria-live="polite">
+        {statusMessage}
+      </p>
+
+      {/* ========================================================================
+          SOVEREIGN TOP SLIDE-DOWN ACCESSIBILITY CONTROL RIBBON (Non-blocking!)
+          Unfolds directly below SiteHeader so the live page stays 100% visible.
+         ======================================================================== */}
+      {a11yPanelOpen ? (
+        <section
+          ref={ribbonRef}
+          id="bdris-a11y-ribbon"
+          data-a11y-ui="true"
+          aria-label={t('ribbonRegion')}
+          className="no-print border-brand-primary/30 bg-surface text-text-primary relative z-30 border-b-2 shadow-[var(--shadow-md)] animate-[bdris-ribbon-in_200ms_cubic-bezier(0.2,0,0,1)] [html[data-contrast=high]_&]:border-white"
+        >
+          {/* Compact Sovereign Emerald Jamdani Header Strip + Inline 1-Click Citizen Profiles */}
+          <div className="nakshi-pattern-dark bg-brand-dark border-b border-[#B8892B]/55 text-white [html[data-contrast=high]_&]:border-white">
+            <div className="bdris-container flex flex-wrap items-center justify-between gap-3 py-2.5">
+              {/* Brand Title + Active Badge */}
+              <div className="flex flex-wrap items-center gap-3">
+                <div className="flex items-center gap-2.5">
+                  <UniversalAccessIcon variant="inverted" className="h-8 w-8" />
+                  <div className="leading-tight">
+                    <div className="flex items-center gap-2">
+                      <h2 className="font-serif text-base font-bold text-white">{t('title')}</h2>
+                      {activeA11yCount > 0 ? (
+                        <span className="rounded-full bg-[#E5C77B] px-2 py-0.5 text-[11px] font-bold text-[#003E30] tabular-nums">
+                          {t('activeCount', { count: formatNumber(activeA11yCount, locale) })}
+                        </span>
+                      ) : null}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Divider */}
+                <span className="hidden h-5 w-px bg-white/20 xl:inline-block" aria-hidden="true" />
+
+                {/* 1-Click Citizen Profile Pills right in the Ribbon Header */}
+                <div
+                  role="group"
+                  aria-label={t('sections.presets')}
+                  className="flex flex-wrap items-center gap-1.5"
+                >
+                  {presets.map(({ id, icon: Icon }) => {
+                    const active = activePreset === id;
+                    return (
+                      <button
+                        key={id}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => {
+                          applyPreset(id);
+                          setStatusMessage(t(`presets.${id}.title`));
+                        }}
+                        className={cn(
+                          'inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold transition-all duration-150',
+                          active
+                            ? 'border-[#E5C77B] bg-[#E5C77B] text-[#003E30] shadow-xs'
+                            : 'border-white/25 bg-white/10 text-white hover:border-white/60 hover:bg-white/20',
+                        )}
+                      >
+                        <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        <span>{t(`presets.${id}.title`)}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Right Header Actions: Shortcuts, Screen Reader, Reset, Close */}
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setShortcutsOpen(true)}
+                  aria-label={t('tools.shortcuts')}
+                  className="inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-[var(--radius-sm)] border border-white/25 bg-white/10 px-2.5 text-xs font-semibold text-white transition-colors hover:bg-white/20"
+                >
+                  <Keyboard className="h-3.5 w-3.5 text-[#E5C77B]" aria-hidden="true" />
+                  <span className="hidden sm:inline">{t('tools.shortcuts')}</span>
+                  <kbd
+                    aria-hidden="true"
+                    className="rounded bg-black/25 px-1 py-0.5 font-mono text-[10px] text-white/90"
+                  >
+                    Alt+Shift+K
+                  </kbd>
+                </button>
+
+                <button
+                  type="button"
+                  aria-expanded={readerOpen}
+                  aria-label={t('tools.screenReader')}
+                  onClick={() => setReaderOpen((p) => !p)}
+                  className={cn(
+                    'inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-[var(--radius-sm)] border px-2.5 text-xs font-semibold transition-colors',
+                    readerOpen
+                      ? 'border-[#E5C77B] bg-[#E5C77B] text-[#003E30]'
+                      : 'border-white/25 bg-white/10 text-white hover:bg-white/20',
+                  )}
+                >
+                  <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span className="hidden md:inline">{t('tools.screenReader')}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleReset}
+                  disabled={activeA11yCount === 0 && ttsStatus === 'idle'}
+                  className="inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-[var(--radius-sm)] border border-white/25 bg-white/10 px-2.5 text-xs font-semibold text-white transition-colors hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-45"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{t('resetShort')}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setA11yPanelOpen(false)}
+                  aria-label={t('closeAria')}
+                  className="inline-flex h-[34px] w-[34px] shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-sm)] border border-white/30 bg-white/10 text-white transition-colors hover:bg-white/25"
+                >
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* 3-Column Bento Control Deck (Zero Scroll on Desktop, Graceful Stack on Mobile) */}
+          <div className="bdris-container max-h-[72vh] overflow-y-auto py-4 lg:max-h-none lg:overflow-visible">
+            <div className="grid gap-4 lg:grid-cols-12">
+              {/* COLUMN 1: HYBRID BANGLA VOICE READER STUDIO */}
+              <div className="border-brand-tint-border bg-brand-tint/35 flex flex-col justify-between gap-3 rounded-[var(--radius-lg)] border p-3.5 lg:col-span-4 [html[data-contrast=high]_&]:border-white [html[data-contrast=high]_&]:bg-[#122920]">
+                <div className="space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="text-brand-primary flex items-center gap-1.5 text-xs font-bold tracking-wider uppercase [html[data-contrast=high]_&]:text-white">
+                      <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>{t('tts.sectionTitle')}</span>
+                    </h3>
+                    <span
+                      className={cn(
+                        'inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-bold',
+                        ttsStatus === 'speaking'
+                          ? 'bg-brand-primary text-on-brand'
+                          : ttsStatus === 'paused'
+                            ? 'bg-warning-bg text-warning border-warning-border border'
+                            : 'bg-surface text-brand-primary border-brand-tint-border border',
+                      )}
+                    >
+                      <span>
+                        {ttsStatus === 'speaking'
+                          ? t('tts.statusSpeaking')
+                          : ttsStatus === 'paused'
+                            ? t('tts.statusPaused')
+                            : locale === 'bn'
+                              ? t('tts.studioBnBadge')
+                              : t('tts.statusReady')}
+                      </span>
+                    </span>
+                  </div>
+
+                  {/* Transport Controls */}
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={handleStartOrTogglePlay}
+                      className="bg-brand-primary text-on-brand hover:bg-brand-dark inline-flex min-h-[40px] flex-1 cursor-pointer items-center justify-center gap-2 rounded-[var(--radius-sm)] px-3 text-sm font-bold shadow-[var(--shadow-xs)] transition-colors"
+                    >
+                      {ttsStatus === 'speaking' ? (
+                        <>
+                          <Pause className="h-4 w-4 shrink-0" aria-hidden="true" />
+                          <span>{t('tts.pauseBtn')}</span>
+                        </>
+                      ) : ttsStatus === 'paused' ? (
+                        <>
+                          <Play className="h-4 w-4 shrink-0" aria-hidden="true" />
+                          <span>{t('tts.resumeBtn')}</span>
+                        </>
+                      ) : (
+                        <>
+                          <Play className="h-4 w-4 shrink-0" aria-hidden="true" />
+                          <span>{t('tools.readAloud')}</span>
+                        </>
+                      )}
+                    </button>
+
+                    {ttsStatus !== 'idle' ? (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => handleStepSentence(-1)}
+                          disabled={chunkIndex === 0}
+                          aria-label={t('tts.prevSentence')}
+                          className="border-border-subtle bg-surface text-text-primary hover:border-brand-primary flex h-[40px] w-9 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-sm)] border disabled:opacity-40"
+                        >
+                          <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleStepSentence(1)}
+                          disabled={chunkIndex >= captions.length - 1}
+                          aria-label={t('tts.nextSentence')}
+                          className="border-border-subtle bg-surface text-text-primary hover:border-brand-primary flex h-[40px] w-9 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-sm)] border disabled:opacity-40"
+                        >
+                          <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setA11yPanelOpen(false)}
+                          aria-label={t('tts.minimizeToMini')}
+                          title={t('tts.minimizeToMini')}
+                          className="border-border-subtle bg-surface text-brand-primary hover:border-brand-primary flex h-[40px] w-9 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-sm)] border"
+                        >
+                          <Minimize2 className="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={stopSpeech}
+                          aria-label={t('tools.stopReading')}
+                          className="border-error-border bg-error-bg text-error hover:bg-error hover:text-white flex h-[40px] w-9 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-sm)] border transition-colors"
+                        >
+                          <Square className="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
+                      </>
+                    ) : null}
+                  </div>
+
+                  {/* Speed Pills + Hybrid Voice Picker */}
+                  <div className="flex flex-wrap items-center gap-2">
+                    <div
+                      role="group"
+                      aria-label={t('tts.speedLabel')}
+                      className="border-border-subtle bg-surface inline-flex rounded-[6px] border p-0.5"
+                    >
+                      {SPEECH_RATES.map((r) => (
+                        <button
+                          key={r.labelKey}
+                          type="button"
+                          aria-pressed={speechRate === r.value}
+                          onClick={() => handleRateChange(r.value)}
+                          className={cn(
+                            'min-h-[28px] cursor-pointer rounded-[4px] px-2 text-[11px] font-bold transition-colors',
+                            speechRate === r.value
+                              ? 'bg-brand-primary text-on-brand'
+                              : 'text-text-secondary hover:text-text-primary',
+                          )}
+                        >
+                          {t(`tts.speeds.${r.labelKey}`)}
+                        </button>
+                      ))}
+                    </div>
+
+                    <label htmlFor="a11y-tts-voice" className="min-w-0 flex-1">
+                      <span className="sr-only">{t('tts.voiceLabel')}</span>
+                      <select
+                        id="a11y-tts-voice"
+                        name="a11y-tts-voice"
+                        value={selectedVoiceURI}
+                        onChange={(e) => handleVoiceChange(e.target.value)}
+                        className="border-border-subtle bg-surface text-text-primary min-h-[30px] w-full rounded-[6px] border px-2 text-[11px] font-medium"
+                      >
+                        {locale === 'bn' ? (
+                          <option value="auto">{t('tts.studioBnVoice')}</option>
+                        ) : (
+                          <>
+                            <option value="auto">{t('tts.autoVoice')}</option>
+                            <option value="studio-bn">{t('tts.studioBnVoice')}</option>
+                          </>
+                        )}
+                        {bnVoices.map((v) => (
+                          <option key={v.voiceURI} value={v.voiceURI}>
+                            {v.name.replace('Microsoft ', '')} ({v.lang})
+                          </option>
+                        ))}
+                        {locale === 'en'
+                          ? enVoices.slice(0, 8).map((v) => (
+                              <option key={v.voiceURI} value={v.voiceURI}>
+                                {v.name.replace('Microsoft ', '')} ({v.lang})
+                              </option>
+                            ))
+                          : null}
+                      </select>
+                    </label>
+                  </div>
+
+                  {/* Live Synced Caption Strip + Progress Bar */}
+                  {ttsStatus !== 'idle' && currentCaption ? (
+                    <div className="border-border-subtle bg-surface space-y-1.5 rounded-[var(--radius-sm)] border p-2.5 text-xs">
+                      <div className="text-brand-secondary flex items-center justify-between font-bold">
+                        <span className="inline-flex items-center gap-1.5">
+                          <span
+                            aria-hidden="true"
+                            className={cn(
+                              'inline-block h-2 w-2 rounded-full',
+                              ttsStatus === 'speaking'
+                                ? 'bg-brand-primary animate-pulse'
+                                : 'bg-warning',
+                            )}
+                          />
+                          <span>{t('tts.nowReading')}</span>
+                        </span>
+                        <span className="tabular-nums">
+                          {formatNumber(chunkIndex + 1, locale)} /{' '}
+                          {formatNumber(captions.length, locale)}
+                        </span>
+                      </div>
+                      <p className="text-text-primary line-clamp-2 leading-relaxed">
+                        {currentCaption}
+                      </p>
+                      <div
+                        aria-hidden="true"
+                        className="bg-surface-subtle h-1.5 w-full overflow-hidden rounded-full"
+                      >
+                        <div
+                          className="bg-brand-primary h-full rounded-full transition-all duration-200"
+                          style={{ width: `${overallProgressPercent}%` }}
+                        />
+                      </div>
+                    </div>
+                  ) : (
+                    <p className="text-text-secondary text-[11px] leading-relaxed">
+                      {locale === 'en' && selectedVoiceURI !== 'studio-bn'
+                        ? t('tts.liveEnHint')
+                        : locale === 'bn' && bnVoices.length > 0
+                          ? t('tts.liveBnAvailableHint')
+                          : t('tts.studioBnHint')}
+                    </p>
+                  )}
+
+                  {ttsError ? (
+                    <p
+                      role="alert"
+                      className="border-error-border bg-error-bg text-error rounded-[6px] border px-2.5 py-1.5 text-[11px] font-semibold"
+                    >
+                      {ttsError}
+                    </p>
+                  ) : null}
+                </div>
+              </div>
+
+              {/* COLUMN 2: TEXT SIZE SCALE + 4 COLOR & CONTRAST SWATCH CARDS */}
+              <div className="border-border-subtle bg-canvas flex flex-col justify-between gap-3 rounded-[var(--radius-lg)] border p-3.5 lg:col-span-4">
+                {/* Text Size 4-Step Segmented Scale */}
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="text-brand-primary text-xs font-bold tracking-wider uppercase [html[data-contrast=high]_&]:text-white">
+                      {t('sections.textSize')}
+                    </h3>
+                    <span className="border-brand-tint-border bg-brand-tint text-brand-primary rounded-full border px-2 py-0.5 text-[11px] font-bold tabular-nums">
+                      {formatDigits(TEXT_SCALE_PERCENT[textScale], locale)}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-4 gap-1.5" role="group" aria-label={t('sections.textSize')}>
+                    {TEXT_SCALE_ORDER.map((step, i) => {
+                      const active = textScale === step;
+                      return (
+                        <button
+                          key={step}
+                          type="button"
+                          aria-pressed={active}
+                          onClick={() => setTextScale(step)}
+                          className={cn(
+                            'flex min-h-[38px] cursor-pointer flex-col items-center justify-center rounded-[var(--radius-sm)] border text-xs font-bold transition-colors',
+                            active
+                              ? 'border-brand-primary bg-brand-primary text-on-brand shadow-[var(--shadow-xs)]'
+                              : i <= scaleIndex
+                                ? 'border-brand-primary/35 bg-brand-tint/45 text-brand-primary hover:border-brand-primary'
+                                : 'border-border-subtle bg-surface text-text-primary hover:border-brand-primary',
+                          )}
+                        >
+                          <span className="tabular-nums">{TEXT_SCALE_SHORT[step][locale]}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* 4 Visual Color Modes with Dual-Tone Preview Swatches */}
+                <div className="space-y-2">
+                  <h3 className="text-brand-primary text-xs font-bold tracking-wider uppercase [html[data-contrast=high]_&]:text-white">
+                    {t('sections.colorModes')}
+                  </h3>
+                  <div className="grid grid-cols-2 gap-2">
+                    {colorModes.map(({ id, swatchBg, swatchAccent }) => {
+                      const active = visualColorMode === id;
+                      return (
+                        <button
+                          key={id}
+                          type="button"
+                          aria-pressed={active}
+                          onClick={() => {
+                            setVisualColorMode(id);
+                            setStatusMessage(t(`colorModes.${id}`));
+                          }}
+                          className={cn(
+                            'flex min-h-[44px] cursor-pointer items-center justify-between gap-2 rounded-[var(--radius-sm)] border-[1.5px] px-2.5 py-2 text-left transition-all duration-150',
+                            active
+                              ? 'border-brand-primary bg-brand-tint text-brand-primary shadow-[var(--shadow-xs)] [html[data-contrast=high]_&]:bg-brand-primary [html[data-contrast=high]_&]:text-[#080D0B]'
+                              : 'border-border-subtle bg-surface text-text-primary hover:border-brand-primary',
+                          )}
+                        >
+                          <span className="flex min-w-0 items-center gap-2">
+                            <span
+                              aria-hidden="true"
+                              className="border-border-strong inline-flex h-4 w-6 shrink-0 overflow-hidden rounded-full border"
+                            >
+                              <span className="h-full w-1/2" style={{ backgroundColor: swatchBg }} />
+                              <span
+                                className="h-full w-1/2"
+                                style={{ backgroundColor: swatchAccent }}
+                              />
+                            </span>
+                            <span className="text-xs leading-tight font-bold">
+                              {t(`colorModes.${id}`)}
+                            </span>
+                          </span>
+                          {active ? (
+                            <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                          ) : null}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+
+              {/* COLUMN 3: 6 READING & NAVIGATION AIDS WITH TACTILE SWITCHES */}
+              <div className="border-border-subtle bg-canvas flex flex-col justify-between gap-2.5 rounded-[var(--radius-lg)] border p-3.5 lg:col-span-4">
+                <h3 className="text-brand-primary text-xs font-bold tracking-wider uppercase [html[data-contrast=high]_&]:text-white">
+                  {t('sections.readingAids')}
+                </h3>
+
+                <div className="grid flex-1 grid-cols-2 gap-2">
+                  {readingToggles.map(({ id, active, onToggle, icon: Icon }) => (
+                    <button
+                      key={id}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => {
+                        onToggle();
+                        setStatusMessage(
+                          `${t(`toggles.${id}`)}: ${active ? t('stateOff') : t('stateOn')}`,
+                        );
+                      }}
+                      className={cn(
+                        'flex min-h-[54px] cursor-pointer flex-col justify-between rounded-[var(--radius-sm)] border-[1.5px] px-2.5 py-2 text-left transition-all duration-150',
+                        active
+                          ? 'border-brand-primary bg-brand-tint text-brand-primary shadow-[var(--shadow-xs)] [html[data-contrast=high]_&]:bg-brand-primary [html[data-contrast=high]_&]:text-[#080D0B]'
+                          : 'border-border-subtle bg-surface text-text-primary hover:border-brand-primary',
+                      )}
+                    >
+                      <div className="flex w-full items-center justify-between gap-1.5">
+                        <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        <span
+                          aria-hidden="true"
+                          className={cn(
+                            'inline-flex h-4 w-7 items-center rounded-full p-0.5 transition-colors',
+                            active
+                              ? 'bg-brand-primary justify-end [html[data-contrast=high]_&]:bg-[#080D0B]'
+                              : 'bg-border-strong/45 justify-start',
+                          )}
+                        >
+                          <span className="h-3 w-3 rounded-full bg-white shadow-xs" />
+                        </span>
+                      </div>
+                      <span className="text-xs leading-tight font-bold">{t(`toggles.${id}`)}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Optional Collapsible Screen Reader Compatibility Bar */}
+            {readerOpen ? (
+              <div className="border-border-subtle bg-surface-subtle/75 mt-3 flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-md)] border px-3.5 py-2.5 text-xs">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-text-secondary font-medium">
+                    {t('screenReaderGuide.intro')}
+                  </span>
+                  {SCREEN_READER_TOOLS.map(({ key, platform }) => (
+                    <span
+                      key={key}
+                      className="border-border-subtle bg-surface text-text-primary inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-semibold"
+                    >
+                      <span>{t(`screenReaderGuide.tools.${key}`)}</span>
+                      <span className="text-text-secondary font-mono text-[10px]">
+                        ({platform})
+                      </span>
+                    </span>
+                  ))}
+                </div>
+                <Link
+                  href="/accessibility"
+                  onClick={() => setA11yPanelOpen(false)}
+                  className="text-brand-primary inline-flex shrink-0 items-center gap-1 font-bold underline-offset-4 hover:underline"
+                >
+                  <span>{t('screenReaderGuide.statementLink')}</span>
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </Link>
+              </div>
+            ) : null}
+          </div>
+        </section>
+      ) : null}
+
+      {/* ========================================================================
+          FLOATING SOVEREIGN MINI VOICE BAR (Visible when TTS plays & Ribbon folded)
+          Lets citizens read & interact with the full page while listening in Bangla!
+         ======================================================================== */}
+      {showFloatingMiniBar ? (
+        <aside
+          data-a11y-ui="true"
+          aria-label={t('tts.miniPlayerRegion')}
+          className="no-print bg-brand-dark fixed inset-x-3 bottom-20 z-40 overflow-hidden rounded-[var(--radius-lg)] border border-[#B8892B]/70 text-white shadow-[var(--shadow-dock)] animate-[bdris-mini-bar-up_220ms_cubic-bezier(0.2,0,0,1)] sm:inset-x-auto sm:right-5 sm:bottom-5 sm:w-[440px] [html[data-contrast=high]_&]:border-2 [html[data-contrast=high]_&]:border-white"
+        >
+          <div className="flex items-center gap-3 px-3.5 py-2.5">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/12 text-[#E5C77B]">
+              <Volume2 className="h-4 w-4" aria-hidden="true" />
+            </span>
+
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center justify-between gap-2 text-[11px] font-bold text-[#E5C77B]">
+                <span className="inline-flex items-center gap-1.5">
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      'inline-block h-1.5 w-1.5 rounded-full',
+                      ttsStatus === 'speaking' ? 'bg-[#7CFFB2] animate-pulse' : 'bg-[#E5C77B]',
+                    )}
+                  />
+                  <span>
+                    {ttsStatus === 'speaking' ? t('tts.nowReading') : t('tts.statusPaused')}
+                  </span>
+                </span>
+                <span className="tabular-nums text-white/85">
+                  {formatNumber(chunkIndex + 1, locale)} / {formatNumber(captions.length, locale)}
+                </span>
+              </div>
+              <p className="mt-0.5 truncate text-xs text-white/95">{currentCaption}</p>
+            </div>
+
+            <div className="flex shrink-0 items-center gap-1">
+              <button
+                type="button"
+                onClick={handleStartOrTogglePlay}
+                aria-label={ttsStatus === 'speaking' ? t('tts.pauseBtn') : t('tts.resumeBtn')}
+                className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-[var(--radius-sm)] bg-[#E5C77B] text-[#003E30] transition-colors hover:bg-[#f0d693]"
+              >
+                {ttsStatus === 'speaking' ? (
+                  <Pause className="h-4 w-4" aria-hidden="true" />
+                ) : (
+                  <Play className="h-4 w-4" aria-hidden="true" />
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={() => handleStepSentence(1)}
+                disabled={chunkIndex >= captions.length - 1}
+                aria-label={t('tts.nextSentence')}
+                className="flex h-9 w-8 cursor-pointer items-center justify-center rounded-[var(--radius-sm)] border border-white/20 bg-white/10 text-white hover:bg-white/20 disabled:opacity-40"
+              >
+                <ChevronRight className="h-4 w-4" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setA11yPanelOpen(true)}
+                aria-label={t('tts.expandRibbon')}
+                title={t('tts.expandRibbon')}
+                className="flex h-9 w-8 cursor-pointer items-center justify-center rounded-[var(--radius-sm)] border border-white/20 bg-white/10 text-white hover:bg-white/20"
+              >
+                <ChevronUp className="h-4 w-4" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={stopSpeech}
+                aria-label={t('tools.stopReading')}
+                className="flex h-9 w-8 cursor-pointer items-center justify-center rounded-[var(--radius-sm)] border border-white/20 bg-white/10 text-white hover:bg-[#C82035]"
+              >
+                <Square className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+
+          {/* Live Gold-Emerald Progress Bar */}
+          <div aria-hidden="true" className="h-1 w-full bg-white/15">
+            <div
+              className="h-full bg-[#E5C77B] transition-all duration-200"
+              style={{ width: `${overallProgressPercent}%` }}
+            />
+          </div>
+        </aside>
+      ) : null}
+
+      {/* Keyboard Shortcuts Reference Modal (Alt+Shift+K) */}
+      <DialogPrimitive.Root open={shortcutsOpen} onOpenChange={setShortcutsOpen}>
+        <DialogPrimitive.Portal>
+          <DialogPrimitive.Overlay
+            data-a11y-ui="true"
+            className="no-print fixed inset-0 z-50 bg-[#081A14]/60 data-[state=open]:animate-[bdris-overlay-in_180ms_ease-out]"
+          />
+          <DialogPrimitive.Content
+            data-a11y-ui="true"
+            className="no-print border-border-subtle bg-surface text-text-primary fixed top-1/2 left-1/2 z-50 max-h-[85vh] w-[calc(100%-2rem)] max-w-xl -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-[var(--radius-xl)] border shadow-[var(--shadow-dock)] [html[data-contrast=high]_&]:border-2 [html[data-contrast=high]_&]:border-white"
+          >
+            <div className="bg-brand-dark flex items-center justify-between gap-3 border-b border-white/15 px-5 py-4 text-white">
+              <div className="flex items-center gap-2.5">
+                <Keyboard className="h-5 w-5 text-[#E5C77B]" aria-hidden="true" />
+                <div>
+                  <DialogPrimitive.Title className="font-serif text-lg font-bold text-white">
+                    {t('shortcutsModal.title')}
+                  </DialogPrimitive.Title>
+                  <DialogPrimitive.Description className="text-xs text-white/80">
+                    {t('shortcutsModal.subtitle')}
+                  </DialogPrimitive.Description>
+                </div>
+              </div>
+              <DialogPrimitive.Close
+                aria-label={t('closeAria')}
+                className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-sm)] border border-white/25 bg-white/10 text-white hover:bg-white/20"
+              >
+                <X className="h-5 w-5" aria-hidden="true" />
+              </DialogPrimitive.Close>
+            </div>
+
+            <div className="max-h-[62vh] space-y-5 overflow-y-auto p-5">
+              {(['general', 'nav'] as const).map((group) => (
+                <div key={group} className="space-y-2">
+                  <h3 className="text-brand-primary text-xs font-bold tracking-wider uppercase [html[data-contrast=high]_&]:text-white">
+                    {t(`shortcutsModal.groups.${group}`)}
+                  </h3>
+                  <ul className="border-border-subtle divide-border-subtle divide-y rounded-[var(--radius-md)] border">
+                    {SHORTCUT_ITEMS.filter((i) => i.scope === group).map((item) => (
+                      <li
+                        key={item.labelKey}
+                        className="flex items-center justify-between gap-3 px-3.5 py-2.5 text-sm"
+                      >
+                        <span className="text-text-primary font-medium">
+                          {t(`shortcutsModal.items.${item.labelKey}`)}
+                        </span>
+                        <span className="flex shrink-0 items-center gap-1">
+                          {item.keys.map((k, idx) => (
+                            <React.Fragment key={k}>
+                              {idx > 0 ? (
+                                <span className="text-text-secondary text-xs">+</span>
+                              ) : null}
+                              <kbd className="border-border-strong bg-canvas text-text-primary rounded-[5px] border px-2 py-0.5 font-mono text-xs font-bold shadow-[0_1px_0_var(--color-border-subtle)]">
+                                {k}
+                              </kbd>
+                            </React.Fragment>
+                          ))}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          </DialogPrimitive.Content>
+        </DialogPrimitive.Portal>
+      </DialogPrimitive.Root>
+    </>
+  );
+}

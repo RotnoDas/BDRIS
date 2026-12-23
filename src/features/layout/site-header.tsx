@@ -19,8 +19,11 @@ import {
   X,
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { usePreferences } from '@/features/accessibility/preferences-provider';
+import { UniversalAccessIcon } from '@/features/accessibility/universal-access-icon';
 import { cn } from '@/lib/cn';
 import { useDemoSession } from '@/lib/demo-auth';
+import { formatNumber } from '@/lib/format';
 import { PRIMARY_NAV_ITEMS, SERVICES_MEGA_MENU } from '@/lib/navigation';
 
 export interface SiteHeaderProps {
@@ -37,6 +40,7 @@ export function SiteHeader({ onOpenSearch }: SiteHeaderProps) {
   const pathname = usePathname();
   const t = useTranslations();
   const session = useDemoSession();
+  const { locale, activeA11yCount, a11yPanelOpen, setA11yPanelOpen } = usePreferences();
 
   const [megaOpen, setMegaOpen] = React.useState(false);
   const [mobileOpen, setMobileOpen] = React.useState(false);
@@ -346,18 +350,48 @@ export function SiteHeader({ onOpenSearch }: SiteHeaderProps) {
             })}
           </div>
 
-          {/* Sleek always-accessible Ctrl+K search trigger in sticky nav bar */}
-          <button
-            type="button"
-            onClick={onOpenSearch}
-            className="border-border-subtle bg-canvas text-text-secondary hover:border-brand-primary hover:text-brand-primary inline-flex min-h-[34px] shrink-0 cursor-pointer items-center gap-2 rounded-[6px] border px-2.5 text-xs font-semibold transition-colors"
-          >
-            <Search className="text-brand-primary h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            <span>{t('common.search')}</span>
-            <kbd className="border-border-subtle bg-surface text-text-muted rounded border px-1.5 py-0.5 font-mono text-[11px] font-semibold">
-              {t('header.searchShortcut')}
-            </kbd>
-          </button>
+          {/* Sleek always-accessible Search (Ctrl+K) + Universal Access button in sticky nav bar */}
+          <div className="flex shrink-0 items-center gap-2">
+            <button
+              type="button"
+              onClick={onOpenSearch}
+              className="border-border-subtle bg-canvas text-text-secondary hover:border-brand-primary hover:text-brand-primary inline-flex min-h-[34px] shrink-0 cursor-pointer items-center gap-2 rounded-[6px] border px-2.5 text-xs font-semibold transition-colors"
+            >
+              <Search className="text-brand-primary h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>{t('common.search')}</span>
+              <kbd className="border-border-subtle bg-surface text-text-muted rounded border px-1.5 py-0.5 font-mono text-[11px] font-semibold">
+                {t('header.searchShortcut')}
+              </kbd>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setA11yPanelOpen(!a11yPanelOpen)}
+              aria-expanded={a11yPanelOpen}
+              aria-controls="bdris-a11y-ribbon"
+              aria-label={t('utilityBar.accessibilityAria')}
+              title={t('utilityBar.accessibilityShort')}
+              className={cn(
+                'relative inline-flex h-[34px] shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full border p-1 transition-all duration-150',
+                a11yPanelOpen
+                  ? 'border-brand-primary bg-brand-primary text-on-brand'
+                  : activeA11yCount > 0
+                    ? 'border-brand-primary bg-brand-tint text-brand-primary pr-2.5'
+                    : 'border-brand-primary/30 bg-surface hover:border-brand-primary hover:bg-brand-tint',
+                a11yPanelOpen && activeA11yCount > 0 && 'pr-2.5',
+              )}
+            >
+              <UniversalAccessIcon
+                variant={a11yPanelOpen ? 'inverted' : 'filled'}
+                className="h-6 w-6"
+              />
+              {activeA11yCount > 0 ? (
+                <span aria-hidden="true" className="text-[11px] font-bold tabular-nums">
+                  {formatNumber(activeA11yCount, locale)}
+                </span>
+              ) : null}
+            </button>
+          </div>
         </div>
 
         {/* Services Mega Menu Dropdown */}

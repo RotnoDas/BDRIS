@@ -1,7 +1,8 @@
 'use client';
 
 import * as React from 'react';
-import { Clock, LogOut, RefreshCw, WifiOff } from 'lucide-react';
+import Image from 'next/image';
+import { Clock, LogOut, RefreshCw, ShieldCheck, WifiOff } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import type { Locale } from '@/i18n/config';
 import { formatDigits } from '@/lib/format';
@@ -180,31 +181,94 @@ export function SessionTimeoutDialog() {
 }
 
 /* -------------------------------------------------------------------------- */
-/*  Reusable Page Loading Skeleton                                            */
+/*  Sovereign Portal Loading Page & Skeleton                                  */
 /* -------------------------------------------------------------------------- */
 
 export function PageLoadingSkeleton() {
-  const tCommon = useTranslations('common');
+  const t = useTranslations('systemStates.loadingPage');
 
   return (
     <div
       role="status"
       aria-live="polite"
-      aria-label={tCommon('loading')}
-      className="bdris-container space-y-8 py-10"
+      aria-label={t('ariaLabel')}
+      className="pb-14"
     >
-      <span className="sr-only">{tCommon('loading')}</span>
-      <div className="space-y-3">
-        <Skeleton className="h-4 w-44" />
-        <Skeleton className="h-10 w-3/4 max-w-xl" />
-        <Skeleton className="h-5 w-2/3 max-w-lg" />
+      {/* Smooth Top Progress Shimmer Bar */}
+      <div className="bg-brand-tint relative h-1 w-full overflow-hidden">
+        <div
+          aria-hidden="true"
+          className="from-brand-primary via-accent-gold to-brand-secondary absolute inset-y-0 left-0 w-1/2 bg-gradient-to-r animate-[bdris-loading-bar_1.4s_ease-in-out_infinite]"
+        />
       </div>
-      <div className="grid gap-6 md:grid-cols-3">
-        <Skeleton className="h-44 rounded-[var(--radius-lg)]" />
-        <Skeleton className="h-44 rounded-[var(--radius-lg)]" />
-        <Skeleton className="h-44 rounded-[var(--radius-lg)]" />
+
+      {/* Sovereign Branded Loading Header */}
+      <section className="nakshi-pattern-dark bg-brand-dark border-b-4 border-[#B8892B]/55 text-white">
+        <div className="bdris-container py-10 md:py-14">
+          <div className="mx-auto flex max-w-xl flex-col items-center text-center">
+            {/* Official BDRIS Emblem inside concentric emerald & heritage-gold orbital ring */}
+            <div className="relative flex h-24 w-24 items-center justify-center">
+              <span
+                aria-hidden="true"
+                className="absolute inset-0 rounded-full border-2 border-[#E5C77B]/25 border-t-[#E5C77B] border-r-[#7CFFB2] animate-spin"
+              />
+              <span
+                aria-hidden="true"
+                className="absolute inset-2 rounded-full border border-white/20"
+              />
+              <span className="relative flex h-16 w-16 items-center justify-center rounded-full bg-white p-1 shadow-[var(--shadow-md)]">
+                <Image
+                  src="/brand/bdris-logo.png"
+                  alt=""
+                  aria-hidden="true"
+                  width={56}
+                  height={56}
+                  className="h-full w-full object-contain"
+                />
+              </span>
+            </div>
+
+            <h1 className="heading-section mt-5 text-white">{t('title')}</h1>
+            <p className="mt-2 max-w-[46ch] text-sm leading-relaxed text-white/85 sm:text-base">
+              {t('subtitle')}
+            </p>
+            <p className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-medium text-[#E5C77B]">
+              <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>{t('securityNote')}</span>
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* Calm Structural Skeleton Preview Below */}
+      <div className="bdris-container mt-8 space-y-6" aria-hidden="true">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {[0, 1, 2].map((i) => (
+            <div
+              key={i}
+              className="border-border-subtle bg-surface space-y-3 rounded-[var(--radius-lg)] border p-5 shadow-[var(--shadow-xs)]"
+            >
+              <div className="flex items-center justify-between">
+                <Skeleton className="h-10 w-10 rounded-[var(--radius-sm)]" />
+                <Skeleton className="h-4 w-20" />
+              </div>
+              <Skeleton className="h-5 w-3/4" />
+              <Skeleton className="h-4 w-full" />
+              <Skeleton className="h-4 w-2/3" />
+            </div>
+          ))}
+        </div>
+
+        <div className="border-border-subtle bg-surface space-y-4 rounded-[var(--radius-lg)] border p-6 shadow-[var(--shadow-xs)]">
+          <Skeleton className="h-5 w-48" />
+          <Skeleton className="h-4 w-80 max-w-full" />
+          <div className="grid gap-4 pt-2 md:grid-cols-3">
+            <Skeleton className="h-11 w-full rounded-[var(--radius-sm)]" />
+            <Skeleton className="h-11 w-full rounded-[var(--radius-sm)]" />
+            <Skeleton className="h-11 w-full rounded-[var(--radius-sm)]" />
+          </div>
+        </div>
       </div>
-      <Skeleton className="h-64 w-full rounded-[var(--radius-lg)]" />
     </div>
   );
 }

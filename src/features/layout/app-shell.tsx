@@ -3,6 +3,7 @@
 import * as React from 'react';
 import { OfflineNotice, SessionTimeoutDialog } from '@/components/ui/system-states';
 import { ToastProvider } from '@/components/ui/toast';
+import { AccessibilitySuite } from '@/features/accessibility/accessibility-suite';
 import { CommandPalette } from '@/features/search/command-palette';
 import { OfficialStrip } from './official-strip';
 import { SiteFooter } from './site-footer';
@@ -21,6 +22,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <OfflineNotice />
         <UtilityBar />
         <SiteHeader onOpenSearch={() => setSearchOpen(true)} />
+        <AccessibilitySuite />
         <main id="main-content" tabIndex={-1} className="flex-1 outline-none">
           {children}
         </main>

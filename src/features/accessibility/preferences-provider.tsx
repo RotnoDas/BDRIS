@@ -7,19 +7,69 @@ import type { AbstractIntlMessages } from 'next-intl';
 import { LOCALE_COOKIE, type Locale } from '@/i18n/config';
 
 export type ContrastMode = 'light' | 'high';
-export type TextScale = 'md' | 'lg' | 'xl';
+export type ColorFilterMode = 'none' | 'monochrome' | 'invert';
+export type VisualColorMode = 'default' | 'high' | 'monochrome' | 'invert';
+export type AccessibilityPreset = 'senior' | 'lowVision' | 'easyRead';
+export type TextScale = 'sm' | 'md' | 'lg' | 'xl';
+
+export const TEXT_SCALE_ORDER: readonly TextScale[] = ['sm', 'md', 'lg', 'xl'] as const;
+export const TEXT_SCALE_PERCENT: Record<TextScale, string> = {
+  sm: '90%',
+  md: '100%',
+  lg: '112%',
+  xl: '125%',
+};
 
 interface StoredPreferences {
   contrast: ContrastMode;
+  colorFilter: ColorFilterMode;
   textScale: TextScale;
+  bigCursor: boolean;
+  highlightLinks: boolean;
+  showHeadings: boolean;
+  readingGuide: boolean;
+  textSpacing: boolean;
+  reduceMotion: boolean;
 }
 
 const STORAGE_KEY = 'bdris.prefs.v1';
-const DEFAULT_PREFS: StoredPreferences = { contrast: 'light', textScale: 'md' };
+const DEFAULT_PREFS: StoredPreferences = {
+  contrast: 'light',
+  colorFilter: 'none',
+  textScale: 'md',
+  bigCursor: false,
+  highlightLinks: false,
+  showHeadings: false,
+  readingGuide: false,
+  textSpacing: false,
+  reduceMotion: false,
+};
 
 const prefListeners = new Set<() => void>();
 let cachedRaw: string | null = null;
 let cachedPrefs: StoredPreferences = DEFAULT_PREFS;
+
+function parsePrefs(raw: string | null): StoredPreferences {
+  if (!raw) return DEFAULT_PREFS;
+  try {
+    const p = JSON.parse(raw) as Partial<StoredPreferences>;
+    return {
+      contrast: p.contrast === 'high' ? 'high' : 'light',
+      colorFilter:
+        p.colorFilter === 'monochrome' || p.colorFilter === 'invert' ? p.colorFilter : 'none',
+      textScale:
+        p.textScale === 'sm' || p.textScale === 'lg' || p.textScale === 'xl' ? p.textScale : 'md',
+      bigCursor: Boolean(p.bigCursor),
+      highlightLinks: Boolean(p.highlightLinks),
+      showHeadings: Boolean(p.showHeadings),
+      readingGuide: Boolean(p.readingGuide),
+      textSpacing: Boolean(p.textSpacing),
+      reduceMotion: Boolean(p.reduceMotion),
+    };
+  } catch {
+    return DEFAULT_PREFS;
+  }
+}
 
 function getClientSnapshot(): StoredPreferences {
   if (typeof window === 'undefined') return DEFAULT_PREFS;
@@ -27,15 +77,7 @@ function getClientSnapshot(): StoredPreferences {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (raw === cachedRaw) return cachedPrefs;
     cachedRaw = raw;
-    if (!raw) {
-      cachedPrefs = DEFAULT_PREFS;
-      return cachedPrefs;
-    }
-    const parsed = JSON.parse(raw) as Partial<StoredPreferences>;
-    cachedPrefs = {
-      contrast: parsed.contrast === 'high' ? 'high' : 'light',
-      textScale: parsed.textScale === 'lg' || parsed.textScale === 'xl' ? parsed.textScale : 'md',
-    };
+    cachedPrefs = parsePrefs(raw);
     return cachedPrefs;
   } catch {
     return DEFAULT_PREFS;
@@ -62,14 +104,31 @@ function subscribePrefs(listener: () => void): () => void {
   };
 }
 
+function applyPrefsToDom(prefs: StoredPreferences): void {
+  if (typeof document === 'undefined') return;
+  const el = document.documentElement;
+  el.dataset.contrast = prefs.contrast;
+  el.dataset.textScale = prefs.textScale;
+
+  const setToggleAttr = (attr: string, active: boolean) => {
+    if (active) el.setAttribute(attr, 'true');
+    else el.removeAttribute(attr);
+  };
+
+  setToggleAttr('data-a11y-monochrome', prefs.colorFilter === 'monochrome');
+  setToggleAttr('data-a11y-invert', prefs.colorFilter === 'invert');
+  setToggleAttr('data-a11y-big-cursor', prefs.bigCursor);
+  setToggleAttr('data-a11y-highlight-links', prefs.highlightLinks);
+  setToggleAttr('data-a11y-show-headings', prefs.showHeadings);
+  setToggleAttr('data-a11y-text-spacing', prefs.textSpacing);
+  setToggleAttr('data-a11y-reduce-motion', prefs.reduceMotion);
+}
+
 function updateStoredPrefs(next: StoredPreferences): void {
   const serialized = JSON.stringify(next);
   cachedRaw = serialized;
   cachedPrefs = next;
-  if (typeof document !== 'undefined') {
-    document.documentElement.dataset.contrast = next.contrast;
-    document.documentElement.dataset.textScale = next.textScale;
-  }
+  applyPrefsToDom(next);
   try {
     window.localStorage.setItem(STORAGE_KEY, serialized);
   } catch {
@@ -82,14 +141,37 @@ function updateStoredPrefs(next: StoredPreferences): void {
 
 interface PreferencesContextValue {
   contrast: ContrastMode;
+  colorFilter: ColorFilterMode;
+  visualColorMode: VisualColorMode;
   textScale: TextScale;
+  bigCursor: boolean;
+  highlightLinks: boolean;
+  showHeadings: boolean;
+  readingGuide: boolean;
+  textSpacing: boolean;
+  reduceMotion: boolean;
+  activeA11yCount: number;
+  activePreset: AccessibilityPreset | null;
   locale: Locale;
+  a11yPanelOpen: boolean;
+  setA11yPanelOpen: (open: boolean) => void;
+  shortcutsOpen: boolean;
+  setShortcutsOpen: (open: boolean) => void;
   setContrast: (mode: ContrastMode) => void;
   toggleContrast: () => void;
+  setVisualColorMode: (mode: VisualColorMode) => void;
+  applyPreset: (preset: AccessibilityPreset) => void;
   setTextScale: (scale: TextScale) => void;
   decreaseTextScale: () => void;
   resetTextScale: () => void;
   increaseTextScale: () => void;
+  toggleBigCursor: () => void;
+  toggleHighlightLinks: () => void;
+  toggleShowHeadings: () => void;
+  toggleReadingGuide: () => void;
+  toggleTextSpacing: () => void;
+  toggleReduceMotion: () => void;
+  resetAllAccessibility: () => void;
   setLocale: (locale: Locale) => void;
   toggleLocale: () => void;
 }
@@ -109,12 +191,13 @@ export function PreferencesProvider({
 }: PreferencesProviderProps) {
   const router = useRouter();
   const [locale, setLocaleState] = React.useState<Locale>(initialLocale);
+  const [a11yPanelOpen, setA11yPanelOpen] = React.useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = React.useState(false);
   const prefs = React.useSyncExternalStore(subscribePrefs, getClientSnapshot, getServerSnapshot);
 
   React.useEffect(() => {
-    document.documentElement.dataset.contrast = prefs.contrast;
-    document.documentElement.dataset.textScale = prefs.textScale;
-  }, [prefs.contrast, prefs.textScale]);
+    applyPrefsToDom(prefs);
+  }, [prefs]);
 
   React.useEffect(() => {
     document.documentElement.lang = locale;
@@ -156,6 +239,7 @@ export function PreferencesProvider({
         ['/sitemap', 'sitemapTitle'],
         ['/privacy', 'privacyTitle'],
         ['/accessibility', 'accessibilityTitle'],
+        ['/loading', 'loadingTitle'],
       ];
       const matched = routeTitleMap.find(
         ([prefix]) => path === prefix || path.startsWith(`${prefix}/`),
@@ -167,15 +251,30 @@ export function PreferencesProvider({
 
   const setContrast = React.useCallback((mode: ContrastMode) => {
     const current = getClientSnapshot();
-    updateStoredPrefs({ ...current, contrast: mode });
+    updateStoredPrefs({ ...current, contrast: mode, colorFilter: 'none' });
   }, []);
 
   const toggleContrast = React.useCallback(() => {
     const current = getClientSnapshot();
+    const nextContrast: ContrastMode = current.contrast === 'high' ? 'light' : 'high';
     updateStoredPrefs({
       ...current,
-      contrast: current.contrast === 'high' ? 'light' : 'high',
+      contrast: nextContrast,
+      colorFilter: 'none',
     });
+  }, []);
+
+  const setVisualColorMode = React.useCallback((mode: VisualColorMode) => {
+    const current = getClientSnapshot();
+    if (mode === 'default') {
+      updateStoredPrefs({ ...current, contrast: 'light', colorFilter: 'none' });
+    } else if (mode === 'high') {
+      updateStoredPrefs({ ...current, contrast: 'high', colorFilter: 'none' });
+    } else if (mode === 'monochrome') {
+      updateStoredPrefs({ ...current, contrast: 'light', colorFilter: 'monochrome' });
+    } else {
+      updateStoredPrefs({ ...current, contrast: 'light', colorFilter: 'invert' });
+    }
   }, []);
 
   const setTextScale = React.useCallback((scale: TextScale) => {
@@ -185,7 +284,8 @@ export function PreferencesProvider({
 
   const decreaseTextScale = React.useCallback(() => {
     const current = getClientSnapshot();
-    const next: TextScale = current.textScale === 'xl' ? 'lg' : 'md';
+    const idx = TEXT_SCALE_ORDER.indexOf(current.textScale);
+    const next = TEXT_SCALE_ORDER[Math.max(0, idx - 1)] ?? 'sm';
     updateStoredPrefs({ ...current, textScale: next });
   }, []);
 
@@ -195,8 +295,87 @@ export function PreferencesProvider({
 
   const increaseTextScale = React.useCallback(() => {
     const current = getClientSnapshot();
-    const next: TextScale = current.textScale === 'md' ? 'lg' : 'xl';
+    const idx = TEXT_SCALE_ORDER.indexOf(current.textScale);
+    const next = TEXT_SCALE_ORDER[Math.min(TEXT_SCALE_ORDER.length - 1, idx + 1)] ?? 'xl';
     updateStoredPrefs({ ...current, textScale: next });
+  }, []);
+
+  const toggleFlag = React.useCallback(
+    (
+      key:
+        | 'bigCursor'
+        | 'highlightLinks'
+        | 'showHeadings'
+        | 'readingGuide'
+        | 'textSpacing'
+        | 'reduceMotion',
+    ) => {
+      const current = getClientSnapshot();
+      updateStoredPrefs({ ...current, [key]: !current[key] });
+    },
+    [],
+  );
+
+  const toggleBigCursor = React.useCallback(() => toggleFlag('bigCursor'), [toggleFlag]);
+  const toggleHighlightLinks = React.useCallback(() => toggleFlag('highlightLinks'), [toggleFlag]);
+  const toggleShowHeadings = React.useCallback(() => toggleFlag('showHeadings'), [toggleFlag]);
+  const toggleReadingGuide = React.useCallback(() => toggleFlag('readingGuide'), [toggleFlag]);
+  const toggleTextSpacing = React.useCallback(() => toggleFlag('textSpacing'), [toggleFlag]);
+  const toggleReduceMotion = React.useCallback(() => toggleFlag('reduceMotion'), [toggleFlag]);
+
+  const resetAllAccessibility = React.useCallback(() => {
+    updateStoredPrefs({ ...DEFAULT_PREFS });
+  }, []);
+
+  const applyPreset = React.useCallback((preset: AccessibilityPreset) => {
+    const current = getClientSnapshot();
+    const isSame =
+      (preset === 'senior' &&
+        current.textScale === 'lg' &&
+        current.textSpacing &&
+        current.highlightLinks &&
+        current.bigCursor &&
+        current.contrast === 'light' &&
+        current.colorFilter === 'none') ||
+      (preset === 'lowVision' &&
+        current.textScale === 'xl' &&
+        current.contrast === 'high' &&
+        current.highlightLinks) ||
+      (preset === 'easyRead' &&
+        current.textSpacing &&
+        current.readingGuide &&
+        current.reduceMotion &&
+        current.contrast === 'light' &&
+        current.colorFilter === 'none');
+
+    if (isSame) {
+      updateStoredPrefs({ ...DEFAULT_PREFS });
+      return;
+    }
+
+    if (preset === 'senior') {
+      updateStoredPrefs({
+        ...DEFAULT_PREFS,
+        textScale: 'lg',
+        textSpacing: true,
+        highlightLinks: true,
+        bigCursor: true,
+      });
+    } else if (preset === 'lowVision') {
+      updateStoredPrefs({
+        ...DEFAULT_PREFS,
+        textScale: 'xl',
+        contrast: 'high',
+        highlightLinks: true,
+      });
+    } else {
+      updateStoredPrefs({
+        ...DEFAULT_PREFS,
+        textSpacing: true,
+        readingGuide: true,
+        reduceMotion: true,
+      });
+    }
   }, []);
 
   const setLocale = React.useCallback(
@@ -215,30 +394,111 @@ export function PreferencesProvider({
     setLocale(locale === 'bn' ? 'en' : 'bn');
   }, [locale, setLocale]);
 
+  const visualColorMode: VisualColorMode =
+    prefs.contrast === 'high'
+      ? 'high'
+      : prefs.colorFilter === 'monochrome'
+        ? 'monochrome'
+        : prefs.colorFilter === 'invert'
+          ? 'invert'
+          : 'default';
+
+  const activeA11yCount =
+    (prefs.textScale !== 'md' ? 1 : 0) +
+    (visualColorMode !== 'default' ? 1 : 0) +
+    (prefs.bigCursor ? 1 : 0) +
+    (prefs.highlightLinks ? 1 : 0) +
+    (prefs.showHeadings ? 1 : 0) +
+    (prefs.readingGuide ? 1 : 0) +
+    (prefs.textSpacing ? 1 : 0) +
+    (prefs.reduceMotion ? 1 : 0);
+
+  const activePreset: AccessibilityPreset | null =
+    prefs.textScale === 'lg' &&
+    prefs.textSpacing &&
+    prefs.highlightLinks &&
+    prefs.bigCursor &&
+    prefs.contrast === 'light' &&
+    prefs.colorFilter === 'none'
+      ? 'senior'
+      : prefs.textScale === 'xl' && prefs.contrast === 'high' && prefs.highlightLinks
+        ? 'lowVision'
+        : prefs.textSpacing &&
+            prefs.readingGuide &&
+            prefs.reduceMotion &&
+            prefs.contrast === 'light' &&
+            prefs.colorFilter === 'none'
+          ? 'easyRead'
+          : null;
+
   const value = React.useMemo<PreferencesContextValue>(
     () => ({
       contrast: prefs.contrast,
+      colorFilter: prefs.colorFilter,
+      visualColorMode,
       textScale: prefs.textScale,
+      bigCursor: prefs.bigCursor,
+      highlightLinks: prefs.highlightLinks,
+      showHeadings: prefs.showHeadings,
+      readingGuide: prefs.readingGuide,
+      textSpacing: prefs.textSpacing,
+      reduceMotion: prefs.reduceMotion,
+      activeA11yCount,
+      activePreset,
       locale,
+      a11yPanelOpen,
+      setA11yPanelOpen,
+      shortcutsOpen,
+      setShortcutsOpen,
       setContrast,
       toggleContrast,
+      setVisualColorMode,
+      applyPreset,
       setTextScale,
       decreaseTextScale,
       resetTextScale,
       increaseTextScale,
+      toggleBigCursor,
+      toggleHighlightLinks,
+      toggleShowHeadings,
+      toggleReadingGuide,
+      toggleTextSpacing,
+      toggleReduceMotion,
+      resetAllAccessibility,
       setLocale,
       toggleLocale,
     }),
     [
       prefs.contrast,
+      prefs.colorFilter,
+      visualColorMode,
       prefs.textScale,
+      prefs.bigCursor,
+      prefs.highlightLinks,
+      prefs.showHeadings,
+      prefs.readingGuide,
+      prefs.textSpacing,
+      prefs.reduceMotion,
+      activeA11yCount,
+      activePreset,
       locale,
+      a11yPanelOpen,
+      shortcutsOpen,
       setContrast,
       toggleContrast,
+      setVisualColorMode,
+      applyPreset,
       setTextScale,
       decreaseTextScale,
       resetTextScale,
       increaseTextScale,
+      toggleBigCursor,
+      toggleHighlightLinks,
+      toggleShowHeadings,
+      toggleReadingGuide,
+      toggleTextSpacing,
+      toggleReduceMotion,
+      resetAllAccessibility,
       setLocale,
       toggleLocale,
     ],

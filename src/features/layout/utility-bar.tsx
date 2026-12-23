@@ -2,29 +2,30 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import * as PopoverPrimitive from '@radix-ui/react-popover';
-import { Contrast, Globe, LayoutDashboard, LogIn, SlidersHorizontal, Type } from 'lucide-react';
+import { LayoutDashboard, LogIn } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { usePreferences } from '@/features/accessibility/preferences-provider';
+import {
+  TEXT_SCALE_PERCENT,
+  usePreferences,
+} from '@/features/accessibility/preferences-provider';
+import { UniversalAccessIcon } from '@/features/accessibility/universal-access-icon';
 import { cn } from '@/lib/cn';
 import { useDemoSession } from '@/lib/demo-auth';
-import { formatDigits } from '@/lib/format';
+import { formatDigits, formatNumber } from '@/lib/format';
 
 export function UtilityBar() {
   const t = useTranslations('utilityBar');
   const session = useDemoSession();
   const {
     locale,
-    toggleLocale,
-    contrast,
-    toggleContrast,
     textScale,
     decreaseTextScale,
     resetTextScale,
     increaseTextScale,
+    activeA11yCount,
+    a11yPanelOpen,
+    setA11yPanelOpen,
   } = usePreferences();
-
-  const hasCustomDisplay = contrast === 'high' || textScale !== 'md';
 
   return (
     <div
@@ -33,8 +34,8 @@ export function UtilityBar() {
       className="no-print border-border-subtle bg-surface-subtle text-text-primary border-b"
     >
       <div className="bdris-container flex items-center justify-between gap-2 py-1 text-sm">
-        {/* Left: Desktop inline A11y controls */}
-        <div className="hidden items-center gap-3 md:flex">
+        {/* Left (Desktop >= md): Quick Text Size + myGov-style Universal Accessibility Drawer Trigger */}
+        <div className="hidden items-center gap-2.5 md:flex">
           <div
             className="inline-flex items-center gap-1"
             role="group"
@@ -46,10 +47,13 @@ export function UtilityBar() {
             <button
               type="button"
               onClick={decreaseTextScale}
-              disabled={textScale === 'md'}
+              disabled={textScale === 'sm'}
               className="border-border-subtle bg-surface text-text-primary hover:border-brand-primary inline-flex min-h-[34px] min-w-[34px] cursor-pointer items-center justify-center rounded-[6px] border px-2 text-xs font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-50 [html[data-contrast=high]_&]:border-white/60 [html[data-contrast=high]_&]:disabled:opacity-65"
             >
-              <span aria-hidden="true">{t('textDecrease')}</span>
+              <span aria-hidden="true">
+                {t('textDecrease')}
+                {textScale === 'sm' ? ` · ${formatDigits('90%', locale)}` : ''}
+              </span>
               <span className="sr-only">{t('textDecreaseAria')}</span>
             </button>
             <button
@@ -70,21 +74,19 @@ export function UtilityBar() {
               type="button"
               onClick={increaseTextScale}
               disabled={textScale === 'xl'}
-              aria-pressed={textScale !== 'md'}
+              aria-pressed={textScale === 'lg' || textScale === 'xl'}
               className={cn(
                 'inline-flex min-h-[34px] min-w-[34px] cursor-pointer items-center justify-center gap-1 rounded-[6px] border px-2 text-xs font-bold transition-colors disabled:cursor-not-allowed',
-                textScale !== 'md'
+                textScale === 'lg' || textScale === 'xl'
                   ? 'border-brand-primary bg-brand-tint text-brand-primary disabled:opacity-90'
                   : 'border-border-subtle bg-surface text-text-primary hover:border-brand-primary',
               )}
             >
               <span aria-hidden="true">
                 {t('textIncrease')}
-                {textScale === 'lg'
-                  ? ` · ${formatDigits('112%', locale)}`
-                  : textScale === 'xl'
-                    ? ` · ${formatDigits('125%', locale)}`
-                    : ''}
+                {textScale === 'lg' || textScale === 'xl'
+                  ? ` · ${formatDigits(TEXT_SCALE_PERCENT[textScale], locale)}`
+                  : ''}
               </span>
               <span className="sr-only">{t('textIncreaseAria')}</span>
             </button>
@@ -94,130 +96,76 @@ export function UtilityBar() {
 
           <button
             type="button"
-            onClick={toggleContrast}
-            aria-pressed={contrast === 'high'}
+            onClick={() => setA11yPanelOpen(!a11yPanelOpen)}
+            aria-expanded={a11yPanelOpen}
+            aria-controls="bdris-a11y-ribbon"
             className={cn(
-              'inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-[6px] border px-2.5 text-xs font-semibold transition-colors',
-              contrast === 'high'
-                ? 'border-brand-primary bg-brand-primary text-on-brand'
-                : 'border-border-subtle bg-surface text-text-primary hover:border-brand-primary',
+              'inline-flex min-h-[34px] cursor-pointer items-center gap-2 rounded-full border py-1 pr-3 pl-1.5 text-xs font-bold transition-all duration-150',
+              a11yPanelOpen
+                ? 'border-brand-primary bg-brand-primary text-on-brand shadow-[var(--shadow-xs)]'
+                : activeA11yCount > 0
+                  ? 'border-brand-primary bg-brand-tint text-brand-primary shadow-[var(--shadow-xs)]'
+                  : 'border-brand-primary/35 bg-surface text-brand-primary hover:border-brand-primary hover:bg-brand-tint',
             )}
           >
-            <Contrast className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            <span>{contrast === 'high' ? t('contrastStandard') : t('contrastLabel')}</span>
-          </button>
-        </div>
-
-        {/* Left (Mobile < 768px): Single compact Accessibility Popover saving ~60px above the fold */}
-        <div className="flex items-center md:hidden">
-          <PopoverPrimitive.Root>
-            <PopoverPrimitive.Trigger asChild>
-              <button
-                type="button"
-                aria-label={t('accessibilityAria')}
+            <UniversalAccessIcon
+              variant={a11yPanelOpen ? 'inverted' : 'filled'}
+              className="h-5 w-5"
+            />
+            <span>{t('accessibilityShort')}</span>
+            {activeA11yCount > 0 ? (
+              <span
                 className={cn(
-                  'inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-[6px] border px-2.5 text-xs font-semibold transition-colors',
-                  hasCustomDisplay
-                    ? 'border-brand-primary bg-brand-tint text-brand-primary'
-                    : 'border-border-subtle bg-surface text-text-primary hover:border-brand-primary',
+                  'inline-flex h-4 min-w-[16px] items-center justify-center rounded-full px-1 text-[10px] font-bold tabular-nums',
+                  a11yPanelOpen
+                    ? 'bg-[#E5C77B] text-[#003E30]'
+                    : 'bg-brand-primary text-on-brand',
                 )}
               >
-                <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span>{t('accessibilityLabel')}</span>
-              </button>
-            </PopoverPrimitive.Trigger>
-            <PopoverPrimitive.Portal>
-              <PopoverPrimitive.Content
-                align="start"
-                sideOffset={6}
-                className="border-border-subtle bg-surface text-text-primary z-50 w-[272px] rounded-[var(--radius-md)] border p-4 shadow-[var(--shadow-md)]"
-              >
-                <p className="text-text-primary mb-3 text-xs font-bold tracking-wider uppercase">
-                  {t('accessibilityTitle')}
-                </p>
-
-                <div className="space-y-3">
-                  <div>
-                    <p className="text-text-secondary mb-1.5 flex items-center gap-1.5 text-xs font-semibold">
-                      <Type className="h-3.5 w-3.5" aria-hidden="true" />
-                      {t('textSizeLabel')}
-                    </p>
-                    <div
-                      className="grid grid-cols-3 gap-1.5"
-                      role="group"
-                      aria-label={t('textSizeLabel')}
-                    >
-                      <button
-                        type="button"
-                        onClick={decreaseTextScale}
-                        disabled={textScale === 'md'}
-                        className="border-border-subtle bg-canvas text-text-primary hover:border-brand-primary inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-[6px] border text-sm font-bold disabled:opacity-45"
-                      >
-                        <span aria-hidden="true">{t('textDecrease')}</span>
-                        <span className="sr-only">{t('textDecreaseAria')}</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={resetTextScale}
-                        aria-pressed={textScale === 'md'}
-                        className={cn(
-                          'inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-[6px] border text-sm font-bold',
-                          textScale === 'md'
-                            ? 'border-brand-primary bg-brand-tint text-brand-primary'
-                            : 'border-border-subtle bg-canvas text-text-primary',
-                        )}
-                      >
-                        <span aria-hidden="true">{t('textReset')}</span>
-                        <span className="sr-only">{t('textResetAria')}</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={increaseTextScale}
-                        disabled={textScale === 'xl'}
-                        className="border-border-subtle bg-canvas text-text-primary hover:border-brand-primary inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-[6px] border text-sm font-bold disabled:opacity-45"
-                      >
-                        <span aria-hidden="true">{t('textIncrease')}</span>
-                        <span className="sr-only">{t('textIncreaseAria')}</span>
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="border-border-subtle border-t pt-3">
-                    <button
-                      type="button"
-                      onClick={toggleContrast}
-                      aria-pressed={contrast === 'high'}
-                      className={cn(
-                        'inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center gap-2 rounded-[6px] border px-3 text-sm font-semibold transition-colors',
-                        contrast === 'high'
-                          ? 'border-brand-primary bg-brand-primary text-on-brand'
-                          : 'border-border-strong bg-surface text-text-primary hover:border-brand-primary',
-                      )}
-                    >
-                      <Contrast className="h-4 w-4 shrink-0" aria-hidden="true" />
-                      <span>
-                        {contrast === 'high' ? t('contrastStandard') : t('contrastLabel')}
-                      </span>
-                    </button>
-                  </div>
-                </div>
-              </PopoverPrimitive.Content>
-            </PopoverPrimitive.Portal>
-          </PopoverPrimitive.Root>
+                {formatNumber(activeA11yCount, locale)}
+              </span>
+            ) : null}
+          </button>
         </div>
 
-        {/* Right: Language switcher + Account link */}
-        <div className="flex items-center gap-1.5 sm:gap-2.5">
+        {/* Left (Mobile < md): Direct myGov-style Universal Access pill trigger */}
+        <div className="flex items-center md:hidden">
           <button
             type="button"
-            onClick={toggleLocale}
-            className="border-brand-primary/35 bg-surface text-brand-primary hover:border-brand-primary hover:bg-brand-tint inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-[6px] border px-2.5 text-xs font-bold transition-colors md:min-h-[34px] md:px-3"
+            onClick={() => setA11yPanelOpen(!a11yPanelOpen)}
+            aria-expanded={a11yPanelOpen}
+            aria-controls="bdris-a11y-ribbon"
+            className={cn(
+              'inline-flex min-h-[36px] cursor-pointer items-center gap-2 rounded-full border py-1 pr-3 pl-1.5 text-xs font-bold transition-colors',
+              a11yPanelOpen
+                ? 'border-brand-primary bg-brand-primary text-on-brand'
+                : activeA11yCount > 0
+                  ? 'border-brand-primary bg-brand-tint text-brand-primary'
+                  : 'border-brand-primary/35 bg-surface text-brand-primary hover:border-brand-primary',
+            )}
           >
-            <Globe className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            <span>{locale === 'bn' ? t('switchToEnglish') : t('switchToBangla')}</span>
-            <span className="sr-only"> — {t('languageLabel')}</span>
+            <UniversalAccessIcon
+              variant={a11yPanelOpen ? 'inverted' : 'filled'}
+              className="h-5 w-5"
+            />
+            <span>{t('accessibilityShort')}</span>
+            {activeA11yCount > 0 ? (
+              <span
+                className={cn(
+                  'inline-flex h-4 min-w-[16px] items-center justify-center rounded-full px-1 text-[10px] font-bold tabular-nums',
+                  a11yPanelOpen
+                    ? 'bg-[#E5C77B] text-[#003E30]'
+                    : 'bg-brand-primary text-on-brand',
+                )}
+              >
+                {formatNumber(activeA11yCount, locale)}
+              </span>
+            ) : null}
           </button>
+        </div>
 
+        {/* Right: Account link */}
+        <div className="flex items-center gap-1.5 sm:gap-2.5">
           {session ? (
             <Link
               href="/dashboard"

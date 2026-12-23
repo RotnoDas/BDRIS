@@ -33,7 +33,8 @@
     "helpTitle": "Contact and Help — BDRIS Concept",
     "sitemapTitle": "Sitemap — BDRIS Concept",
     "privacyTitle": "Privacy Policy — BDRIS Concept",
-    "accessibilityTitle": "Accessibility Statement — BDRIS Concept"
+    "accessibilityTitle": "Accessibility Statement — BDRIS Concept",
+    "loadingTitle": "Loading — Birth & Death Registration Portal"
   },
   "common": {
     "skipToContent": "Skip to main content",
@@ -61,15 +62,18 @@
     "selectOption": "Select an option"
   },
   "officialStrip": {
-    "text": "An official website of the Government of the People's Republic of Bangladesh",
-    "mobileText": "Bangladesh Gov. (Demo)",
+    "text": "Government of the People's Republic of Bangladesh  ·  Office of the Registrar General (BDR), Local Government Division",
+    "mobileText": "Government of the People's Republic of Bangladesh",
     "conceptTag": "Concept demo",
     "toggleLabel": "Here's how you know",
     "mobileToggleLabel": "How you know",
     "govInfoTitle": "Official websites use .gov.bd",
     "govInfoBody": "Authentic government portals in Bangladesh operate on verified .gov.bd domains over encrypted HTTPS connections.",
     "demoInfoTitle": "Concept redesign using sample data",
-    "demoInfoBody": "This is a front-end concept prototype built for a government innovation competition. All records, fees and numbers are fictitious sample data with no connection to live government servers."
+    "demoInfoBody": "This is a front-end concept prototype built for a government innovation competition. All records, fees and numbers are fictitious sample data with no connection to live government servers.",
+    "sealAlt": "Government Seal of the People's Republic of Bangladesh",
+    "govName": "Government of the People's Republic of Bangladesh",
+    "agencyName": "Office of the Registrar General (BDR), Local Government Division"
   },
   "utilityBar": {
     "regionLabel": "Accessibility and language controls",
@@ -92,11 +96,12 @@
     "staffLogin": "Registrar login",
     "staffLoginHint": "Authorized registrar and office staff only",
     "login": "Login",
-    "myApplications": "My applications"
+    "myApplications": "My applications",
+    "accessibilityShort": "Accessibility"
   },
   "header": {
     "brandTitle": "Birth & Death Registration Portal",
-    "brandSubtitle": "Office of the Registrar General · Local Government Division (Concept)",
+    "brandSubtitle": "Office of the Registrar General · Local Government Division",
     "emblemAlt": "Office of the Registrar General, Birth and Death Registration (BDRIS) Logo",
     "logoAlt": "Office of the Registrar General, Birth and Death Registration (BDRIS) Logo",
     "searchPlaceholder": "Search services, guides or FAQs...",
@@ -104,8 +109,8 @@
     "searchButtonAria": "Open quick search (Ctrl+K)",
     "menuLabel": "Menu",
     "primaryNavAria": "Primary navigation",
-    "helplineLabel": "Citizen Helpline (Demo)",
-    "helplineNumber": "16152"
+    "helplineLabel": "Citizen Helpline",
+    "helplineNumber": "333 · 09666789333"
   },
   "nav": {
     "services": "Services",
@@ -340,9 +345,9 @@
         "keywords": "পরিসংখ্যান তথ্য চার্ট statistics registration data report"
       },
       "contactHelp": {
-        "title": "Contact & Citizen Helpline (16152)",
+        "title": "Contact & Citizen Helpline (333)",
         "desc": "Office address, helpline hours, registrar guidance and citizen feedback form",
-        "keywords": "যোগাযোগ সহায়তা হেল্পলাইন ১৬১৫২ contact help support 16152"
+        "keywords": "যোগাযোগ সহায়তা হেল্পলাইন ৩৩৩ ০৯৬৬৬৭৮৯৩৩৩ contact help support 333 09666789333"
       },
       "myApplications": {
         "title": "My Applications Dashboard",
@@ -372,11 +377,11 @@
       "orgbdr": "Office of the Registrar General (Placeholder)",
       "bdlaws": "Laws of Bangladesh Portal (Placeholder)"
     },
-    "contactTitle": "Contact & Helpline (Placeholder)",
+    "contactTitle": "Contact & Helpline",
     "addressLabel": "Office Address (Placeholder)",
     "addressValue": "Transport Pool Building (9th Floor), Secretariat Link Road, Dhaka-1000 (Sample)",
-    "helplineLabel": "Citizen Helpline (Placeholder)",
-    "helplineValue": "16152 (09:00–17:00, Sun–Thu)",
+    "helplineLabel": "Citizen Helpline (333 Call Center)",
+    "helplineValue": "333 (Any Mobile) · 09666789333 (Telephone & Abroad) · 24/7",
     "emailLabel": "Support Email (Placeholder)",
     "emailValue": "help-demo@example.invalid",
     "legalLinks": {
@@ -788,8 +793,8 @@
       "a6": "Yes. Open 'Track Application' or 'Print Application' and enter your Application ID and date of birth to view live status milestones or print your A4 form without a login wall.",
       "helpCardTitle": "Contact & Citizen Assistance",
       "helpCardBody": "For help with applications, corrections or verification, reach the citizen helpline or visit your Union Parishad, Pourashava, City Corporation or Bangladesh Mission.",
-      "helplineNumber": "16152",
-      "helplineHours": "Sunday – Thursday · 09:00 – 17:00 (Sample placeholder)",
+      "helplineNumber": "333",
+      "helplineHours": "Telephone & Abroad: +880 9666789333 · 24/7, 365 days (60 paisa/min)",
       "helpCta": "Contact and Help",
       "searchCta": "Search FAQs (Ctrl+K)"
     }
@@ -842,7 +847,7 @@
       "notFoundBody": "We could not find a demo application matching that ID and date of birth. Try an ID ending in 1, 2 or 3 to preview sample statuses.",
       "notFoundTip1": "Double-check the Application ID printed at the top right of your submission sheet.",
       "notFoundTip2": "Confirm the date of birth matches YYYY-MM-DD format.",
-      "notFoundTip3": "Call the placeholder citizen helpline 16152 for assistance.",
+      "notFoundTip3": "Call Citizen Helpline 333 (telephone & abroad: +880 9666789333) for assistance.",
       "printBtn": "Print status summary",
       "payFeeCta": "Pay fee online (Demo)",
       "steps": {
@@ -2176,9 +2181,9 @@
   },
   "helpPage": {
     "pageTitle": "Contact and Citizen Help",
-    "pageLead": "Placeholder citizen helpline, support channels, registrar office guidance and a demo feedback form.",
-    "helplineCardTitle": "Citizen Helpline (Placeholder)",
-    "helplineHours": "Sunday – Thursday · 09:00 – 17:00",
+    "pageLead": "National Information & Service Helpline 333, support channels, registrar office guidance, and citizen feedback form.",
+    "helplineCardTitle": "Citizen Helpline (333 Call Center)",
+    "helplineHours": "Short Code: 333 (Any Mobile) · Long Code: +880 9666789333 (Telephone & Abroad) · 24/7, 365 days · 60 paisa/min",
     "emergencyNote": "National helplines: 333 (National Info) · 999 (Emergency) — illustrative reference.",
     "emailCardTitle": "Support Email (Placeholder)",
     "emailValue": "help-demo@example.invalid",
@@ -2229,12 +2234,39 @@
   "systemStates": {
     "notFound": {
       "codeBadge": "Error 404 · Page Not Found",
-      "title": "We could not find that page",
-      "description": "The address may have changed or been mistyped. Use one of the primary citizen services below to get back on track.",
-      "homeBtn": "Return to Home",
+      "title": "Sorry, we could not find that page",
+      "description": "The link may be outdated, mistyped, or moved to a new unified address. Search directly below or choose a citizen service to continue.",
+      "homeBtn": "Return to Homepage",
       "servicesBtn": "All Services",
       "verifyBtn": "Verify Certificate",
-      "trackBtn": "Track Application"
+      "trackBtn": "Track Application",
+      "searchLabel": "Search services or pages",
+      "searchPlaceholder": "Search services (e.g., birth registration, verify, fees)...",
+      "searchEmpty": "No matching service found. Try one of the direct services below.",
+      "backBtn": "Go Back",
+      "recoveryHeading": "Popular Citizen Services",
+      "recoverySubtitle": "Jump directly to the most-used services",
+      "cards": {
+        "home": {
+          "title": "Homepage",
+          "desc": "All services and instant verification"
+        },
+        "birth": {
+          "title": "Birth Registration",
+          "desc": "Eligibility, checklist & new application"
+        },
+        "verify": {
+          "title": "Verify Certificate",
+          "desc": "Instant 17-digit verification"
+        },
+        "track": {
+          "title": "Track Application",
+          "desc": "Check progress without signing in"
+        }
+      },
+      "helplineTitle": "Still need help? Citizen Helpline 333",
+      "helplineBody": "Telephone & Abroad: +880 9666789333 · 24/7, 365 days",
+      "helpBtn": "Contact & Help"
     },
     "serverError": {
       "codeBadge": "Error 500 · Temporary System Error",
@@ -2256,6 +2288,12 @@
       "draftSafeNote": "Even if signed out, unfinished wizard drafts stay safely stored in this browser.",
       "extendBtn": "Extend session",
       "signOutBtn": "Sign out now"
+    },
+    "loadingPage": {
+      "ariaLabel": "Loading Birth & Death Registration Portal",
+      "title": "Preparing citizen service...",
+      "subtitle": "Please wait a moment while your selected page and service details load.",
+      "securityNote": "Secure Citizen Portal · Birth & Death Registration"
     }
   },
   "birthService": {
@@ -2512,7 +2550,7 @@
     "support": {
       "title": "Need contextual help or guidance?",
       "body": "If you have questions about eligibility or supporting proofs, contact the citizen helpline or visit your Union Parishad, Pourashava, City Corporation, or Mission abroad.",
-      "helplineLine": "Citizen Helpline (Sample): 16152 · Sun–Thu, 09:00 – 17:00",
+      "helplineLine": "Citizen Helpline: 333 · Telephone & Abroad: +880 9666789333 · 24/7",
       "contactBtn": "Contact & Help",
       "lawsBtn": "Laws & Rules"
     },
@@ -2538,7 +2576,7 @@
       "verifyBtn": "Verify record",
       "demoNote": "Shown fees and timelines are illustrative demo data. No personal information is transmitted to external servers.",
       "helpTitle": "Need assistance?",
-      "helpDesc": "Call helpline 16152 (sample) or visit your local registrar office for support."
+      "helpDesc": "Call helpline 333 (telephone & abroad: +880 9666789333) or visit your local registrar office for support."
     },
     "mobileDock": {
       "ariaLabel": "Quick birth registration application bar",
@@ -2757,5 +2795,134 @@
     "actionVerify": "Verify",
     "actionReprint": "Reprint",
     "actionCorrect": "Correct"
+  },
+  "a11ySuite": {
+    "title": "Accessibility Controls",
+    "subtitle": "Customize display, reading aids, and navigation to suit your needs",
+    "closeAria": "Close accessibility panel",
+    "activeCount": "{count} active",
+    "stateOn": "On",
+    "stateOff": "Off",
+    "resetAll": "Reset All Settings",
+    "resetDone": "All accessibility settings restored to defaults.",
+    "speechStarted": "Reading page content aloud.",
+    "speechStopped": "Stopped reading aloud.",
+    "speechUnsupported": "Text-to-speech is not supported in this browser.",
+    "sections": {
+      "textSize": "Text Size",
+      "colorModes": "Color & Contrast Modes",
+      "readingAids": "Reading & Navigation Aids",
+      "tools": "Assistive Tools & Shortcuts",
+      "presets": "Quick Citizen Profiles"
+    },
+    "textSize": {
+      "decreaseShort": "A-",
+      "resetShort": "A",
+      "increaseShort": "A+",
+      "smaller": "Smaller",
+      "larger": "Larger",
+      "decreaseAria": "Decrease text size",
+      "resetAria": "Reset text size to 100%",
+      "increaseAria": "Increase text size"
+    },
+    "colorModes": {
+      "default": "Default Colors",
+      "high": "High Contrast",
+      "monochrome": "Monochrome",
+      "invert": "Invert Colors"
+    },
+    "toggles": {
+      "bigCursor": "Big Cursor",
+      "highlightLinks": "Highlight Links",
+      "showHeadings": "Show Headings",
+      "readingGuide": "Reading Guide",
+      "textSpacing": "Text Spacing",
+      "reduceMotion": "Pause Animations"
+    },
+    "tools": {
+      "readAloud": "Read Page Aloud",
+      "stopReading": "Stop Reading Aloud",
+      "shortcuts": "Keyboard Shortcuts",
+      "screenReader": "Screen Reader Support"
+    },
+    "screenReaderGuide": {
+      "intro": "This portal follows WCAG 2.2 AA semantics and works seamlessly with standard assistive screen readers:",
+      "tools": {
+        "nvda": "NVDA Screen Reader (Free)",
+        "talkback": "Android TalkBack (Built-in)",
+        "voiceover": "Apple VoiceOver (Built-in)"
+      },
+      "statementLink": "Read full Accessibility Statement"
+    },
+    "shortcutsModal": {
+      "title": "Keyboard Shortcuts",
+      "subtitle": "Navigate services and control accessibility tools without a mouse",
+      "groups": {
+        "general": "General Controls",
+        "nav": "Quick Page Navigation"
+      },
+      "items": {
+        "search": "Open Quick Search",
+        "a11yPanel": "Toggle Accessibility Panel",
+        "shortcutsModal": "Open Keyboard Shortcuts",
+        "closeDialog": "Close open panel or dialog",
+        "home": "Go to Homepage",
+        "birthService": "Go to Birth Registration Service",
+        "verify": "Go to Verify Certificate",
+        "track": "Go to Track Application",
+        "services": "Go to All Services",
+        "dashboard": "Go to My Applications Dashboard",
+        "login": "Go to Login Page"
+      }
+    },
+    "presetsHint": "1-click setup",
+    "presets": {
+      "senior": {
+        "title": "Senior Friendly",
+        "desc": "Larger text & links"
+      },
+      "lowVision": {
+        "title": "Low Vision",
+        "desc": "High contrast & 125%"
+      },
+      "easyRead": {
+        "title": "Easy Read",
+        "desc": "Guide & extra spacing"
+      }
+    },
+    "tts": {
+      "sectionTitle": "Voice Reader (TTS)",
+      "statusReady": "Ready",
+      "statusSpeaking": "Speaking",
+      "statusPaused": "Paused",
+      "pauseBtn": "Pause",
+      "resumeBtn": "Resume",
+      "prevSentence": "Previous sentence",
+      "nextSentence": "Next sentence",
+      "speedLabel": "Reading speed",
+      "voiceLabel": "Select voice",
+      "autoVoice": "Auto voice",
+      "nowReading": "Now reading",
+      "pausedStatus": "Voice reading paused.",
+      "speeds": {
+        "slow": "0.85x",
+        "normal": "1x",
+        "fast": "1.2x"
+      },
+      "bnVoiceHint": "No Bangla OS voice detected in this browser — an English audio summary will play instead (Microsoft Edge or Android provides native Bangla voices).",
+      "fallbackActiveNote": "No Bangla OS voice is installed in this browser — playing the English audio summary.",
+      "playbackError": "Audio playback could not start with this voice. Please choose another voice and try again.",
+      "studioBnVoice": "Studio Bangla Audio (Offline)",
+      "studioBnBadge": "Bangla Audio",
+      "liveSpeechBadge": "Live Browser Voice",
+      "minimizeToMini": "Switch to mini player",
+      "expandRibbon": "Expand accessibility bar",
+      "miniPlayerRegion": "Floating voice reader player",
+      "studioBnHint": "Playing offline Bangladeshi Bangla narration — close the bar anytime to keep listening in the floating mini player.",
+      "liveBnAvailableHint": "Native Bangla browser voice detected — switch between Studio Bangla Audio or Live Browser Voice.",
+      "liveEnHint": "Reads the current page content aloud in English — close the bar anytime to keep listening in the floating mini player."
+    },
+    "ribbonRegion": "Accessibility control panel",
+    "resetShort": "Reset"
   }
 }
