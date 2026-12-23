@@ -2,8 +2,8 @@
 
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
-import { ArrowRight, BookOpen, FileText, HelpCircle, Search } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { ArrowRight, BookOpen, FileText, HelpCircle, Search, UserCheck } from 'lucide-react';
+import { useLocale, useTranslations } from 'next-intl';
 import {
   Dialog,
   DialogContent,
@@ -11,7 +11,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import type { Locale } from '@/i18n/config';
 import { cn } from '@/lib/cn';
+import { formatNumber } from '@/lib/format';
 import { CLIENT_SEARCH_INDEX, type SearchEntry } from './search-index';
 
 export interface CommandPaletteProps {
@@ -19,16 +21,18 @@ export interface CommandPaletteProps {
   onOpenChange: (open: boolean) => void;
 }
 
-const GROUP_ORDER: readonly SearchEntry['group'][] = ['services', 'guides', 'faq'];
+const GROUP_ORDER: readonly SearchEntry['group'][] = ['services', 'guides', 'faq', 'account'];
 
 const GROUP_ICONS: Record<SearchEntry['group'], React.ComponentType<{ className?: string }>> = {
   services: FileText,
   guides: BookOpen,
   faq: HelpCircle,
+  account: UserCheck,
 };
 
 export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
   const router = useRouter();
+  const locale = useLocale() as Locale;
   const t = useTranslations();
   const [query, setQuery] = React.useState('');
   const [activeIndex, setActiveIndex] = React.useState(0);
@@ -110,7 +114,12 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
     <Dialog open={open} onOpenChange={handleDialogOpenChange}>
       <DialogContent className="max-w-2xl p-0">
         <DialogHeader className="border-border-subtle border-b px-5 pt-5 pb-3">
-          <DialogTitle>{t('searchPalette.title')}</DialogTitle>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <DialogTitle>{t('searchPalette.title')}</DialogTitle>
+            <span className="border-border-subtle bg-surface-subtle text-text-secondary rounded-full border px-2 py-0.5 text-xs font-semibold tabular-nums">
+              {formatNumber(filtered.length, locale)}
+            </span>
+          </div>
           <DialogDescription>{t('searchPalette.description')}</DialogDescription>
         </DialogHeader>
 
@@ -151,8 +160,8 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
               const GroupIcon = GROUP_ICONS[group];
               return (
                 <div key={group} className="mb-3 last:mb-0">
-                  <div className="text-text-muted flex items-center gap-2 px-3 py-1.5 text-xs font-bold tracking-wider uppercase">
-                    <GroupIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                  <div className="text-text-secondary flex items-center gap-2 px-3 py-1.5 text-xs font-bold tracking-wider uppercase">
+                    <GroupIcon className="text-brand-secondary h-3.5 w-3.5" aria-hidden="true" />
                     <span>{t(`searchPalette.groups.${group}`)}</span>
                   </div>
                   <div className="space-y-1">
@@ -170,7 +179,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
                           className={cn(
                             'flex w-full cursor-pointer items-center justify-between gap-3 rounded-[var(--radius-sm)] px-3 py-2.5 text-left transition-colors',
                             isActive
-                              ? 'bg-brand-tint text-brand-dark [html[data-contrast=high]_&]:text-brand-primary'
+                              ? 'bg-brand-tint text-brand-primary'
                               : 'hover:bg-surface-subtle',
                           )}
                         >
@@ -196,7 +205,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
           )}
         </div>
 
-        <div className="border-border-subtle bg-surface-subtle/60 text-text-muted flex flex-wrap items-center justify-between gap-2 border-t px-5 py-2.5 text-xs">
+        <div className="border-border-subtle bg-surface-subtle/70 text-text-secondary flex flex-wrap items-center justify-between gap-2 border-t px-5 py-2.5 text-xs">
           <div className="flex items-center gap-4">
             <span>↑↓ {t('searchPalette.hintNavigate')}</span>
             <span>↵ {t('searchPalette.hintSelect')}</span>

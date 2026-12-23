@@ -8,7 +8,6 @@ import type { Locale } from '@/i18n/config';
 import { cn } from '@/lib/cn';
 import { formatFeeBDT } from '@/lib/format';
 import { Button } from './button';
-import { StatusChip } from './status-chip';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './tabs';
 
 export type FeeBracketKey = 'age0to45' | 'age46dTo5y' | 'ageOver5y' | 'abroad';
@@ -83,8 +82,11 @@ export function FeeDocumentFinder({ className }: FeeDocumentFinderProps) {
               <div className="grid gap-6 lg:grid-cols-12">
                 {/* Left 7 cols: Required Documents */}
                 <div className="space-y-4 lg:col-span-7">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <FileText className="text-brand-primary h-5 w-5" aria-hidden="true" />
+                  <div className="flex items-start gap-2">
+                    <FileText
+                      className="text-brand-primary mt-1 h-5 w-5 shrink-0"
+                      aria-hidden="true"
+                    />
                     <h3 className="text-text-primary text-lg font-semibold">
                       {t('documentsHeading')}
                     </h3>
@@ -110,12 +112,11 @@ export function FeeDocumentFinder({ className }: FeeDocumentFinderProps) {
                 <div className="border-brand-tint-border bg-brand-tint flex flex-col justify-between gap-4 rounded-[var(--radius-md)] border p-5 lg:col-span-5">
                   <div className="space-y-2">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-brand-dark [[data-contrast=high]_&]:text-brand-primary text-xs font-bold tracking-wider uppercase">
+                      <span className="text-brand-primary text-xs font-bold tracking-wider uppercase">
                         {t('feeHeading')}
                       </span>
-                      <StatusChip variant="demo" />
                     </div>
-                    <p className="text-brand-dark font-serif text-3xl font-bold tabular-nums [[data-contrast=high]_&]:text-white">
+                    <p className="text-brand-primary font-serif text-3xl font-bold tabular-nums [html[data-contrast=high]_&]:text-white">
                       {feeDisplay}
                     </p>
                     <p className="text-text-primary text-sm">{t(`brackets.${b.key}.officeNote`)}</p>
@@ -129,17 +130,15 @@ export function FeeDocumentFinder({ className }: FeeDocumentFinderProps) {
                       />
                       <span>{t('feeDisclaimer')}</span>
                     </p>
-                    <div className="flex flex-wrap gap-2">
-                      <Button asChild size="sm">
-                        <Link href="/services/birth/apply" prefetch={false}>
+                    <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+                      <Button asChild size="sm" className="w-full sm:w-auto">
+                        <Link href="/services/birth/apply">
                           <span>{t('applyCta')}</span>
                           <ArrowRight className="h-4 w-4" aria-hidden="true" />
                         </Link>
                       </Button>
-                      <Button asChild variant="outline" size="sm">
-                        <Link href="/guides/fees-documents" prefetch={false}>
-                          {t('allFeesCta')}
-                        </Link>
+                      <Button asChild variant="outline" size="sm" className="w-full sm:w-auto">
+                        <Link href="/guides/fees-documents">{t('allFeesCta')}</Link>
                       </Button>
                     </div>
                   </div>

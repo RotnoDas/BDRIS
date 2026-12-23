@@ -1,13 +1,16 @@
 @import 'tailwindcss';
 
 @theme inline {
-  /* Brand & Civic Accents */
+  /* Brand & Civic Accents — Bangladesh Sovereign Government Palette */
   --color-brand-primary: var(--color-brand-primary);
+  --color-brand-secondary: var(--color-brand-secondary);
   --color-brand-dark: var(--color-brand-dark);
+  --color-brand-sovereign: var(--color-brand-sovereign);
   --color-brand-tint: var(--color-brand-tint);
   --color-brand-tint-border: var(--color-brand-tint-border);
   --color-accent-red: var(--color-accent-red);
   --color-accent-gold: var(--color-accent-gold);
+  --color-accent-gold-soft: var(--color-accent-gold-soft);
 
   /* Neutrals */
   --color-canvas: var(--color-canvas);
@@ -33,7 +36,7 @@
   --color-info-bg: var(--color-info-bg);
   --color-info-border: var(--color-info-border);
 
-  /* Focus */
+  /* Focus & Contrast */
   --color-focus-ring: var(--color-focus-ring);
   --color-focus-halo: var(--color-focus-halo);
   --color-on-brand: var(--color-on-brand);
@@ -45,57 +48,62 @@
   --font-serif: var(--font-noto-serif-bengali), var(--font-source-serif-4), Georgia, serif;
   --font-mono: var(--font-jetbrains-mono), ui-monospace, 'Cascadia Mono', Consolas, monospace;
 
-  /* Radii */
+  /* Radii (Restrained civic geometry — no pill-bloated cards) */
   --radius-sm: 0.5rem;
   --radius-md: 0.625rem;
   --radius-lg: 0.75rem;
+  --radius-xl: 1rem;
 
   /* Shadows */
   --shadow-xs: var(--shadow-xs);
   --shadow-sm: var(--shadow-sm);
   --shadow-md: var(--shadow-md);
+  --shadow-dock: var(--shadow-dock);
 }
 
 :root,
 [data-contrast='light'] {
-  /* Brand & Civic Accents */
-  --color-brand-primary: #006a4e;
-  --color-brand-dark: #00452f;
-  --color-brand-tint: #e8f3ee;
-  --color-brand-tint-border: #b7dfc9;
+  /* Core Bangladesh Government Palette (Phase 02 Specification) */
+  --color-brand-primary: #005844;
+  --color-brand-secondary: #087a60;
+  --color-brand-dark: #003e30;
+  --color-brand-sovereign: #00382b;
+  --color-brand-tint: #eaf4f0;
+  --color-brand-tint-border: #b9ddd0;
   --color-on-brand: #ffffff;
-  --color-accent-red: #f42a41;
+  --color-accent-red: #c82035;
   --color-accent-gold: #b8892b;
+  --color-accent-gold-soft: #e5c77b;
 
   /* Neutrals */
-  --color-canvas: #f8fafc;
+  --color-canvas: #f7f9f8;
   --color-surface: #ffffff;
-  --color-surface-subtle: #f1f5f9;
-  --color-border-subtle: #d9e2ec;
-  --color-border-strong: #7b8794;
-  --color-text-primary: #1f2933;
-  --color-text-secondary: #3e4c59;
-  --color-text-muted: #52606d;
+  --color-surface-subtle: #edf3f0;
+  --color-border-subtle: #dde7e2;
+  --color-border-strong: #6b7e76;
+  --color-text-primary: #172b24;
+  --color-text-secondary: #52645c;
+  --color-text-muted: #52645c;
 
-  /* Semantic */
-  --color-error: #b42318;
-  --color-error-bg: #fef3f2;
-  --color-error-border: #fecdca;
-  --color-success: #067647;
-  --color-success-bg: #ecfdf3;
-  --color-success-border: #abefc6;
-  --color-warning: #93370d;
-  --color-warning-bg: #fffaeb;
-  --color-warning-border: #fedf89;
-  --color-info: #1e40af;
-  --color-info-bg: #eff6ff;
-  --color-info-border: #bfdbfe;
+  /* Semantic (WCAG 2.2 AA+ Verified Pairs) */
+  --color-error: #b41d30;
+  --color-error-bg: #fef2f3;
+  --color-error-border: #fbc5cc;
+  --color-success: #066c55;
+  --color-success-bg: #ecf7f3;
+  --color-success-border: #a7dfca;
+  --color-warning: #9a3b0a;
+  --color-warning-bg: #fffbeb;
+  --color-warning-border: #fcd88a;
+  --color-info: #1a4b8c;
+  --color-info-bg: #eff5fc;
+  --color-info-border: #bdd6f5;
 
-  /* Focus */
-  --color-focus-ring: #00452f;
+  /* Focus (GOV.UK-inspired Dual-Layer WCAG 2.2 Indicator) */
+  --color-focus-ring: #003e30;
   --color-focus-halo: #ffbf47;
 
-  /* Layout & Spacing (8px base) */
+  /* Layout & Spacing (8px base grid) */
   --container-max: 80rem;
   --space-1: 0.25rem;
   --space-2: 0.5rem;
@@ -111,11 +119,13 @@
   --radius-sm: 0.5rem;
   --radius-md: 0.625rem;
   --radius-lg: 0.75rem;
-  --shadow-xs: 0 1px 2px rgba(16, 42, 67, 0.06);
-  --shadow-sm: 0 2px 8px rgba(16, 42, 67, 0.07), 0 1px 2px rgba(16, 42, 67, 0.04);
-  --shadow-md: 0 8px 24px rgba(16, 42, 67, 0.1), 0 2px 6px rgba(16, 42, 67, 0.05);
+  --radius-xl: 1rem;
+  --shadow-xs: 0 1px 2px rgba(0, 56, 43, 0.05);
+  --shadow-sm: 0 2px 10px rgba(0, 56, 43, 0.07), 0 1px 2px rgba(0, 56, 43, 0.04);
+  --shadow-md: 0 10px 28px rgba(0, 56, 43, 0.1), 0 2px 6px rgba(0, 56, 43, 0.05);
+  --shadow-dock: 0 16px 36px rgba(0, 56, 43, 0.12), 0 2px 8px rgba(0, 56, 43, 0.06);
 
-  /* Motion */
+  /* Motion (Restrained civic timing) */
   --motion-fast: 150ms cubic-bezier(0.2, 0, 0, 1);
   --motion-base: 200ms cubic-bezier(0.2, 0, 0, 1);
   --motion-slow: 250ms cubic-bezier(0.2, 0, 0, 1);
@@ -123,44 +133,48 @@
 
 [data-contrast='high'] {
   --color-brand-primary: #7cffb2;
-  --color-brand-dark: #0b0f14;
-  --color-brand-tint: #132a20;
+  --color-brand-secondary: #5eead4;
+  --color-brand-dark: #080d0b;
+  --color-brand-sovereign: #080d0b;
+  --color-brand-tint: #122920;
   --color-brand-tint-border: #7cffb2;
-  --color-on-brand: #0b0f14;
-  --color-accent-red: #ff6b7b;
+  --color-on-brand: #080d0b;
+  --color-accent-red: #ff6b7d;
   --color-accent-gold: #ffd54f;
+  --color-accent-gold-soft: #ffd54f;
 
-  --color-canvas: #0b0f14;
-  --color-surface: #111827;
-  --color-surface-subtle: #1f2937;
-  --color-border-subtle: #9ca3af;
+  --color-canvas: #080d0b;
+  --color-surface: #101916;
+  --color-surface-subtle: #192622;
+  --color-border-subtle: #94a39d;
   --color-border-strong: #ffffff;
   --color-text-primary: #ffffff;
-  --color-text-secondary: #f3f4f6;
-  --color-text-muted: #e5e7eb;
+  --color-text-secondary: #eef5f2;
+  --color-text-muted: #e2ebe7;
 
-  --color-error: #ff8a80;
-  --color-error-bg: #2b0d0e;
-  --color-error-border: #ff8a80;
+  --color-error: #ff8a96;
+  --color-error-bg: #2b0d11;
+  --color-error-border: #ff8a96;
   --color-success: #7cffb2;
-  --color-success-bg: #0d291c;
+  --color-success-bg: #0c291e;
   --color-success-border: #7cffb2;
   --color-warning: #ffe082;
   --color-warning-bg: #2c2108;
   --color-warning-border: #ffe082;
-  --color-info: #93c5fd;
-  --color-info-bg: #0f1e3a;
-  --color-info-border: #93c5fd;
+  --color-info: #7dd3fc;
+  --color-info-bg: #0b2440;
+  --color-info-border: #7dd3fc;
 
   --color-focus-ring: #ffeb3b;
-  --color-focus-halo: #0b0f14;
+  --color-focus-halo: #080d0b;
 
   --shadow-xs: none;
   --shadow-sm: none;
   --shadow-md: 0 0 0 2px #ffffff;
+  --shadow-dock: 0 0 0 2px #ffffff;
 }
 
-/* Text size scaling persisted via Utility Bar */
+/* Text size scaling persisted via Utility Bar & Mobile Accessibility Popover */
 html[data-text-scale='md'] {
   font-size: 100%;
 }
@@ -182,14 +196,20 @@ body {
   color: var(--color-text-primary);
   font-family: var(--font-sans);
   font-size: 1rem;
-  line-height: 1.55;
+  line-height: 1.58;
   -webkit-font-smoothing: antialiased;
   overflow-x: clip;
 }
 
+/* Script-optimized font priority and Bengali vowel-mark clearance */
+html[lang='bn'] body,
+[lang='bn'] {
+  font-family: var(--font-noto-sans-bengali), var(--font-inter), system-ui, sans-serif;
+  line-height: 1.72;
+}
+
 html[lang='bn'] body {
   font-size: 1.0625rem;
-  line-height: 1.7;
 }
 
 @media (min-width: 768px) {
@@ -198,27 +218,46 @@ html[lang='bn'] body {
   }
 }
 
-/* Scoped Bangla typography inside preview containers */
-[lang='bn'] {
-  line-height: 1.7;
-}
-
+html[lang='en'] body,
 [lang='en'] {
-  line-height: 1.55;
+  font-family: var(--font-inter), var(--font-noto-sans-bengali), system-ui, sans-serif;
+  line-height: 1.58;
 }
 
-/* Formal serif strictly for hero and major section headings */
-.heading-display {
+/* Responsive Editorial Serif Hierarchy (generous line-height prevents Bengali kar/matra clipping) */
+.heading-hero {
   font-family: var(--font-serif);
   font-weight: 700;
   font-size: 1.875rem;
-  line-height: 1.35;
+  line-height: 1.36;
   letter-spacing: -0.01em;
+  padding-block: 0.04em;
+}
+
+@media (min-width: 768px) {
+  .heading-hero {
+    font-size: 2.625rem;
+  }
+}
+
+html[lang='en'] .heading-hero,
+[lang='en'] .heading-hero {
+  line-height: 1.18;
+  letter-spacing: -0.02em;
+}
+
+.heading-display {
+  font-family: var(--font-serif);
+  font-weight: 700;
+  font-size: 1.75rem;
+  line-height: 1.38;
+  letter-spacing: -0.01em;
+  padding-block: 0.04em;
 }
 
 @media (min-width: 768px) {
   .heading-display {
-    font-size: 2.5rem;
+    font-size: 2.375rem;
   }
 }
 
@@ -230,22 +269,41 @@ html[lang='en'] .heading-display,
 .heading-section {
   font-family: var(--font-serif);
   font-weight: 700;
-  font-size: 1.5rem;
-  line-height: 1.4;
+  font-size: 1.4375rem;
+  line-height: 1.42;
+  padding-block: 0.03em;
 }
 
 @media (min-width: 768px) {
   .heading-section {
-    font-size: 1.875rem;
+    font-size: 1.8125rem;
   }
 }
 
 html[lang='en'] .heading-section,
 [lang='en'] .heading-section {
-  line-height: 1.25;
+  line-height: 1.26;
 }
 
-/* Tabular numerals for UBRN, IDs, dates and fees */
+.heading-card {
+  font-family: var(--font-sans);
+  font-weight: 600;
+  font-size: 1.125rem;
+  line-height: 1.46;
+}
+
+@media (min-width: 768px) {
+  .heading-card {
+    font-size: 1.25rem;
+  }
+}
+
+html[lang='en'] .heading-card,
+[lang='en'] .heading-card {
+  line-height: 1.35;
+}
+
+/* Tabular numerals for UBRN, UDRN, Application IDs, dates and fees */
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
@@ -257,14 +315,44 @@ html[lang='en'] .heading-section,
   box-shadow: 0 0 0 5px var(--color-focus-halo);
 }
 
-/* Subtle Nakshi / Jamdani geometric woven lattice (<600B data URI) */
+/* Programmatic landmark focus targets (step top, result panel) stay ring-free */
+[tabindex='-1']:focus,
+[tabindex='-1']:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+/* Subtle Jamdani / Nakshi geometric woven lattice — Light surfaces (<600B data URI) */
 .nakshi-pattern {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48' fill='none'%3E%3Cpath d='M24 4L44 24L24 44L4 24Z' stroke='%23006A4E' stroke-opacity='0.05' stroke-width='1'/%3E%3Cpath d='M24 14L34 24L24 34L14 24Z' stroke='%23B8892B' stroke-opacity='0.07' stroke-width='1'/%3E%3Ccircle cx='24' cy='24' r='2' fill='%23006A4E' fill-opacity='0.06'/%3E%3C/svg%3E");
-  background-size: 48px 48px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='52' height='52' viewBox='0 0 52 52' fill='none'%3E%3Cpath d='M26 4L48 26L26 48L4 26Z' stroke='%23005844' stroke-opacity='0.055' stroke-width='1'/%3E%3Cpath d='M26 14L38 26L26 38L14 26Z' stroke='%23B8892B' stroke-opacity='0.08' stroke-width='1'/%3E%3Ccircle cx='26' cy='26' r='1.75' fill='%23005844' fill-opacity='0.07'/%3E%3C/svg%3E");
+  background-size: 52px 52px;
 }
 
 [data-contrast='high'] .nakshi-pattern {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48' fill='none'%3E%3Cpath d='M24 4L44 24L24 44L4 24Z' stroke='%237CFFB2' stroke-opacity='0.12' stroke-width='1'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='52' height='52' viewBox='0 0 52 52' fill='none'%3E%3Cpath d='M26 4L48 26L26 48L4 26Z' stroke='%237CFFB2' stroke-opacity='0.14' stroke-width='1'/%3E%3C/svg%3E");
+}
+
+/* Subtle Jamdani woven diamond lattice — Sovereign dark green surfaces (Hero & Footer) */
+.nakshi-pattern-dark {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56' fill='none'%3E%3Cpath d='M28 4L52 28L28 52L4 28Z' stroke='%23FFFFFF' stroke-opacity='0.07' stroke-width='1'/%3E%3Cpath d='M28 16L40 28L28 40L16 28Z' stroke='%23E5C77B' stroke-opacity='0.11' stroke-width='1'/%3E%3Ccircle cx='28' cy='28' r='1.5' fill='%23E5C77B' fill-opacity='0.16'/%3E%3C/svg%3E");
+  background-size: 56px 56px;
+}
+
+[data-contrast='high'] .nakshi-pattern-dark {
+  background-image: none;
+}
+
+/* Restrained national civic top border hairline */
+.civic-accent-stripe {
+  background-image: linear-gradient(
+    90deg,
+    var(--color-brand-primary) 0%,
+    var(--color-brand-secondary) 72%,
+    var(--color-accent-red) 72%,
+    var(--color-accent-red) 84%,
+    var(--color-brand-primary) 84%,
+    var(--color-brand-primary) 100%
+  );
 }
 
 /* Container utility */
@@ -284,6 +372,71 @@ html[lang='en'] .heading-section,
 @media (min-width: 1024px) {
   .bdris-container {
     padding-inline: 2rem;
+  }
+}
+
+/* Restrained purposeful micro-interactions (180–240ms, zeroed under prefers-reduced-motion) */
+@keyframes bdris-accordion-down {
+  from {
+    height: 0;
+    opacity: 0;
+  }
+  to {
+    height: var(--radix-accordion-content-height);
+    opacity: 1;
+  }
+}
+
+@keyframes bdris-accordion-up {
+  from {
+    height: var(--radix-accordion-content-height);
+    opacity: 1;
+  }
+  to {
+    height: 0;
+    opacity: 0;
+  }
+}
+
+@keyframes bdris-fade-slide-down {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes bdris-drawer-in {
+  from {
+    opacity: 0;
+    transform: translateX(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes bdris-overlay-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes bdris-step-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }
 

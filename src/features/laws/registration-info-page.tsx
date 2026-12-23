@@ -14,9 +14,9 @@ import {
   YAxis,
 } from 'recharts';
 import { Alert } from '@/components/ui/alert';
-import { Breadcrumb } from '@/components/ui/breadcrumb';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { PageHeader } from '@/components/ui/page-header';
 import { StatusChip } from '@/components/ui/status-chip';
 import {
   Table,
@@ -60,15 +60,15 @@ export function RegistrationInfoView() {
   const [showTable, setShowTable] = React.useState(false);
 
   const isHighContrast = contrast === 'high';
-  const birthFill = isHighContrast ? '#7CFFB2' : '#006A4E';
-  const deathFill = isHighContrast ? '#93C5FD' : '#3E4C59';
-  const axisColor = isHighContrast ? '#FFFFFF' : '#3E4C59';
-  const gridColor = isHighContrast ? '#374151' : '#D9E2EC';
+  const birthFill = isHighContrast ? '#7CFFB2' : '#005844';
+  const deathFill = isHighContrast ? '#93C5FD' : '#52645C';
+  const axisColor = isHighContrast ? '#FFFFFF' : '#52645C';
+  const gridColor = isHighContrast ? '#374151' : '#DDE7E2';
   const tooltipStyle = {
-    backgroundColor: isHighContrast ? '#111827' : '#FFFFFF',
-    borderColor: isHighContrast ? '#FFFFFF' : '#D9E2EC',
+    backgroundColor: isHighContrast ? '#101916' : '#FFFFFF',
+    borderColor: isHighContrast ? '#FFFFFF' : '#DDE7E2',
     borderRadius: '8px',
-    color: isHighContrast ? '#FFFFFF' : '#1F2933',
+    color: isHighContrast ? '#FFFFFF' : '#172B24',
   };
 
   const yearlyLocalized = YEARLY_DATA.map((d) => ({
@@ -92,24 +92,15 @@ export function RegistrationInfoView() {
 
   return (
     <div className="pb-16">
-      <section className="nakshi-pattern border-border-subtle bg-surface border-b">
-        <div className="bdris-container pt-4 pb-8">
-          <Breadcrumb
-            items={[
-              { label: tCommon('home'), href: '/' },
-              { label: tNav('laws'), href: '/laws' },
-              { label: t('pageTitle') },
-            ]}
-          />
-          <div className="mt-2 max-w-3xl space-y-2">
-            <StatusChip variant="demo" />
-            <h1 className="heading-display text-brand-dark [[data-contrast=high]_&]:text-white">
-              {t('pageTitle')}
-            </h1>
-            <p className="text-text-secondary max-w-[65ch] text-base">{t('pageLead')}</p>
-          </div>
-        </div>
-      </section>
+      <PageHeader
+        breadcrumbs={[
+          { label: tCommon('home'), href: '/' },
+          { label: tNav('laws'), href: '/laws' },
+          { label: t('pageTitle') },
+        ]}
+        title={t('pageTitle')}
+        lead={t('pageLead')}
+      />
 
       <div className="bdris-container mt-8 space-y-10">
         <Alert variant="warning" title={t('demoBannerTitle')} description={t('demoBannerBody')} />
@@ -144,9 +135,11 @@ export function RegistrationInfoView() {
         <div className="grid gap-6 lg:grid-cols-2">
           <Card>
             <CardHeader>
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <CardTitle as="h2">{t('chart1Title')}</CardTitle>
-                <StatusChip variant="demo" />
+              <div className="flex items-start justify-between gap-2">
+                <CardTitle as="h2" className="min-w-0">
+                  {t('chart1Title')}
+                </CardTitle>
+                <StatusChip variant="demo" className="shrink-0" />
               </div>
               <p className="text-text-secondary text-sm">{t('chart1Desc')}</p>
             </CardHeader>
@@ -190,9 +183,11 @@ export function RegistrationInfoView() {
 
           <Card>
             <CardHeader>
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <CardTitle as="h2">{t('chart2Title')}</CardTitle>
-                <StatusChip variant="demo" />
+              <div className="flex items-start justify-between gap-2">
+                <CardTitle as="h2" className="min-w-0">
+                  {t('chart2Title')}
+                </CardTitle>
+                <StatusChip variant="demo" className="shrink-0" />
               </div>
               <p className="text-text-secondary text-sm">{t('chart2Desc')}</p>
             </CardHeader>

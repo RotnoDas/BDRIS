@@ -25,12 +25,14 @@ export interface AlertProps extends React.HTMLAttributes<HTMLDivElement> {
   variant?: AlertVariant;
   title: string;
   description?: React.ReactNode;
+  action?: React.ReactNode;
 }
 
 export function Alert({
   variant = 'info',
   title,
   description,
+  action,
   children,
   className,
   ...props
@@ -50,10 +52,11 @@ export function Alert({
     >
       <Icon className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
       <div className="min-w-0 flex-1 space-y-1">
-        <p className="font-semibold text-current">{title}</p>
+        <p className="leading-snug font-semibold text-current">{title}</p>
         {description ? <div className="text-text-primary text-sm">{description}</div> : null}
         {children}
       </div>
+      {action ? <div className="shrink-0">{action}</div> : null}
     </div>
   );
 }

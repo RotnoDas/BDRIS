@@ -2,9 +2,9 @@
 
 import * as React from 'react';
 import { useTranslations } from 'next-intl';
-import { Breadcrumb } from '@/components/ui/breadcrumb';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { FeeDocumentFinder } from '@/components/ui/fee-document-finder';
+import { PageHeader } from '@/components/ui/page-header';
 import { StatusChip } from '@/components/ui/status-chip';
 import {
   Table,
@@ -74,24 +74,15 @@ export function DocumentsFeesView() {
 
   return (
     <div className="pb-16">
-      <section className="nakshi-pattern border-border-subtle bg-surface border-b">
-        <div className="bdris-container pt-4 pb-8">
-          <Breadcrumb
-            items={[
-              { label: tCommon('home'), href: '/' },
-              { label: tNav('guides'), href: '/guides' },
-              { label: t('pageTitle') },
-            ]}
-          />
-          <div className="mt-2 max-w-3xl space-y-2">
-            <StatusChip variant="demo" />
-            <h1 className="heading-display text-brand-dark [[data-contrast=high]_&]:text-white">
-              {t('pageTitle')}
-            </h1>
-            <p className="text-text-secondary max-w-[65ch] text-base">{t('pageLead')}</p>
-          </div>
-        </div>
-      </section>
+      <PageHeader
+        breadcrumbs={[
+          { label: tCommon('home'), href: '/' },
+          { label: tNav('guides'), href: '/guides' },
+          { label: t('pageTitle') },
+        ]}
+        title={t('pageTitle')}
+        lead={t('pageLead')}
+      />
 
       <div className="bdris-container mt-10 space-y-10">
         <section aria-labelledby="fees-interactive-heading" className="space-y-4">
@@ -122,7 +113,7 @@ export function DocumentsFeesView() {
                   <TableRow key={r.id}>
                     <TableCell className="text-text-primary font-semibold">{r.scenario}</TableCell>
                     <TableCell className="text-text-secondary text-sm">{r.docs}</TableCell>
-                    <TableCell className="text-brand-dark font-bold tabular-nums [[data-contrast=high]_&]:text-white">
+                    <TableCell className="text-brand-primary font-bold tabular-nums [html[data-contrast=high]_&]:text-white">
                       {r.domestic}
                     </TableCell>
                     <TableCell className="text-text-primary font-semibold tabular-nums">

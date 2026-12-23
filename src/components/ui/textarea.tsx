@@ -1,16 +1,17 @@
 'use client';
 
 import * as React from 'react';
-import { AlertCircle } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import type { Locale } from '@/i18n/config';
 import { cn } from '@/lib/cn';
 import { formatNumber } from '@/lib/format';
+import { ErrorMessage, FieldSuccessMessage } from './error-message';
 
 export interface TextareaProps extends React.TextareaHTMLAttributes<HTMLTextAreaElement> {
   label?: string;
   hint?: string;
   error?: string;
+  success?: boolean | string;
   showCount?: boolean;
   containerClassName?: string;
 }
@@ -22,6 +23,7 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
       label,
       hint,
       error,
+      success,
       required,
       disabled,
       maxLength,
@@ -39,7 +41,9 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
     const textareaId = id ?? generatedId;
     const hintId = hint ? `${textareaId}-hint` : undefined;
     const errorId = error ? `${textareaId}-error` : undefined;
-    const describedBy = [hintId, errorId].filter(Boolean).join(' ') || undefined;
+    const successText = typeof success === 'string' ? success : undefined;
+    const successId = !error && successText ? `${textareaId}-success` : undefined;
+    const describedBy = [hintId, errorId, successId].filter(Boolean).join(' ') || undefined;
     const locale = useLocale() as Locale;
     const tCommon = useTranslations('common');
 
@@ -47,6 +51,7 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
       typeof defaultValue === 'string' ? defaultValue.length : 0,
     );
     const charCount = typeof value === 'string' ? value.length : internalLength;
+    const hasSuccess = !error && Boolean(success);
 
     const handleChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
       setInternalLength(e.target.value.length);
@@ -71,7 +76,7 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
         ) : null}
 
         {hint ? (
-          <p id={hintId} className="text-text-muted text-sm">
+          <p id={hintId} className="text-text-secondary text-sm">
             {hint}
           </p>
         ) : null}
@@ -93,7 +98,9 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
             'transition-colors duration-150',
             error
               ? 'border-error bg-error-bg/40'
-              : 'border-border-strong hover:border-brand-primary',
+              : hasSuccess
+                ? 'border-success bg-success-bg/30'
+                : 'border-border-strong hover:border-brand-primary',
             disabled && 'bg-surface-subtle text-text-muted cursor-not-allowed opacity-75',
             className,
           )}
@@ -102,19 +109,13 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
 
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0 flex-1">
-            {error ? (
-              <p
-                id={errorId}
-                role="alert"
-                className="text-error flex items-start gap-1.5 text-sm font-medium"
-              >
-                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>{error}</span>
-              </p>
+            <ErrorMessage id={errorId} message={error} />
+            {!error && successText ? (
+              <FieldSuccessMessage id={successId} message={successText} />
             ) : null}
           </div>
           {showCount && maxLength ? (
-            <span className="text-text-muted shrink-0 text-sm tabular-nums">
+            <span className="text-text-secondary shrink-0 text-sm tabular-nums">
               {formatNumber(charCount, locale)} / {formatNumber(maxLength, locale)}
             </span>
           ) : null}

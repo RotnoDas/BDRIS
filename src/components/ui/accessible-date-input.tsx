@@ -68,14 +68,15 @@ export function AccessibleDateInput({
 }: AccessibleDateInputProps) {
   const generatedId = React.useId();
   const inputId = id ?? generatedId;
-  const hintId = `${inputId}-hint`;
-  const errorId = error ? `${inputId}-error` : undefined;
-  const describedBy = [hintId, errorId].filter(Boolean).join(' ');
-
   const locale = useLocale() as Locale;
   const t = useTranslations('components.isoDate');
   const tCal = useTranslations('components.datePicker');
   const tCommon = useTranslations('common');
+
+  const resolvedHint = hint === undefined ? t('formatHint') : hint;
+  const hintId = resolvedHint ? `${inputId}-hint` : undefined;
+  const errorId = error ? `${inputId}-error` : undefined;
+  const describedBy = [hintId, errorId].filter(Boolean).join(' ') || undefined;
 
   const parsedValue = React.useMemo(() => parseIsoDate(value), [value]);
   const [open, setOpen] = React.useState(false);
@@ -143,9 +144,11 @@ export function AccessibleDateInput({
         {required ? <span className="sr-only"> ({tCommon('required')})</span> : null}
       </label>
 
-      <p id={hintId} className="text-text-muted text-sm">
-        {hint ?? t('formatHint')}
-      </p>
+      {resolvedHint ? (
+        <p id={hintId} className="text-text-muted text-sm">
+          {resolvedHint}
+        </p>
+      ) : null}
 
       <PopoverPrimitive.Root open={open} onOpenChange={handleOpenChange}>
         <div className="relative flex items-center">

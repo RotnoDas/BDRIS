@@ -9,7 +9,7 @@ import { cn } from '@/lib/cn';
 export const buttonVariants = cva(
   [
     'inline-flex max-w-full items-center justify-center gap-2 text-center font-semibold [&_svg]:shrink-0',
-    'rounded-[var(--radius-sm)] transition-colors duration-150',
+    'rounded-[var(--radius-sm)] transition-[background-color,border-color,color,box-shadow,transform] duration-150 active:scale-[0.985]',
     'disabled:pointer-events-none disabled:opacity-55',
     'cursor-pointer select-none',
   ],
@@ -17,15 +17,18 @@ export const buttonVariants = cva(
     variants: {
       variant: {
         primary:
-          'bg-brand-primary text-on-brand border border-transparent hover:bg-brand-dark shadow-[var(--shadow-xs)] [[data-contrast=high]_&]:hover:bg-white [[data-contrast=high]_&]:hover:text-[#0B0F14]',
+          'bg-brand-primary text-on-brand border border-transparent hover:bg-brand-dark shadow-[var(--shadow-xs)] [html[data-contrast=high]_&]:hover:bg-white [html[data-contrast=high]_&]:hover:text-[#080D0B]',
         secondary:
-          'bg-brand-tint text-brand-dark border border-brand-tint-border hover:bg-brand-tint-border/60 [[data-contrast=high]_&]:text-brand-primary [[data-contrast=high]_&]:border-brand-primary',
+          'bg-brand-tint text-brand-primary border border-brand-tint-border hover:bg-brand-tint-border/55 [html[data-contrast=high]_&]:border-brand-primary',
+        success:
+          'bg-brand-secondary text-white border border-transparent hover:bg-brand-primary shadow-[var(--shadow-xs)] [html[data-contrast=high]_&]:bg-brand-primary [html[data-contrast=high]_&]:text-[#080D0B]',
         outline:
           'bg-surface text-text-primary border-[1.5px] border-border-strong hover:bg-surface-subtle hover:border-brand-primary',
-        ghost: 'bg-transparent text-text-primary border border-transparent hover:bg-surface-subtle',
+        ghost:
+          'bg-transparent text-text-primary border border-transparent hover:bg-surface-subtle hover:text-brand-primary',
         destructive:
-          'bg-error text-white border border-transparent hover:opacity-90 [[data-contrast=high]_&]:text-[#0B0F14]',
-        link: 'bg-transparent text-brand-primary underline underline-offset-4 hover:text-brand-dark px-1 min-h-[44px]',
+          'bg-accent-red text-white border border-transparent hover:bg-error [html[data-contrast=high]_&]:bg-error [html[data-contrast=high]_&]:text-[#080D0B]',
+        link: 'bg-transparent text-brand-primary underline underline-offset-4 hover:text-brand-secondary px-1 min-h-[44px] active:scale-100',
       },
       size: {
         sm: 'min-h-[44px] px-3.5 py-2 text-sm',

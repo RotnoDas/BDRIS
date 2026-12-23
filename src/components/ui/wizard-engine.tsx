@@ -1,13 +1,21 @@
 'use client';
 
 import * as React from 'react';
-import { ArrowLeft, ArrowRight, Check, Clock, RotateCcw, Save, Sparkles } from 'lucide-react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  Clock,
+  RotateCcw,
+  Save,
+  Sparkles,
+  Trash2,
+} from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import type { z } from 'zod';
 import { Alert, ErrorSummary, type ErrorSummaryItem } from './alert';
 import { Breadcrumb, type BreadcrumbItem } from './breadcrumb';
 import { Button } from './button';
-import { StatusChip } from './status-chip';
 import { Stepper, type StepItem } from './stepper';
 import type { Locale } from '@/i18n/config';
 import { formatDate, formatNumber } from '@/lib/format';
@@ -94,6 +102,8 @@ export function useWizard<TData>({
     () => null,
   );
 
+  const hasStoredDraft = Boolean(rawStoredDraft && !submitted);
+
   const savedDraft = React.useMemo<StoredWizardDraft<TData> | null>(() => {
     if (draftDismissed || draftSavedNotice || submitted || !rawStoredDraft) return null;
     try {
@@ -114,7 +124,7 @@ export function useWizard<TData>({
 
   const persistDraft = React.useCallback(
     (nextStep: number, nextData: TData) => {
-      if (nextStep >= steps.length - 1) return; // Don't persist final confirmation step as draft
+      if (nextStep >= steps.length - 1) return;
       try {
         const payload: StoredWizardDraft<TData> = {
           stepIndex: nextStep,
@@ -288,6 +298,7 @@ export function useWizard<TData>({
     updateData,
     completedSteps,
     savedDraft,
+    hasStoredDraft,
     draftSavedNotice,
     submitted,
     remainingMinutes,
@@ -310,8 +321,10 @@ export interface WizardShellProps<TData> {
   submitLabel?: string;
   /** Optional demo helper to fill current step with realistic fictitious data */
   onFillStepDemo?: () => void;
-  /** Optional contextual right sidebar on desktop (e.g. live fee/checklist) */
+  /** Optional contextual right sidebar on desktop (e.g. live certificate preview + fee) */
   sidebar?: React.ReactNode;
+  /** Optional compact summary rendered above step content on < lg mobile/tablet */
+  mobileSummary?: React.ReactNode;
   children: React.ReactNode;
 }
 
@@ -324,6 +337,7 @@ export function WizardShell<TData>({
   submitLabel,
   onFillStepDemo,
   sidebar,
+  mobileSummary,
   children,
 }: WizardShellProps<TData>) {
   const locale = useLocale() as Locale;
@@ -376,18 +390,26 @@ export function WizardShell<TData>({
   }, [wizard.savedDraft, locale]);
 
   return (
-    <div className="pb-16">
-      {/* Header Band */}
-      <section className="no-print nakshi-pattern border-border-subtle bg-surface border-b">
-        <div className="bdris-container pt-4 pb-7">
+    <div className="pb-12 lg:pb-16">
+      {/* Breadcrumb Strip */}
+      <div className="no-print border-border-subtle bg-surface border-b">
+        <div className="bdris-container">
           <Breadcrumb items={breadcrumbs} />
-          <div className="mt-2 flex flex-wrap items-start justify-between gap-4">
+        </div>
+      </div>
+
+      {/* Wizard Header & Progress Rail */}
+      <section className="no-print nakshi-pattern border-border-subtle bg-surface border-b">
+        <div className="bdris-container py-6 md:py-7">
+          <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="max-w-3xl space-y-2">
-              <div className="flex flex-wrap items-center gap-2">
-                <StatusChip variant="online" />
-                <StatusChip variant="demo" />
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                <span className="border-brand-tint-border bg-brand-tint text-brand-primary inline-flex items-center gap-1.5 rounded-[6px] border px-2.5 py-1 font-semibold">
+                  <span aria-hidden="true" className="bg-accent-red h-1.5 w-1.5 rounded-full" />
+                  <span>{tCommon('conceptNote')}</span>
+                </span>
                 {!isConfirmationStep && wizard.remainingMinutes > 0 ? (
-                  <span className="border-border-subtle bg-canvas text-text-secondary inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold tabular-nums">
+                  <span className="border-border-subtle bg-canvas text-text-secondary inline-flex items-center gap-1.5 rounded-[6px] border px-2.5 py-1 font-semibold tabular-nums">
                     <Clock className="text-brand-primary h-3.5 w-3.5" aria-hidden="true" />
                     {t('timeEstimate', {
                       minutes: formatNumber(wizard.remainingMinutes, locale),
@@ -395,20 +417,35 @@ export function WizardShell<TData>({
                   </span>
                 ) : null}
               </div>
-              <h1 className="heading-display text-brand-dark [[data-contrast=high]_&]:text-white">
+              <h1 className="heading-display text-brand-primary [html[data-contrast=high]_&]:text-white">
                 {pageTitle}
               </h1>
-              <p className="text-text-secondary max-w-[65ch] text-base">{pageLead}</p>
+              <p className="text-text-secondary max-w-[65ch] text-sm sm:text-base">{pageLead}</p>
             </div>
 
-            {wizard.draftSavedNotice && !isConfirmationStep ? (
-              <div
-                role="status"
-                aria-live="polite"
-                className="border-success-border bg-success-bg text-success inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold"
-              >
-                <Save className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>{t('draftSaved')}</span>
+            {/* Draft Status + Explicit Clear Local Draft Action */}
+            {!isConfirmationStep && (wizard.draftSavedNotice || wizard.hasStoredDraft) ? (
+              <div className="flex flex-wrap items-center gap-2">
+                {wizard.draftSavedNotice ? (
+                  <div
+                    role="status"
+                    aria-live="polite"
+                    className="border-success-border bg-success-bg text-success inline-flex min-h-[36px] items-center gap-1.5 rounded-[6px] border px-3 py-1 text-xs font-semibold"
+                  >
+                    <Save className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>{t('draftSaved')}</span>
+                  </div>
+                ) : null}
+                {wizard.hasStoredDraft ? (
+                  <button
+                    type="button"
+                    onClick={wizard.discardDraft}
+                    className="border-border-subtle bg-surface text-text-secondary hover:border-error hover:bg-error-bg hover:text-error inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-[6px] border px-3 py-1 text-xs font-semibold transition-colors"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>{t('clearDraftBtn')}</span>
+                  </button>
+                ) : null}
               </div>
             ) : null}
           </div>
@@ -423,7 +460,7 @@ export function WizardShell<TData>({
         </div>
       </section>
 
-      <div className="bdris-container mt-8 space-y-6">
+      <div className="bdris-container mt-7 space-y-6">
         {/* Resume Draft Banner */}
         {wizard.savedDraft && !isConfirmationStep ? (
           <div className="no-print">
@@ -454,6 +491,11 @@ export function WizardShell<TData>({
           </div>
         ) : null}
 
+        {/* Mobile/Tablet Collapsible Live Summary (above form on < lg) */}
+        {mobileSummary && !isConfirmationStep ? (
+          <div className="no-print lg:hidden">{mobileSummary}</div>
+        ) : null}
+
         <div className="grid items-start gap-8 lg:grid-cols-12">
           {/* Primary Wizard Column */}
           <div
@@ -461,22 +503,22 @@ export function WizardShell<TData>({
             tabIndex={-1}
             className={
               sidebar && !isConfirmationStep
-                ? 'min-w-0 scroll-mt-36 space-y-6 outline-none lg:col-span-8'
-                : 'min-w-0 scroll-mt-36 space-y-6 outline-none lg:col-span-12'
+                ? 'min-w-0 scroll-mt-40 space-y-6 focus:shadow-none focus:outline-none focus-visible:shadow-none focus-visible:outline-none lg:col-span-8'
+                : 'min-w-0 scroll-mt-40 space-y-6 focus:shadow-none focus:outline-none focus-visible:shadow-none focus-visible:outline-none lg:col-span-12'
             }
           >
             {/* Error Summary */}
             {errorSummaryItems.length > 0 ? (
-              <div ref={errorSummaryRef} tabIndex={-1} className="scroll-mt-36 focus:outline-none">
+              <div ref={errorSummaryRef} tabIndex={-1} className="scroll-mt-40 focus:outline-none">
                 <ErrorSummary items={errorSummaryItems} />
               </div>
             ) : null}
 
             {/* Step Title Header */}
             {!isConfirmationStep ? (
-              <div className="no-print border-border-subtle flex flex-wrap items-start justify-between gap-3 border-b pb-4">
-                <div className="space-y-1">
-                  <p className="text-brand-primary text-sm font-bold tabular-nums">
+              <div className="no-print border-border-subtle flex flex-col gap-3 border-b pb-4 sm:flex-row sm:items-start sm:justify-between">
+                <div className="min-w-0 flex-1 space-y-1">
+                  <p className="text-brand-secondary text-xs font-bold tracking-wider uppercase tabular-nums sm:text-sm">
                     {t('stepCounter', {
                       current: formatNumber(wizard.stepIndex + 1, locale),
                       total: formatNumber(steps.length, locale),
@@ -491,7 +533,12 @@ export function WizardShell<TData>({
                 </div>
 
                 {onFillStepDemo ? (
-                  <Button size="sm" variant="secondary" onClick={onFillStepDemo}>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={onFillStepDemo}
+                    className="shrink-0 self-start"
+                  >
                     <Sparkles className="h-4 w-4" aria-hidden="true" />
                     <span>{t('fillDemoStep')}</span>
                   </Button>
@@ -499,13 +546,18 @@ export function WizardShell<TData>({
               </div>
             ) : null}
 
-            {/* Active Step Content */}
-            <div>{children}</div>
+            {/* Active Step Content (subtle 200ms step transition, respects reduced motion) */}
+            <div
+              key={wizard.stepIndex}
+              className="animate-[bdris-step-enter_200ms_cubic-bezier(0.2,0,0,1)]"
+            >
+              {children}
+            </div>
 
-            {/* Always-Visible Sticky Back / Next Navigation Bar */}
+            {/* Zero-Overlap In-Flow Back / Next Action Card across Mobile and Desktop */}
             {!isConfirmationStep ? (
-              <div className="no-print border-border-subtle bg-surface sticky bottom-0 z-30 -mx-4 border-t px-4 py-4 shadow-[0_-4px_16px_rgba(16,42,67,0.06)] sm:mx-0 sm:rounded-[var(--radius-lg)] sm:border sm:px-6">
-                <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="no-print border-border-subtle bg-surface mt-6 rounded-[var(--radius-lg)] border px-4 py-3.5 shadow-[var(--shadow-xs)] sm:px-6 sm:py-4">
+                <div className="flex items-center justify-between gap-3">
                   <Button
                     type="button"
                     variant="outline"
@@ -527,9 +579,9 @@ export function WizardShell<TData>({
             ) : null}
           </div>
 
-          {/* Contextual Sidebar */}
+          {/* Contextual Desktop Sidebar (Crisp clearance below sticky SiteHeader) */}
           {sidebar && !isConfirmationStep ? (
-            <aside className="no-print min-w-0 space-y-5 lg:sticky lg:top-32 lg:col-span-4">
+            <aside className="no-print hidden min-w-0 space-y-5 lg:sticky lg:top-16 lg:col-span-4 lg:block">
               {sidebar}
             </aside>
           ) : null}

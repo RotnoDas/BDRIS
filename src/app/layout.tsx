@@ -40,6 +40,7 @@ const sourceSerif4 = Source_Serif_4({
   weight: ['600', '700'],
   variable: '--font-source-serif-4',
   display: 'swap',
+  preload: false,
 });
 
 const jetbrainsMono = JetBrains_Mono({
@@ -47,6 +48,7 @@ const jetbrainsMono = JetBrains_Mono({
   weight: ['400', '500', '600'],
   variable: '--font-jetbrains-mono',
   display: 'swap',
+  preload: false,
 });
 
 export async function generateMetadata(): Promise<Metadata> {

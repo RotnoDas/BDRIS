@@ -8,7 +8,6 @@ import { AccessibleDateInput, parseIsoDate } from '@/components/ui/accessible-da
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { StatusChip } from '@/components/ui/status-chip';
 import type { Locale } from '@/i18n/config';
 import { cn } from '@/lib/cn';
 import { formatDigits, normalizeAsciiDigits } from '@/lib/format';
@@ -24,7 +23,6 @@ interface QuickResult {
 export function QuickVerifyWidget() {
   const locale = useLocale() as Locale;
   const t = useTranslations('home.quickVerify');
-  const tVerifyAll = useTranslations('verify');
   const tVerify = useTranslations('verify.result');
 
   const [kind, setKind] = React.useState<RecordKind>('birth');
@@ -81,17 +79,14 @@ export function QuickVerifyWidget() {
   const sampleOffice = tVerify(`${sampleProfile}.office`);
 
   return (
-    <section aria-labelledby="quick-verify-heading" className="bdris-container py-8 md:py-10">
-      <div className="border-brand-tint-border bg-surface rounded-[var(--radius-lg)] border p-5 shadow-[var(--shadow-sm)] sm:p-7">
+    <section aria-labelledby="quick-verify-heading" className="bdris-container py-6 md:py-8">
+      <div className="border-border-subtle bg-surface border-t-brand-primary rounded-[var(--radius-lg)] border border-t-4 p-5 shadow-[var(--shadow-sm)] sm:p-7">
         <div className="border-border-subtle flex flex-wrap items-start justify-between gap-4 border-b pb-5">
           <div className="space-y-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-brand-primary inline-flex items-center gap-1.5 text-xs font-bold tracking-wider uppercase">
-                <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-                {t('eyebrow')}
-              </span>
-              <StatusChip variant="demo" />
-            </div>
+            <span className="text-brand-secondary inline-flex items-center gap-1.5 text-xs font-bold tracking-wider uppercase">
+              <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+              {t('eyebrow')}
+            </span>
             <h2 id="quick-verify-heading" className="heading-section text-text-primary">
               {t('title')}
             </h2>
@@ -100,7 +95,7 @@ export function QuickVerifyWidget() {
 
           <Link
             href={fullVerifyHref}
-            className="text-brand-primary hover:text-brand-dark inline-flex min-h-[44px] items-center gap-1.5 text-sm font-semibold underline-offset-4 hover:underline"
+            className="text-brand-primary hover:text-brand-secondary inline-flex min-h-[44px] items-center gap-1.5 text-sm font-semibold underline-offset-4 hover:underline"
           >
             <span>{t('fullVerifyLink')}</span>
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -108,7 +103,7 @@ export function QuickVerifyWidget() {
         </div>
 
         <form onSubmit={handleSubmit} noValidate className="mt-5 space-y-4">
-          {/* Segmented Birth / Death switcher */}
+          {/* Segmented Birth / Death switcher + Sample helper */}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div
               role="group"
@@ -123,9 +118,9 @@ export function QuickVerifyWidget() {
                   setResult(null);
                 }}
                 className={cn(
-                  'min-h-[40px] cursor-pointer rounded-[6px] px-4 py-1.5 text-sm font-semibold transition-colors',
+                  'min-h-[42px] cursor-pointer rounded-[6px] px-3.5 py-1.5 text-sm font-semibold transition-colors',
                   kind === 'birth'
-                    ? 'bg-surface text-brand-dark [[data-contrast=high]_&]:text-brand-primary shadow-[var(--shadow-xs)]'
+                    ? 'bg-surface text-brand-primary shadow-[var(--shadow-xs)] [html[data-contrast=high]_&]:bg-brand-primary [html[data-contrast=high]_&]:text-[#080D0B]'
                     : 'text-text-secondary hover:text-text-primary',
                 )}
               >
@@ -139,9 +134,9 @@ export function QuickVerifyWidget() {
                   setResult(null);
                 }}
                 className={cn(
-                  'min-h-[40px] cursor-pointer rounded-[6px] px-4 py-1.5 text-sm font-semibold transition-colors',
+                  'min-h-[42px] cursor-pointer rounded-[6px] px-3.5 py-1.5 text-sm font-semibold transition-colors',
                   kind === 'death'
-                    ? 'bg-surface text-brand-dark [[data-contrast=high]_&]:text-brand-primary shadow-[var(--shadow-xs)]'
+                    ? 'bg-surface text-brand-primary shadow-[var(--shadow-xs)] [html[data-contrast=high]_&]:bg-brand-primary [html[data-contrast=high]_&]:text-[#080D0B]'
                     : 'text-text-secondary hover:text-text-primary',
                 )}
               >
@@ -152,19 +147,19 @@ export function QuickVerifyWidget() {
             <button
               type="button"
               onClick={fillDemo}
-              className="border-brand-tint-border bg-brand-tint text-brand-dark hover:bg-brand-tint-border/60 [[data-contrast=high]_&]:text-brand-primary inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-[var(--radius-sm)] border px-3 py-1.5 text-xs font-semibold sm:text-sm"
+              className="border-brand-tint-border bg-brand-tint text-brand-primary hover:bg-brand-tint-border/55 inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-[var(--radius-sm)] border px-3 py-1.5 text-xs font-semibold transition-colors sm:text-sm"
             >
               <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>{t('fillDemoBtn')}</span>
             </button>
           </div>
 
-          <div className="grid items-start gap-4 md:grid-cols-2 lg:grid-cols-12">
+          {/* A+-safe responsive field alignment — uniform single-line labels align cleanly even at 125% scale */}
+          <div className="grid items-end gap-4 md:grid-cols-2 lg:grid-cols-12">
             <Input
               id="quick-verify-number"
               name="quick-verify-number"
               label={t('numberLabel')}
-              hint={tVerifyAll('regNumberHint')}
               placeholder={t('numberPlaceholder')}
               inputMode="numeric"
               value={formatDigits(regNumber, locale)}
@@ -183,6 +178,7 @@ export function QuickVerifyWidget() {
               id="quick-verify-date"
               name="quick-verify-date"
               label={kind === 'birth' ? t('dateLabelBirth') : t('dateLabelDeath')}
+              hint=""
               value={dateValue}
               onChange={(next) => {
                 setDateValue(next);
@@ -193,8 +189,8 @@ export function QuickVerifyWidget() {
               className="lg:col-span-4"
             />
 
-            <div className="flex items-end md:col-span-2 lg:col-span-3 lg:pt-[58px]">
-              <Button type="submit" className="w-full md:w-auto lg:w-full">
+            <div className="md:col-span-2 lg:col-span-3">
+              <Button type="submit" className="w-full">
                 <Search className="h-4 w-4" aria-hidden="true" />
                 <span>{t('submitBtn')}</span>
               </Button>

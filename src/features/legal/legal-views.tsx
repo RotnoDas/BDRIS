@@ -4,9 +4,8 @@ import * as React from 'react';
 import Link from 'next/link';
 import { ArrowRight, CheckCircle2, ShieldCheck } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { Breadcrumb } from '@/components/ui/breadcrumb';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { StatusChip } from '@/components/ui/status-chip';
+import { PageHeader } from '@/components/ui/page-header';
 
 export function SitemapView() {
   const t = useTranslations();
@@ -17,13 +16,18 @@ export function SitemapView() {
       links: [
         { href: '/', label: t('common.home') },
         { href: '/services', label: t('servicesDir.pageTitle') },
+        { href: '/services/birth', label: t('megaMenu.birth.overview.title') },
         { href: '/services/birth/apply', label: t('megaMenu.birth.apply.title') },
         { href: '/services/birth/correction', label: t('megaMenu.birth.correction.title') },
         { href: '/services/birth/reprint', label: t('megaMenu.birth.reprint.title') },
+        { href: '/services/birth/search', label: t('megaMenu.birth.search.title') },
         { href: '/services/birth/cancel', label: t('megaMenu.birth.cancel.title') },
+        { href: '/services/death', label: t('megaMenu.death.overview.title') },
         { href: '/services/death/apply', label: t('megaMenu.death.apply.title') },
         { href: '/services/death/correction', label: t('megaMenu.death.correction.title') },
         { href: '/services/death/reprint', label: t('megaMenu.death.reprint.title') },
+        { href: '/services/death/search', label: t('megaMenu.death.search.title') },
+        { href: '/services/death/cancel', label: t('megaMenu.death.cancel.title') },
       ],
     },
     {
@@ -47,6 +51,9 @@ export function SitemapView() {
         { href: '/guides/fees-documents', label: t('guidesHub.feesPage.pageTitle') },
         { href: '/guides/faq', label: t('guidesHub.faqPage.pageTitle') },
         { href: '/laws', label: t('lawsPage.pageTitle') },
+        { href: '/laws#act-2004', label: t('lawsPage.act2004.title') },
+        { href: '/laws#rules-2018', label: t('lawsPage.rules2018.title') },
+        { href: '/laws#guidelines-2021', label: t('lawsPage.guidelines2021.title') },
         { href: '/laws/statistics', label: t('statsPage.pageTitle') },
         { href: '/help', label: t('helpPage.pageTitle') },
         { href: '/privacy', label: t('footer.legalLinks.privacy') },
@@ -58,23 +65,14 @@ export function SitemapView() {
 
   return (
     <div className="pb-16">
-      <section className="nakshi-pattern border-border-subtle bg-surface border-b">
-        <div className="bdris-container pt-4 pb-8">
-          <Breadcrumb
-            items={[
-              { label: t('common.home'), href: '/' },
-              { label: t('legalPages.sitemapTitle') },
-            ]}
-          />
-          <div className="mt-2 max-w-3xl space-y-2">
-            <StatusChip variant="demo" />
-            <h1 className="heading-display text-brand-dark [[data-contrast=high]_&]:text-white">
-              {t('legalPages.sitemapTitle')}
-            </h1>
-            <p className="text-text-secondary text-base">{t('legalPages.sitemapLead')}</p>
-          </div>
-        </div>
-      </section>
+      <PageHeader
+        breadcrumbs={[
+          { label: t('common.home'), href: '/' },
+          { label: t('legalPages.sitemapTitle') },
+        ]}
+        title={t('legalPages.sitemapTitle')}
+        lead={t('legalPages.sitemapLead')}
+      />
 
       <div className="bdris-container mt-10 grid gap-6 lg:grid-cols-3">
         {sections.map((sec) => (
@@ -113,20 +111,11 @@ export function PrivacyPolicyView() {
 
   return (
     <div className="pb-16">
-      <section className="nakshi-pattern border-border-subtle bg-surface border-b">
-        <div className="bdris-container pt-4 pb-8">
-          <Breadcrumb
-            items={[{ label: tCommon('home'), href: '/' }, { label: t('privacyTitle') }]}
-          />
-          <div className="mt-2 max-w-3xl space-y-2">
-            <StatusChip variant="demo" />
-            <h1 className="heading-display text-brand-dark [[data-contrast=high]_&]:text-white">
-              {t('privacyTitle')}
-            </h1>
-            <p className="text-text-secondary text-base">{t('privacyLead')}</p>
-          </div>
-        </div>
-      </section>
+      <PageHeader
+        breadcrumbs={[{ label: tCommon('home'), href: '/' }, { label: t('privacyTitle') }]}
+        title={t('privacyTitle')}
+        lead={t('privacyLead')}
+      />
 
       <div className="bdris-container mt-10 max-w-3xl space-y-5">
         {(['P1', 'P2', 'P3'] as const).map((k) => (
@@ -155,18 +144,12 @@ export function AccessibilityStatementView() {
 
   return (
     <div className="pb-16">
-      <section className="nakshi-pattern border-border-subtle bg-surface border-b">
-        <div className="bdris-container pt-4 pb-8">
-          <Breadcrumb items={[{ label: tCommon('home'), href: '/' }, { label: t('a11yTitle') }]} />
-          <div className="mt-2 max-w-3xl space-y-2">
-            <StatusChip variant="verified" label="WCAG 2.2 AA" />
-            <h1 className="heading-display text-brand-dark [[data-contrast=high]_&]:text-white">
-              {t('a11yTitle')}
-            </h1>
-            <p className="text-text-secondary text-base">{t('a11yLead')}</p>
-          </div>
-        </div>
-      </section>
+      <PageHeader
+        breadcrumbs={[{ label: tCommon('home'), href: '/' }, { label: t('a11yTitle') }]}
+        title={t('a11yTitle')}
+        lead={t('a11yLead')}
+        secondaryTag="WCAG 2.2 AA"
+      />
 
       <div className="bdris-container mt-10 max-w-3xl space-y-5">
         {(['S1', 'S2', 'S3'] as const).map((k) => (

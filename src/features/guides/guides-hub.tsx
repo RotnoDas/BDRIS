@@ -4,10 +4,9 @@ import * as React from 'react';
 import Link from 'next/link';
 import { ArrowRight, BarChart3, BookOpenCheck, CircleHelp, FileSpreadsheet } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { Breadcrumb } from '@/components/ui/breadcrumb';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { FeeDocumentFinder } from '@/components/ui/fee-document-finder';
-import { StatusChip } from '@/components/ui/status-chip';
+import { PageHeader } from '@/components/ui/page-header';
 
 export function GuidesHubView() {
   const t = useTranslations('guidesHub');
@@ -43,18 +42,11 @@ export function GuidesHubView() {
 
   return (
     <div className="pb-16">
-      <section className="nakshi-pattern border-border-subtle bg-surface border-b">
-        <div className="bdris-container pt-4 pb-8">
-          <Breadcrumb items={[{ label: tCommon('home'), href: '/' }, { label: t('pageTitle') }]} />
-          <div className="mt-2 max-w-3xl space-y-2">
-            <StatusChip variant="demo" />
-            <h1 className="heading-display text-brand-dark [[data-contrast=high]_&]:text-white">
-              {t('pageTitle')}
-            </h1>
-            <p className="text-text-secondary max-w-[65ch] text-base">{t('pageLead')}</p>
-          </div>
-        </div>
-      </section>
+      <PageHeader
+        breadcrumbs={[{ label: tCommon('home'), href: '/' }, { label: t('pageTitle') }]}
+        title={t('pageTitle')}
+        lead={t('pageLead')}
+      />
 
       <div className="bdris-container mt-10 space-y-12">
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">

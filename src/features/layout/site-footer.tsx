@@ -5,47 +5,49 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { Mail, MapPin, Phone } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { StatusChip } from '@/components/ui/status-chip';
 
 export function SiteFooter() {
   const t = useTranslations();
 
   return (
-    <footer className="no-print border-brand-primary bg-brand-dark mt-16 border-t-4 text-white [html[data-contrast=high]_&]:border-white">
+    <footer className="no-print nakshi-pattern-dark border-brand-secondary bg-brand-dark mt-16 border-t-4 text-white [html[data-contrast=high]_&]:border-white">
       <div className="bdris-container py-12">
         <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-4">
-          {/* Column 1: Concept Identity */}
+          {/* Column 1: Institutional Identity */}
           <div className="space-y-4">
-            <div className="inline-flex items-center gap-3 rounded-[var(--radius-sm)] bg-white px-3.5 py-2.5 text-[#00452F] shadow-[var(--shadow-xs)]">
-              <Image
-                src="/brand/bdris-logo.png"
-                alt={t('header.logoAlt')}
-                width={44}
-                height={44}
-                loading="eager"
-                className="h-11 w-11 shrink-0 object-contain"
-              />
+            <Link
+              href="/"
+              className="inline-flex items-center gap-3 rounded-[var(--radius-sm)] bg-white px-3.5 py-2.5 text-[#005844] shadow-[var(--shadow-xs)] transition-opacity hover:opacity-95 [html[data-contrast=high]_&]:border-2 [html[data-contrast=high]_&]:border-white [html[data-contrast=high]_&]:bg-[#101916] [html[data-contrast=high]_&]:text-white"
+            >
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white p-0.5">
+                <Image
+                  src="/brand/bdris-logo.png"
+                  alt={t('header.logoAlt')}
+                  width={44}
+                  height={44}
+                  className="h-full w-full object-contain"
+                />
+              </span>
               <div className="leading-tight">
-                <span className="block font-serif text-base font-bold tracking-wide text-[#00452F]">
+                <span className="block font-serif text-base font-bold tracking-wide text-[#005844] [html[data-contrast=high]_&]:text-white">
                   BDRIS
                 </span>
-                <span className="block text-[11px] font-semibold text-[#3E4C59]">
+                <span className="block text-[11px] font-semibold text-[#52645C] [html[data-contrast=high]_&]:text-[#EEF5F2]">
                   {t('header.brandTitle')}
                 </span>
               </div>
-            </div>
+            </Link>
             <p className="text-sm font-semibold text-white">{t('footer.aboutTitle')}</p>
             <p className="text-sm leading-relaxed text-white/85">{t('footer.aboutBody')}</p>
-            <StatusChip
-              variant="demo"
-              label={t('common.conceptNote')}
-              className="border-white/30 bg-white/15 text-white"
-            />
+            <p className="inline-flex items-center gap-2 rounded border border-white/25 bg-white/10 px-2.5 py-1 text-xs font-semibold text-white">
+              <span aria-hidden="true" className="bg-accent-red h-2 w-2 rounded-full" />
+              <span>{t('common.conceptNote')}</span>
+            </p>
           </div>
 
           {/* Column 2: Core Services */}
           <div className="space-y-3">
-            <h2 className="text-sm font-bold tracking-wider text-white uppercase">
+            <h2 className="border-b border-white/15 pb-2 text-sm font-bold tracking-wider text-white uppercase">
               {t('footer.servicesTitle')}
             </h2>
             <ul className="space-y-2 text-sm text-white/90">
@@ -82,7 +84,7 @@ export function SiteFooter() {
 
           {/* Column 3: Related Government Links (Placeholders — no live .gov.bd calls) */}
           <div className="space-y-3">
-            <h2 className="text-sm font-bold tracking-wider text-white uppercase">
+            <h2 className="border-b border-white/15 pb-2 text-sm font-bold tracking-wider text-white uppercase">
               {t('footer.relatedTitle')}
             </h2>
             <ul className="space-y-2 text-sm text-white/90">
@@ -111,7 +113,7 @@ export function SiteFooter() {
 
           {/* Column 4: Contact & Helpline Placeholders */}
           <div className="space-y-3">
-            <h2 className="text-sm font-bold tracking-wider text-white uppercase">
+            <h2 className="border-b border-white/15 pb-2 text-sm font-bold tracking-wider text-white uppercase">
               {t('footer.contactTitle')}
             </h2>
             <ul className="space-y-3 text-sm text-white/90">
@@ -124,9 +126,11 @@ export function SiteFooter() {
               </li>
               <li className="flex items-start gap-2.5">
                 <Mail className="mt-0.5 h-4 w-4 shrink-0 text-white" aria-hidden="true" />
-                <div>
+                <div className="min-w-0">
                   <span className="block text-xs text-white/75">{t('footer.emailLabel')}</span>
-                  <span className="font-medium text-white">{t('footer.emailValue')}</span>
+                  <span className="block text-[13px] font-medium text-white [overflow-wrap:anywhere] xl:whitespace-nowrap">
+                    {t('footer.emailValue')}
+                  </span>
                 </div>
               </li>
               <li className="flex items-start gap-2.5">
@@ -166,7 +170,7 @@ export function SiteFooter() {
                 {t('footer.legalLinks.designSystem')}
               </Link>
             </nav>
-            <p className="text-xs text-white/80">{t('footer.copyright')}</p>
+            <p className="text-xs text-white/85">{t('footer.copyright')}</p>
           </div>
           <p className="mt-4 rounded-[var(--radius-sm)] border border-white/20 bg-white/10 px-4 py-2.5 text-xs leading-relaxed text-white/90">
             {t('footer.conceptDisclaimer')}

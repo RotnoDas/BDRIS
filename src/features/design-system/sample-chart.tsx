@@ -34,10 +34,10 @@ export function SampleRegistrationChart() {
   );
 
   const isHighContrast = contrast === 'high';
-  const birthFill = isHighContrast ? '#7CFFB2' : '#006A4E';
-  const deathFill = isHighContrast ? '#93C5FD' : '#3E4C59';
-  const axisColor = isHighContrast ? '#FFFFFF' : '#3E4C59';
-  const gridColor = isHighContrast ? '#374151' : '#D9E2EC';
+  const birthFill = isHighContrast ? '#7CFFB2' : '#005844';
+  const deathFill = isHighContrast ? '#93C5FD' : '#52645C';
+  const axisColor = isHighContrast ? '#FFFFFF' : '#52645C';
+  const gridColor = isHighContrast ? '#374151' : '#DDE7E2';
 
   return (
     <div className="h-72 w-full" role="img" aria-label={t('chartTitle')}>
@@ -59,10 +59,10 @@ export function SampleRegistrationChart() {
           <Tooltip
             formatter={(val) => [formatNumber(Number(val ?? 0), locale), '']}
             contentStyle={{
-              backgroundColor: isHighContrast ? '#111827' : '#FFFFFF',
-              borderColor: isHighContrast ? '#FFFFFF' : '#D9E2EC',
+              backgroundColor: isHighContrast ? '#101916' : '#FFFFFF',
+              borderColor: isHighContrast ? '#FFFFFF' : '#DDE7E2',
               borderRadius: '8px',
-              color: isHighContrast ? '#FFFFFF' : '#1F2933',
+              color: isHighContrast ? '#FFFFFF' : '#172B24',
             }}
           />
           <Legend wrapperStyle={{ fontSize: 13, color: axisColor }} />

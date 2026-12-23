@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { ArrowRight, BarChart3, CheckCircle2, FileText, Scale } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Alert } from '@/components/ui/alert';
-import { Breadcrumb } from '@/components/ui/breadcrumb';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
@@ -16,11 +15,16 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { PageHeader } from '@/components/ui/page-header';
 import { StatusChip } from '@/components/ui/status-chip';
 
 type LawDocKey = 'act2004' | 'rules2018' | 'guidelines2021';
 
-const LAW_DOCS: readonly LawDocKey[] = ['act2004', 'rules2018', 'guidelines2021'];
+const LAW_DOCS: readonly { key: LawDocKey; anchor: string }[] = [
+  { key: 'act2004', anchor: 'act-2004' },
+  { key: 'rules2018', anchor: 'rules-2018' },
+  { key: 'guidelines2021', anchor: 'guidelines-2021' },
+];
 const SEC18_KEYS = [
   'i1',
   'i2',
@@ -43,26 +47,24 @@ export function LawsPageView() {
 
   return (
     <div className="pb-16">
-      <section className="nakshi-pattern border-border-subtle bg-surface border-b">
-        <div className="bdris-container pt-4 pb-8">
-          <Breadcrumb items={[{ label: tCommon('home'), href: '/' }, { label: t('pageTitle') }]} />
-          <div className="mt-2 max-w-3xl space-y-2">
-            <StatusChip variant="demo" />
-            <h1 className="heading-display text-brand-dark [[data-contrast=high]_&]:text-white">
-              {t('pageTitle')}
-            </h1>
-            <p className="text-text-secondary max-w-[65ch] text-base">{t('pageLead')}</p>
-          </div>
-        </div>
-      </section>
+      <PageHeader
+        breadcrumbs={[{ label: tCommon('home'), href: '/' }, { label: t('pageTitle') }]}
+        title={t('pageTitle')}
+        lead={t('pageLead')}
+      />
 
       <div className="bdris-container mt-10 space-y-10">
         <div className="grid gap-6 lg:grid-cols-3">
-          {LAW_DOCS.map((docKey) => (
-            <Card key={docKey} accentTop className="flex flex-col justify-between">
+          {LAW_DOCS.map(({ key: docKey, anchor }) => (
+            <Card
+              key={docKey}
+              id={anchor}
+              accentTop
+              className="flex scroll-mt-36 flex-col justify-between"
+            >
               <CardHeader className="space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="border-brand-tint-border bg-brand-tint text-brand-dark [[data-contrast=high]_&]:text-brand-primary rounded-full border px-3 py-1 text-xs font-bold">
+                  <span className="border-brand-tint-border bg-brand-tint text-brand-primary rounded-full border px-3 py-1 text-xs font-bold">
                     {t(`${docKey}.badge`)}
                   </span>
                   <Scale className="text-brand-primary h-5 w-5" aria-hidden="true" />

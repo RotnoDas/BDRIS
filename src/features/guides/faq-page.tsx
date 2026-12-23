@@ -10,12 +10,11 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from '@/components/ui/accordion';
-import { Breadcrumb } from '@/components/ui/breadcrumb';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Input } from '@/components/ui/input';
-import { StatusChip } from '@/components/ui/status-chip';
+import { PageHeader } from '@/components/ui/page-header';
 import type { Locale } from '@/i18n/config';
 import { formatNumber } from '@/lib/format';
 
@@ -74,24 +73,15 @@ export function FaqPageView() {
 
   return (
     <div className="pb-16">
-      <section className="nakshi-pattern border-border-subtle bg-surface border-b">
-        <div className="bdris-container pt-4 pb-8">
-          <Breadcrumb
-            items={[
-              { label: tCommon('home'), href: '/' },
-              { label: tNav('guides'), href: '/guides' },
-              { label: t('pageTitle') },
-            ]}
-          />
-          <div className="mt-2 max-w-3xl space-y-2">
-            <StatusChip variant="demo" />
-            <h1 className="heading-display text-brand-dark [[data-contrast=high]_&]:text-white">
-              {t('pageTitle')}
-            </h1>
-            <p className="text-text-secondary max-w-[65ch] text-base">{t('pageLead')}</p>
-          </div>
-        </div>
-      </section>
+      <PageHeader
+        breadcrumbs={[
+          { label: tCommon('home'), href: '/' },
+          { label: tNav('guides'), href: '/guides' },
+          { label: t('pageTitle') },
+        ]}
+        title={t('pageTitle')}
+        lead={t('pageLead')}
+      />
 
       <div className="bdris-container mt-8 max-w-4xl space-y-6">
         <Card>

@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 import {
   Copy,
@@ -380,19 +381,16 @@ export function CorrectionWizard({ recordType }: CorrectionWizardProps) {
   const sidebar = (
     <Card accentTop>
       <CardHeader className="pb-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <CardTitle as="h3" className="text-base">
-            {t('fields.sidebarFeeTitle')}
-          </CardTitle>
-          <StatusChip variant="demo" />
-        </div>
+        <CardTitle as="h3" className="text-base">
+          {t('fields.sidebarFeeTitle')}
+        </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4 text-sm">
         <div className="border-brand-tint-border bg-brand-tint rounded-[var(--radius-sm)] border p-3.5">
-          <p className="text-brand-dark [[data-contrast=high]_&]:text-brand-primary text-xs font-bold tracking-wider uppercase">
+          <p className="text-brand-primary text-xs font-bold tracking-wider uppercase">
             {tBirth('sidebar.sampleFee')}
           </p>
-          <p className="text-brand-dark mt-0.5 font-serif text-2xl font-bold tabular-nums [[data-contrast=high]_&]:text-white">
+          <p className="text-brand-primary mt-0.5 font-serif text-2xl font-bold tabular-nums [html[data-contrast=high]_&]:text-white">
             {feeDisplay}
           </p>
           <p className="text-text-secondary mt-1 text-xs">
@@ -402,13 +400,15 @@ export function CorrectionWizard({ recordType }: CorrectionWizardProps) {
         </div>
 
         <div className="border-border-subtle space-y-1 border-t pt-3">
-          <p className="text-text-muted text-xs font-semibold">{t('fields.approvalTierLabel')}</p>
+          <p className="text-text-secondary text-xs font-semibold">
+            {t('fields.approvalTierLabel')}
+          </p>
           <p className="text-text-primary text-xs font-semibold">
             {isDateEdited ? t('fields.tierUno') : t('fields.tierRegistrar')}
           </p>
         </div>
 
-        <p className="border-border-subtle text-text-muted border-t pt-3 text-xs leading-relaxed">
+        <p className="border-border-subtle text-text-secondary border-t pt-3 text-xs leading-relaxed">
           {tBirth('sidebar.demoNote')}
         </p>
       </CardContent>
@@ -419,7 +419,10 @@ export function CorrectionWizard({ recordType }: CorrectionWizardProps) {
     <WizardShell
       breadcrumbs={[
         { label: tCommon('home'), href: '/' },
-        { label: tNav('services'), href: '/services' },
+        {
+          label: isBirth ? tNav('birthService') : tNav('deathService'),
+          href: isBirth ? '/services/birth' : '/services/death',
+        },
         { label: isBirth ? t('birthTitle') : t('deathTitle') },
       ]}
       pageTitle={isBirth ? t('birthTitle') : t('deathTitle')}
@@ -805,17 +808,29 @@ export function CorrectionWizard({ recordType }: CorrectionWizardProps) {
                   <StatusChip variant="demo" label={tWiz('confirmation.printWatermark')} />
                 </div>
               </div>
-              <CardTitle as="h2" className="mt-2 font-serif text-xl">
-                {tWiz('confirmation.printHeaderTitle')}
-              </CardTitle>
+              <div className="mt-3 flex items-center gap-3">
+                <span className="border-border-subtle flex h-11 w-11 shrink-0 items-center justify-center rounded-full border bg-white p-0.5">
+                  <Image
+                    src="/brand/bdris-logo.png"
+                    alt=""
+                    aria-hidden="true"
+                    width={44}
+                    height={44}
+                    className="h-full w-full object-contain"
+                  />
+                </span>
+                <CardTitle as="h2" className="font-serif text-xl">
+                  {tWiz('confirmation.printHeaderTitle')}
+                </CardTitle>
+              </div>
             </CardHeader>
             <CardContent className="space-y-6 pt-6">
               <div className="grid gap-5 md:grid-cols-12">
                 <div className="border-brand-tint-border bg-brand-tint min-w-0 space-y-3 rounded-[var(--radius-md)] border p-5 md:col-span-7">
-                  <p className="text-brand-dark [[data-contrast=high]_&]:text-brand-primary text-xs font-bold tracking-wider uppercase">
+                  <p className="text-brand-primary text-xs font-bold tracking-wider uppercase">
                     {tWiz('confirmation.appIdLabel')}
                   </p>
-                  <p className="text-brand-dark font-mono text-xl font-bold tracking-wider break-all tabular-nums sm:text-2xl [[data-contrast=high]_&]:text-white">
+                  <p className="text-brand-primary font-mono text-xl font-bold tracking-wider break-all tabular-nums sm:text-2xl [html[data-contrast=high]_&]:text-white">
                     {formatDigits(DEMO_CORR_ID, locale)}
                   </p>
                   <div className="no-print flex flex-wrap items-center gap-2 pt-1">

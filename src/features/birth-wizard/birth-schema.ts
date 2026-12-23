@@ -217,22 +217,22 @@ export const birthStep2Schema = z.object({
   firstNameBn: z
     .string()
     .trim()
-    .min(2, { message: 'nameBnRequired' })
+    .min(2, { message: 'firstNameBnRequired' })
     .refine(isBanglaScriptOnly, { message: 'nameBnScript' }),
   lastNameBn: z
     .string()
     .trim()
-    .min(2, { message: 'nameBnRequired' })
+    .min(2, { message: 'lastNameBnRequired' })
     .refine(isBanglaScriptOnly, { message: 'nameBnScript' }),
   firstNameEn: z
     .string()
     .trim()
-    .min(2, { message: 'nameEnRequired' })
+    .min(2, { message: 'firstNameEnRequired' })
     .refine(isLatinScriptOnly, { message: 'nameEnScript' }),
   lastNameEn: z
     .string()
     .trim()
-    .min(2, { message: 'nameEnRequired' })
+    .min(2, { message: 'lastNameEnRequired' })
     .refine(isLatinScriptOnly, { message: 'nameEnScript' }),
   dob: z
     .string()

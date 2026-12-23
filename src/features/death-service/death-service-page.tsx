@@ -1,0 +1,627 @@
+'use client';
+
+import * as React from 'react';
+import Link from 'next/link';
+import {
+  ArrowRight,
+  Ban,
+  Building2,
+  CheckCircle2,
+  Clock,
+  FileCheck2,
+  FileEdit,
+  FileSearch,
+  FileText,
+  Info,
+  Phone,
+  Printer,
+  RotateCcw,
+  ShieldCheck,
+  Users,
+} from 'lucide-react';
+import { useLocale, useTranslations } from 'next-intl';
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from '@/components/ui/accordion';
+import { Alert } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Checkbox } from '@/components/ui/checkbox';
+import { PageHeader } from '@/components/ui/page-header';
+import { StatusBadge } from '@/components/ui/status-badge';
+import { Timeline, type TimelineEntry } from '@/components/ui/timeline';
+import type { Locale } from '@/i18n/config';
+import { formatNumber } from '@/lib/format';
+
+type DeathDelayKey = 'd0_45' | 'd46_5y' | 'd5plus' | 'abroad';
+type DeathPlaceKey = 'hospital' | 'home' | 'abroad';
+
+const DEATH_CHECKLIST_STORAGE_KEY = 'bdris.deathGuide.checked.v1';
+const EMPTY_STRING_LIST: readonly string[] = [];
+const deathStorageListeners = new Set<() => void>();
+let cachedChecklistRaw: string | null | undefined;
+let cachedChecklistVal: readonly string[] = EMPTY_STRING_LIST;
+
+function subscribeDeathStorage(listener: () => void): () => void {
+  deathStorageListeners.add(listener);
+  if (typeof window === 'undefined') return () => deathStorageListeners.delete(listener);
+  const handler = () => listener();
+  window.addEventListener('storage', handler);
+  return () => {
+    deathStorageListeners.delete(listener);
+    window.removeEventListener('storage', handler);
+  };
+}
+
+function getDeathChecklistSnapshot(): readonly string[] {
+  if (typeof window === 'undefined') return EMPTY_STRING_LIST;
+  try {
+    const raw = window.localStorage.getItem(DEATH_CHECKLIST_STORAGE_KEY);
+    if (raw === cachedChecklistRaw) return cachedChecklistVal;
+    cachedChecklistRaw = raw;
+    if (!raw) {
+      cachedChecklistVal = EMPTY_STRING_LIST;
+      return cachedChecklistVal;
+    }
+    const parsed = JSON.parse(raw);
+    cachedChecklistVal = Array.isArray(parsed)
+      ? parsed.filter((x): x is string => typeof x === 'string')
+      : EMPTY_STRING_LIST;
+    return cachedChecklistVal;
+  } catch {
+    return EMPTY_STRING_LIST;
+  }
+}
+
+function getHasDeathDraftSnapshot(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    return Boolean(window.localStorage.getItem('bdris.draft.death.v1'));
+  } catch {
+    return false;
+  }
+}
+
+function writeDeathChecklist(next: string[]): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const serialized = JSON.stringify(next);
+    window.localStorage.setItem(DEATH_CHECKLIST_STORAGE_KEY, serialized);
+    cachedChecklistRaw = serialized;
+    cachedChecklistVal = next;
+  } catch {
+    // Ignore storage failures
+  }
+  for (const l of deathStorageListeners) l();
+}
+
+function clearDeathChecklist(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.removeItem(DEATH_CHECKLIST_STORAGE_KEY);
+    cachedChecklistRaw = null;
+    cachedChecklistVal = EMPTY_STRING_LIST;
+  } catch {
+    // Ignore
+  }
+  for (const l of deathStorageListeners) l();
+}
+
+export function DeathServicePage() {
+  const locale = useLocale() as Locale;
+  const t = useTranslations('deathService');
+  const tCommon = useTranslations('common');
+  const tFaqHome = useTranslations('home.faq');
+
+  const [delay, setDelay] = React.useState<DeathDelayKey>('d0_45');
+  const [place, setPlace] = React.useState<DeathPlaceKey>('hospital');
+
+  const checkedIds = React.useSyncExternalStore(
+    subscribeDeathStorage,
+    getDeathChecklistSnapshot,
+    () => EMPTY_STRING_LIST,
+  );
+  const hasSavedDraft = React.useSyncExternalStore(
+    subscribeDeathStorage,
+    getHasDeathDraftSnapshot,
+    () => false,
+  );
+
+  const toggleDoc = (id: string) => {
+    const next = checkedIds.includes(id)
+      ? checkedIds.filter((item) => item !== id)
+      : [...checkedIds, id];
+    writeDeathChecklist(next);
+  };
+
+  const resetChecklist = () => {
+    clearDeathChecklist();
+  };
+
+  const feeText =
+    delay === 'd0_45'
+      ? tCommon('free')
+      : delay === 'd46_5y'
+        ? t('guide.fee25')
+        : delay === 'd5plus'
+          ? t('guide.fee50')
+          : t('guide.feeUsd1');
+
+  const checklistItems = React.useMemo(() => {
+    const items: { id: string; title: string; desc: string; essential: boolean }[] = [
+      {
+        id: 'ubrn',
+        title: t('guide.docs.ubrn.title'),
+        desc: t('guide.docs.ubrn.desc'),
+        essential: true,
+      },
+      {
+        id: 'informantId',
+        title: t('guide.docs.informantId.title'),
+        desc: t('guide.docs.informantId.desc'),
+        essential: true,
+      },
+    ];
+
+    if (place === 'hospital') {
+      items.push({
+        id: 'medicalCert',
+        title: t('guide.docs.medicalCert.title'),
+        desc: t('guide.docs.medicalCert.desc'),
+        essential: true,
+      });
+    } else if (place === 'home') {
+      items.push({
+        id: 'burialReceipt',
+        title: t('guide.docs.burialReceipt.title'),
+        desc: t('guide.docs.burialReceipt.desc'),
+        essential: true,
+      });
+      items.push({
+        id: 'localAttestation',
+        title: t('guide.docs.localAttestation.title'),
+        desc: t('guide.docs.localAttestation.desc'),
+        essential: false,
+      });
+    } else {
+      items.push({
+        id: 'foreignCert',
+        title: t('guide.docs.foreignCert.title'),
+        desc: t('guide.docs.foreignCert.desc'),
+        essential: true,
+      });
+      items.push({
+        id: 'passportCopy',
+        title: t('guide.docs.passportCopy.title'),
+        desc: t('guide.docs.passportCopy.desc'),
+        essential: true,
+      });
+    }
+
+    if (delay === 'd5plus') {
+      items.push({
+        id: 'lateAffidavit',
+        title: t('guide.docs.lateAffidavit.title'),
+        desc: t('guide.docs.lateAffidavit.desc'),
+        essential: false,
+      });
+    }
+
+    items.push({
+      id: 'printedSheet',
+      title: t('guide.docs.printedSheet.title'),
+      desc: t('guide.docs.printedSheet.desc'),
+      essential: false,
+    });
+
+    return items;
+  }, [delay, place, t]);
+
+  const checkedVisibleCount = checklistItems.filter((item) => checkedIds.includes(item.id)).length;
+
+  const overviewItems = [
+    { key: 'who', icon: Users },
+    { key: 'documents', icon: FileText },
+    { key: 'fees', icon: CheckCircle2 },
+    { key: 'time', icon: Clock },
+    { key: 'where', icon: Building2 },
+    { key: 'collect', icon: FileCheck2 },
+  ] as const;
+
+  const processSteps: TimelineEntry[] = [
+    {
+      id: 'ds1',
+      title: t('process.s1Title'),
+      description: t('process.s1Desc'),
+      state: 'completed',
+    },
+    {
+      id: 'ds2',
+      title: t('process.s2Title'),
+      description: t('process.s2Desc'),
+      state: 'current',
+    },
+    {
+      id: 'ds3',
+      title: t('process.s3Title'),
+      description: t('process.s3Desc'),
+      state: 'pending',
+    },
+    {
+      id: 'ds4',
+      title: t('process.s4Title'),
+      description: t('process.s4Desc'),
+      state: 'pending',
+    },
+    {
+      id: 'ds5',
+      title: t('process.s5Title'),
+      description: t('process.s5Desc'),
+      state: 'pending',
+    },
+  ];
+
+  const relatedServices = [
+    {
+      href: '/track',
+      icon: Clock,
+      title: t('related.track.title'),
+      desc: t('related.track.desc'),
+    },
+    {
+      href: '/services/death/correction',
+      icon: FileEdit,
+      title: t('related.correction.title'),
+      desc: t('related.correction.desc'),
+    },
+    {
+      href: '/services/death/reprint',
+      icon: Printer,
+      title: t('related.reprint.title'),
+      desc: t('related.reprint.desc'),
+    },
+    {
+      href: '/services/death/search',
+      icon: FileSearch,
+      title: t('related.search.title'),
+      desc: t('related.search.desc'),
+    },
+    {
+      href: '/print?type=death',
+      icon: FileText,
+      title: t('related.print.title'),
+      desc: t('related.print.desc'),
+    },
+    {
+      href: '/services/death/cancel',
+      icon: Ban,
+      title: t('related.cancel.title'),
+      desc: t('related.cancel.desc'),
+    },
+  ] as const;
+
+  return (
+    <div className="pb-16">
+      <PageHeader
+        breadcrumbs={[{ label: tCommon('home'), href: '/' }, { label: t('breadcrumb') }]}
+        title={t('hero.title')}
+        lead={t('hero.lead')}
+        actions={
+          <div className="flex flex-wrap gap-3">
+            <Button
+              asChild
+              size="lg"
+              className="border-white/20 bg-white text-[#003E30] hover:bg-[#E8F3EE] [html[data-contrast=high]_&]:border-white [html[data-contrast=high]_&]:bg-white [html[data-contrast=high]_&]:text-black"
+            >
+              <Link href="/services/death/apply">
+                <span>{hasSavedDraft ? t('hero.resumeCta') : t('hero.primaryCta')}</span>
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+            </Button>
+            <Button
+              asChild
+              variant="outline"
+              size="lg"
+              className="border-white/35 bg-white/10 text-white hover:bg-white/20 hover:text-white"
+            >
+              <Link href="/verify?tab=death">
+                <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+                <span>{t('hero.verifyCta')}</span>
+              </Link>
+            </Button>
+          </div>
+        }
+      />
+
+      <div className="bdris-container mt-8 grid items-start gap-8 lg:grid-cols-12">
+        {/* Main Column */}
+        <div className="space-y-10 lg:col-span-8">
+          <Alert
+            variant="info"
+            title={t('ubrnAlertTitle')}
+            description={t('ubrnAlertBody')}
+          />
+
+          {/* Service Overview (2x3 Grid on md+, Accordion on mobile) */}
+          <section aria-labelledby="death-overview-heading" className="space-y-4">
+            <div className="space-y-1">
+              <h2 id="death-overview-heading" className="heading-section text-text-primary">
+                {t('overview.title')}
+              </h2>
+              <p className="text-text-secondary text-sm sm:text-base">{t('overview.subtitle')}</p>
+            </div>
+
+            <div className="hidden gap-4 md:grid md:grid-cols-2">
+              {overviewItems.map(({ key, icon: Icon }) => (
+                <Card key={key}>
+                  <CardHeader className="pb-2">
+                    <div className="flex items-center gap-2.5">
+                      <span className="bg-brand-tint text-brand-primary flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--radius-sm)]">
+                        <Icon className="h-4 w-4" aria-hidden="true" />
+                      </span>
+                      <CardTitle as="h3" className="text-base">
+                        {t(`overview.items.${key}.title`)}
+                      </CardTitle>
+                    </div>
+                  </CardHeader>
+                  <CardContent>
+                    <p className="text-text-secondary text-sm leading-relaxed">
+                      {t(`overview.items.${key}.desc`)}
+                    </p>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+
+            <div className="md:hidden">
+              <Accordion type="single" collapsible defaultValue="who">
+                {overviewItems.map(({ key }) => (
+                  <AccordionItem key={key} value={key}>
+                    <AccordionTrigger>{t(`overview.items.${key}.title`)}</AccordionTrigger>
+                    <AccordionContent>{t(`overview.items.${key}.desc`)}</AccordionContent>
+                  </AccordionItem>
+                ))}
+              </Accordion>
+            </div>
+          </section>
+
+          {/* Interactive Death Document & Fee Guide */}
+          <section aria-labelledby="death-guide-heading" className="space-y-4">
+            <div className="space-y-1">
+              <h2 id="death-guide-heading" className="heading-section text-text-primary">
+                {t('guide.title')}
+              </h2>
+              <p className="text-text-secondary text-sm sm:text-base">{t('guide.subtitle')}</p>
+            </div>
+
+            <Card accentTop>
+              <CardContent className="space-y-6 p-5 sm:p-6">
+                <div className="grid gap-5 sm:grid-cols-2">
+                  <div className="space-y-2">
+                    <p className="text-text-primary text-sm font-bold">{t('guide.delayLabel')}</p>
+                    <div className="flex flex-wrap gap-2">
+                      {(['d0_45', 'd46_5y', 'd5plus', 'abroad'] as const).map((k) => (
+                        <Button
+                          key={k}
+                          size="sm"
+                          variant={delay === k ? 'primary' : 'outline'}
+                          onClick={() => {
+                            setDelay(k);
+                            if (k === 'abroad') setPlace('abroad');
+                          }}
+                        >
+                          {t(`guide.delays.${k}`)}
+                        </Button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <p className="text-text-primary text-sm font-bold">{t('guide.placeLabel')}</p>
+                    <div className="flex flex-wrap gap-2">
+                      {(['hospital', 'home', 'abroad'] as const).map((k) => (
+                        <Button
+                          key={k}
+                          size="sm"
+                          variant={place === k ? 'primary' : 'outline'}
+                          onClick={() => setPlace(k)}
+                        >
+                          {t(`guide.places.${k}`)}
+                        </Button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="border-brand-tint-border bg-brand-tint flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-md)] border p-4">
+                  <div>
+                    <p className="text-brand-primary text-xs font-bold tracking-wider uppercase">
+                      {t('guide.feeLabel')}
+                    </p>
+                    <p className="text-brand-primary font-serif text-2xl font-bold tabular-nums [html[data-contrast=high]_&]:text-white">
+                      {feeText}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <span className="text-text-primary text-sm font-semibold tabular-nums">
+                      {t('guide.progressLabel', {
+                        checked: formatNumber(checkedVisibleCount, locale),
+                        total: formatNumber(checklistItems.length, locale),
+                      })}
+                    </span>
+                    {checkedVisibleCount > 0 ? (
+                      <Button size="sm" variant="ghost" onClick={resetChecklist}>
+                        <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>{t('guide.resetBtn')}</span>
+                      </Button>
+                    ) : null}
+                  </div>
+                </div>
+
+                <ul className="space-y-3">
+                  {checklistItems.map((item) => {
+                    const isChecked = checkedIds.includes(item.id);
+                    return (
+                      <li
+                        key={item.id}
+                        className="border-border-subtle bg-canvas rounded-[var(--radius-md)] border p-3.5"
+                      >
+                        <div className="flex items-start justify-between gap-3">
+                          <Checkbox
+                            checked={isChecked}
+                            onCheckedChange={() => toggleDoc(item.id)}
+                            label={item.title}
+                            description={item.desc}
+                          />
+                          <StatusBadge
+                            variant={isChecked ? 'approved' : item.essential ? 'pending' : 'info'}
+                            label={
+                              isChecked
+                                ? t('guide.badgeReady')
+                                : item.essential
+                                  ? t('guide.badgeRequired')
+                                  : t('guide.badgeHelpful')
+                            }
+                            className="shrink-0"
+                          />
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </CardContent>
+            </Card>
+          </section>
+
+          {/* 5-Step Process */}
+          <section aria-labelledby="death-process-heading" className="space-y-4">
+            <h2 id="death-process-heading" className="heading-section text-text-primary">
+              {t('process.title')}
+            </h2>
+            <Card>
+              <CardContent className="p-6">
+                <Timeline items={processSteps} headingAs="h3" />
+              </CardContent>
+            </Card>
+          </section>
+
+          {/* Related Death Services */}
+          <section aria-labelledby="death-related-heading" className="space-y-4">
+            <h2 id="death-related-heading" className="heading-section text-text-primary">
+              {t('related.title')}
+            </h2>
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {relatedServices.map(({ href, icon: Icon, title, desc }) => (
+                <Link key={href} href={href} className="group block h-full">
+                  <Card interactive className="flex h-full flex-col justify-between">
+                    <CardHeader className="pb-2">
+                      <div className="bg-brand-tint text-brand-primary group-hover:bg-brand-primary group-hover:text-on-brand mb-2 flex h-10 w-10 items-center justify-center rounded-[var(--radius-sm)] transition-colors">
+                        <Icon className="h-5 w-5" aria-hidden="true" />
+                      </div>
+                      <CardTitle as="h3" className="group-hover:text-brand-primary text-base">
+                        {title}
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-3">
+                      <p className="text-text-secondary text-sm leading-relaxed">{desc}</p>
+                      <span className="text-brand-primary inline-flex items-center gap-1 text-xs font-bold">
+                        <span>{t('related.openLink')}</span>
+                        <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                      </span>
+                    </CardContent>
+                  </Card>
+                </Link>
+              ))}
+            </div>
+          </section>
+
+          {/* FAQs */}
+          <section aria-labelledby="death-faq-heading" className="space-y-4">
+            <h2 id="death-faq-heading" className="heading-section text-text-primary">
+              {t('faq.title')}
+            </h2>
+            <Accordion type="single" collapsible defaultValue="q1">
+              {(['q1', 'q2', 'q3', 'q4'] as const).map((qk) => (
+                <AccordionItem key={qk} value={qk}>
+                  <AccordionTrigger>{t(`faq.${qk}`)}</AccordionTrigger>
+                  <AccordionContent>{t(`faq.a${qk.slice(1)}`)}</AccordionContent>
+                </AccordionItem>
+              ))}
+            </Accordion>
+          </section>
+        </div>
+
+        {/* Sticky Desktop Summary Sidebar */}
+        <aside className="space-y-5 lg:sticky lg:top-16 lg:col-span-4">
+          <Card accentTop>
+            <CardHeader className="pb-3">
+              <CardTitle as="h2" className="text-lg">
+                {t('sidebar.title')}
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4 text-sm">
+              <div className="border-brand-tint-border bg-brand-tint rounded-[var(--radius-sm)] border p-3.5">
+                <p className="text-brand-primary text-xs font-bold tracking-wider uppercase">
+                  {t('guide.feeLabel')}
+                </p>
+                <p className="text-brand-primary mt-0.5 font-serif text-2xl font-bold tabular-nums [html[data-contrast=high]_&]:text-white">
+                  {feeText}
+                </p>
+                <p className="text-text-secondary mt-1 text-xs">{t(`guide.delays.${delay}`)}</p>
+              </div>
+
+              <div className="border-border-subtle space-y-2 border-t pt-3">
+                <div className="flex justify-between gap-2">
+                  <span className="text-text-secondary">{t('sidebar.readiness')}</span>
+                  <span className="text-text-primary font-semibold tabular-nums">
+                    {formatNumber(checkedVisibleCount, locale)} /{' '}
+                    {formatNumber(checklistItems.length, locale)}
+                  </span>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <span className="text-text-secondary">{t('sidebar.estTime')}</span>
+                  <span className="text-text-primary font-semibold">{t('sidebar.estTimeVal')}</span>
+                </div>
+              </div>
+
+              <Button asChild className="w-full">
+                <Link href="/services/death/apply">
+                  <span>{hasSavedDraft ? t('hero.resumeCta') : t('hero.primaryCta')}</span>
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+              </Button>
+
+              <p className="text-text-secondary flex items-start gap-2 text-xs leading-relaxed">
+                <Info className="text-brand-primary mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>{t('sidebar.demoNote')}</span>
+              </p>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardContent className="space-y-3 p-5 text-sm">
+              <div className="flex items-center gap-2.5">
+                <span className="bg-brand-tint text-brand-primary flex h-9 w-9 shrink-0 items-center justify-center rounded-full">
+                  <Phone className="h-4 w-4" aria-hidden="true" />
+                </span>
+                <div>
+                  <p className="text-text-primary font-bold">{tFaqHome('helpCardTitle')}</p>
+                  <p className="text-brand-primary font-serif text-lg font-bold tabular-nums">
+                    {tFaqHome('helplineNumber')}
+                  </p>
+                </div>
+              </div>
+              <p className="text-text-secondary text-xs">{tFaqHome('helplineHours')}</p>
+              <Button asChild variant="outline" size="sm" className="w-full">
+                <Link href="/help">{tFaqHome('helpCta')}</Link>
+              </Button>
+            </CardContent>
+          </Card>
+        </aside>
+      </div>
+    </div>
+  );
+}

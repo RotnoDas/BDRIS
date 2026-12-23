@@ -1,5 +1,7 @@
+import * as React from 'react';
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
+import { PageLoadingSkeleton } from '@/components/ui/system-states';
 import { PrintCenter } from '@/features/print/print-center';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -8,5 +10,9 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default function PrintPage() {
-  return <PrintCenter />;
+  return (
+    <React.Suspense fallback={<PageLoadingSkeleton />}>
+      <PrintCenter />
+    </React.Suspense>
+  );
 }

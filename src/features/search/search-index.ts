@@ -1,6 +1,6 @@
 export interface SearchEntry {
   id: string;
-  group: 'services' | 'guides' | 'faq';
+  group: 'services' | 'guides' | 'faq' | 'account';
   href: string;
   titleKey: string;
   descKey: string;
@@ -8,6 +8,15 @@ export interface SearchEntry {
 }
 
 export const CLIENT_SEARCH_INDEX: readonly SearchEntry[] = [
+  // Services (13)
+  {
+    id: 'birth-service',
+    group: 'services',
+    href: '/services/birth',
+    titleKey: 'searchPalette.items.birthService.title',
+    descKey: 'searchPalette.items.birthService.desc',
+    keywordsKey: 'searchPalette.items.birthService.keywords',
+  },
   {
     id: 'birth-apply',
     group: 'services',
@@ -25,12 +34,76 @@ export const CLIENT_SEARCH_INDEX: readonly SearchEntry[] = [
     keywordsKey: 'searchPalette.items.birthCorrection.keywords',
   },
   {
+    id: 'birth-reprint',
+    group: 'services',
+    href: '/services/birth/reprint',
+    titleKey: 'searchPalette.items.birthReprint.title',
+    descKey: 'searchPalette.items.birthReprint.desc',
+    keywordsKey: 'searchPalette.items.birthReprint.keywords',
+  },
+  {
+    id: 'birth-search',
+    group: 'services',
+    href: '/services/birth/search',
+    titleKey: 'searchPalette.items.birthSearch.title',
+    descKey: 'searchPalette.items.birthSearch.desc',
+    keywordsKey: 'searchPalette.items.birthSearch.keywords',
+  },
+  {
+    id: 'birth-cancel',
+    group: 'services',
+    href: '/services/birth/cancel',
+    titleKey: 'searchPalette.items.birthCancel.title',
+    descKey: 'searchPalette.items.birthCancel.desc',
+    keywordsKey: 'searchPalette.items.birthCancel.keywords',
+  },
+  {
+    id: 'death-service',
+    group: 'services',
+    href: '/services/death',
+    titleKey: 'searchPalette.items.deathService.title',
+    descKey: 'searchPalette.items.deathService.desc',
+    keywordsKey: 'searchPalette.items.deathService.keywords',
+  },
+  {
     id: 'death-apply',
     group: 'services',
     href: '/services/death/apply',
     titleKey: 'searchPalette.items.deathApply.title',
     descKey: 'searchPalette.items.deathApply.desc',
     keywordsKey: 'searchPalette.items.deathApply.keywords',
+  },
+  {
+    id: 'death-correction',
+    group: 'services',
+    href: '/services/death/correction',
+    titleKey: 'searchPalette.items.deathCorrection.title',
+    descKey: 'searchPalette.items.deathCorrection.desc',
+    keywordsKey: 'searchPalette.items.deathCorrection.keywords',
+  },
+  {
+    id: 'death-reprint',
+    group: 'services',
+    href: '/services/death/reprint',
+    titleKey: 'searchPalette.items.deathReprint.title',
+    descKey: 'searchPalette.items.deathReprint.desc',
+    keywordsKey: 'searchPalette.items.deathReprint.keywords',
+  },
+  {
+    id: 'death-search',
+    group: 'services',
+    href: '/services/death/search',
+    titleKey: 'searchPalette.items.deathSearch.title',
+    descKey: 'searchPalette.items.deathSearch.desc',
+    keywordsKey: 'searchPalette.items.deathSearch.keywords',
+  },
+  {
+    id: 'death-cancel',
+    group: 'services',
+    href: '/services/death/cancel',
+    titleKey: 'searchPalette.items.deathCancel.title',
+    descKey: 'searchPalette.items.deathCancel.desc',
+    keywordsKey: 'searchPalette.items.deathCancel.keywords',
   },
   {
     id: 'verify',
@@ -57,6 +130,32 @@ export const CLIENT_SEARCH_INDEX: readonly SearchEntry[] = [
     keywordsKey: 'searchPalette.items.print.keywords',
   },
   {
+    id: 'pay-fee',
+    group: 'services',
+    href: '/pay',
+    titleKey: 'searchPalette.items.payFee.title',
+    descKey: 'searchPalette.items.payFee.desc',
+    keywordsKey: 'searchPalette.items.payFee.keywords',
+  },
+  {
+    id: 'services-directory',
+    group: 'services',
+    href: '/services',
+    titleKey: 'searchPalette.items.servicesDirectory.title',
+    descKey: 'searchPalette.items.servicesDirectory.desc',
+    keywordsKey: 'searchPalette.items.servicesDirectory.keywords',
+  },
+
+  // Guides & Laws (6)
+  {
+    id: 'how-to-apply',
+    group: 'guides',
+    href: '/guides/process',
+    titleKey: 'searchPalette.items.howToApply.title',
+    descKey: 'searchPalette.items.howToApply.desc',
+    keywordsKey: 'searchPalette.items.howToApply.keywords',
+  },
+  {
     id: 'fees-guide',
     group: 'guides',
     href: '/guides/fees-documents',
@@ -73,6 +172,22 @@ export const CLIENT_SEARCH_INDEX: readonly SearchEntry[] = [
     keywordsKey: 'searchPalette.items.lawsGuide.keywords',
   },
   {
+    id: 'statistics',
+    group: 'guides',
+    href: '/laws/statistics',
+    titleKey: 'searchPalette.items.statistics.title',
+    descKey: 'searchPalette.items.statistics.desc',
+    keywordsKey: 'searchPalette.items.statistics.keywords',
+  },
+  {
+    id: 'contact-help',
+    group: 'guides',
+    href: '/help',
+    titleKey: 'searchPalette.items.contactHelp.title',
+    descKey: 'searchPalette.items.contactHelp.desc',
+    keywordsKey: 'searchPalette.items.contactHelp.keywords',
+  },
+  {
     id: 'design-system',
     group: 'guides',
     href: '/design-system',
@@ -80,6 +195,8 @@ export const CLIENT_SEARCH_INDEX: readonly SearchEntry[] = [
     descKey: 'searchPalette.items.designSystem.desc',
     keywordsKey: 'searchPalette.items.designSystem.keywords',
   },
+
+  // Frequently Asked Questions (3)
   {
     id: 'faq-2001',
     group: 'faq',
@@ -103,5 +220,31 @@ export const CLIENT_SEARCH_INDEX: readonly SearchEntry[] = [
     titleKey: 'searchPalette.items.faqTwins.title',
     descKey: 'searchPalette.items.faqTwins.desc',
     keywordsKey: 'searchPalette.items.faqTwins.keywords',
+  },
+
+  // Account & Workspace (3)
+  {
+    id: 'my-applications',
+    group: 'account',
+    href: '/dashboard',
+    titleKey: 'searchPalette.items.myApplications.title',
+    descKey: 'searchPalette.items.myApplications.desc',
+    keywordsKey: 'searchPalette.items.myApplications.keywords',
+  },
+  {
+    id: 'login',
+    group: 'account',
+    href: '/login',
+    titleKey: 'searchPalette.items.login.title',
+    descKey: 'searchPalette.items.login.desc',
+    keywordsKey: 'searchPalette.items.login.keywords',
+  },
+  {
+    id: 'create-account',
+    group: 'account',
+    href: '/user/create',
+    titleKey: 'searchPalette.items.createAccount.title',
+    descKey: 'searchPalette.items.createAccount.desc',
+    keywordsKey: 'searchPalette.items.createAccount.keywords',
   },
 ] as const;

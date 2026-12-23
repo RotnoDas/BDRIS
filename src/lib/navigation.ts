@@ -27,6 +27,13 @@ export const SERVICES_MEGA_MENU: readonly MegaMenuColumn[] = [
     titleKey: 'megaMenu.birth.title',
     items: [
       {
+        id: 'birth-overview',
+        href: '/services/birth',
+        labelKey: 'megaMenu.birth.overview.title',
+        descriptionKey: 'megaMenu.birth.overview.desc',
+        badgeType: 'online',
+      },
+      {
         id: 'birth-apply',
         href: '/services/birth/apply',
         labelKey: 'megaMenu.birth.apply.title',
@@ -48,6 +55,13 @@ export const SERVICES_MEGA_MENU: readonly MegaMenuColumn[] = [
         badgeType: 'officeAssisted',
       },
       {
+        id: 'birth-search',
+        href: '/services/birth/search',
+        labelKey: 'megaMenu.birth.search.title',
+        descriptionKey: 'megaMenu.birth.search.desc',
+        badgeType: 'online',
+      },
+      {
         id: 'birth-cancel',
         href: '/services/birth/cancel',
         labelKey: 'megaMenu.birth.cancel.title',
@@ -60,6 +74,13 @@ export const SERVICES_MEGA_MENU: readonly MegaMenuColumn[] = [
     id: 'death',
     titleKey: 'megaMenu.death.title',
     items: [
+      {
+        id: 'death-overview',
+        href: '/services/death',
+        labelKey: 'megaMenu.death.overview.title',
+        descriptionKey: 'megaMenu.death.overview.desc',
+        badgeType: 'online',
+      },
       {
         id: 'death-apply',
         href: '/services/death/apply',
@@ -79,6 +100,20 @@ export const SERVICES_MEGA_MENU: readonly MegaMenuColumn[] = [
         href: '/services/death/reprint',
         labelKey: 'megaMenu.death.reprint.title',
         descriptionKey: 'megaMenu.death.reprint.desc',
+        badgeType: 'officeAssisted',
+      },
+      {
+        id: 'death-search',
+        href: '/services/death/search',
+        labelKey: 'megaMenu.death.search.title',
+        descriptionKey: 'megaMenu.death.search.desc',
+        badgeType: 'online',
+      },
+      {
+        id: 'death-cancel',
+        href: '/services/death/cancel',
+        labelKey: 'megaMenu.death.cancel.title',
+        descriptionKey: 'megaMenu.death.cancel.desc',
         badgeType: 'officeAssisted',
       },
     ],

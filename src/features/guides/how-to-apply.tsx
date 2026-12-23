@@ -4,11 +4,10 @@ import * as React from 'react';
 import Link from 'next/link';
 import { ArrowRight, CheckCircle2 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
-import { Breadcrumb } from '@/components/ui/breadcrumb';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { CivicIllustration, type CivicIllustrationName } from '@/components/ui/civic-illustration';
-import { StatusChip } from '@/components/ui/status-chip';
+import { PageHeader } from '@/components/ui/page-header';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import type { Locale } from '@/i18n/config';
 import { formatNumber } from '@/lib/format';
@@ -32,24 +31,15 @@ export function HowToApplyView() {
 
   return (
     <div className="pb-16">
-      <section className="nakshi-pattern border-border-subtle bg-surface border-b">
-        <div className="bdris-container pt-4 pb-8">
-          <Breadcrumb
-            items={[
-              { label: tCommon('home'), href: '/' },
-              { label: tNav('guides'), href: '/guides' },
-              { label: t('pageTitle') },
-            ]}
-          />
-          <div className="mt-2 max-w-3xl space-y-2">
-            <StatusChip variant="demo" />
-            <h1 className="heading-display text-brand-dark [[data-contrast=high]_&]:text-white">
-              {t('pageTitle')}
-            </h1>
-            <p className="text-text-secondary max-w-[65ch] text-base">{t('pageLead')}</p>
-          </div>
-        </div>
-      </section>
+      <PageHeader
+        breadcrumbs={[
+          { label: tCommon('home'), href: '/' },
+          { label: tNav('guides'), href: '/guides' },
+          { label: t('pageTitle') },
+        ]}
+        title={t('pageTitle')}
+        lead={t('pageLead')}
+      />
 
       <div className="bdris-container mt-10 space-y-10">
         <ol className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
@@ -58,17 +48,17 @@ export function HowToApplyView() {
               key={key}
               className="border-border-subtle bg-surface flex flex-col rounded-[var(--radius-lg)] border p-5 shadow-[var(--shadow-xs)]"
             >
-              <span className="border-brand-tint-border bg-brand-tint text-brand-dark [[data-contrast=high]_&]:text-brand-primary mb-4 inline-flex w-fit items-center rounded-full border px-3 py-1 text-xs font-bold tabular-nums">
+              <span className="border-brand-tint-border bg-brand-tint text-brand-primary mb-4 inline-flex w-fit items-center rounded-full border px-3 py-1 text-xs font-bold tabular-nums">
                 {tHome('stepPrefix')} {formatNumber(idx + 1, locale)}
               </span>
               <div className="bg-canvas mb-4 flex items-center justify-center rounded-[var(--radius-md)] p-4">
                 <CivicIllustration name={ill} className="h-20" />
               </div>
               <h2 className="text-text-primary text-base font-bold sm:text-lg">
-                {tHome(`steps.${key}.title`)}
+                {t(`steps.${key}.title`)}
               </h2>
               <p className="text-text-secondary mt-2 text-sm leading-relaxed">
-                {tHome(`steps.${key}.desc`)}
+                {t(`steps.${key}.desc`)}
               </p>
             </li>
           ))}

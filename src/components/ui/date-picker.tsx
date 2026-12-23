@@ -2,17 +2,19 @@
 
 import * as React from 'react';
 import * as PopoverPrimitive from '@radix-ui/react-popover';
-import { AlertCircle, Calendar as CalendarIcon, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Calendar as CalendarIcon, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import type { Locale } from '@/i18n/config';
 import { cn } from '@/lib/cn';
 import { formatDigits, formatNumber, formatNumericDate, normalizeAsciiDigits } from '@/lib/format';
+import { ErrorMessage, FieldSuccessMessage } from './error-message';
 
 export interface DatePickerProps {
   id?: string;
   label?: string;
   hint?: string;
   error?: string;
+  success?: boolean | string;
   required?: boolean;
   disabled?: boolean;
   value?: Date | null;
@@ -46,6 +48,7 @@ export function DatePicker({
   label,
   hint,
   error,
+  success,
   required,
   disabled,
   value,
@@ -58,7 +61,9 @@ export function DatePicker({
   const inputId = id ?? generatedId;
   const hintId = `${inputId}-hint`;
   const errorId = error ? `${inputId}-error` : undefined;
-  const describedBy = [hintId, errorId].filter(Boolean).join(' ');
+  const successText = typeof success === 'string' ? success : undefined;
+  const successId = !error && successText ? `${inputId}-success` : undefined;
+  const describedBy = [hintId, errorId, successId].filter(Boolean).join(' ');
 
   const locale = useLocale() as Locale;
   const t = useTranslations('components.datePicker');
@@ -74,6 +79,7 @@ export function DatePicker({
   const [viewYear, setViewYear] = React.useState(initialCursor.getFullYear());
   const [viewMonth, setViewMonth] = React.useState(initialCursor.getMonth());
 
+  const hasSuccess = !error && Boolean(success);
   const textValue =
     draftText !== null ? draftText : selectedDate ? formatNumericDate(selectedDate, locale) : '';
 
@@ -117,7 +123,6 @@ export function DatePicker({
     const fmt = new Intl.DateTimeFormat(locale === 'bn' ? 'bn-BD' : 'en-GB', {
       weekday: 'short',
     });
-    // 2026-12-13 is a Sunday
     return Array.from({ length: 7 }, (_, i) => fmt.format(new Date(2026, 11, 13 + i)));
   }, [locale]);
 
@@ -164,7 +169,7 @@ export function DatePicker({
         </label>
       ) : null}
 
-      <p id={hintId} className="text-text-muted text-sm">
+      <p id={hintId} className="text-text-secondary text-sm">
         {hint ?? t('formatHint')}
       </p>
 
@@ -188,7 +193,9 @@ export function DatePicker({
               'transition-colors duration-150',
               error
                 ? 'border-error bg-error-bg/40'
-                : 'border-border-strong hover:border-brand-primary',
+                : hasSuccess
+                  ? 'border-success bg-success-bg/30'
+                  : 'border-border-strong hover:border-brand-primary',
               disabled && 'bg-surface-subtle text-text-muted cursor-not-allowed opacity-75',
             )}
           />
@@ -198,7 +205,7 @@ export function DatePicker({
               type="button"
               disabled={disabled}
               aria-label={t('openCalendar')}
-              className="text-brand-primary hover:bg-brand-tint absolute right-1.5 flex h-10 w-10 items-center justify-center rounded-[6px] disabled:pointer-events-none disabled:opacity-50"
+              className="text-brand-primary hover:bg-brand-tint absolute right-1.5 flex h-10 w-10 cursor-pointer items-center justify-center rounded-[6px] transition-colors disabled:pointer-events-none disabled:opacity-50"
             >
               <CalendarIcon className="h-5 w-5" aria-hidden="true" />
             </button>
@@ -216,7 +223,7 @@ export function DatePicker({
                 type="button"
                 onClick={handlePrevMonth}
                 aria-label={t('prevMonth')}
-                className="border-border-subtle hover:bg-surface-subtle flex h-9 w-9 items-center justify-center rounded-[6px] border"
+                className="border-border-subtle hover:bg-surface-subtle flex h-9 w-9 cursor-pointer items-center justify-center rounded-[6px] border"
               >
                 <ChevronLeft className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -243,13 +250,13 @@ export function DatePicker({
                 type="button"
                 onClick={handleNextMonth}
                 aria-label={t('nextMonth')}
-                className="border-border-subtle hover:bg-surface-subtle flex h-9 w-9 items-center justify-center rounded-[6px] border"
+                className="border-border-subtle hover:bg-surface-subtle flex h-9 w-9 cursor-pointer items-center justify-center rounded-[6px] border"
               >
                 <ChevronRight className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
 
-            <div className="text-text-muted mb-1 grid grid-cols-7 gap-1 text-center text-xs font-semibold">
+            <div className="text-text-secondary mb-1 grid grid-cols-7 gap-1 text-center text-xs font-semibold">
               {weekdayLabels.map((wd) => (
                 <div key={wd} className="py-1">
                   {wd}
@@ -281,10 +288,10 @@ export function DatePicker({
                     }}
                     aria-pressed={isSelected}
                     className={cn(
-                      'flex h-9 w-9 items-center justify-center rounded-[6px] text-sm font-medium tabular-nums transition-colors',
+                      'flex h-9 w-9 cursor-pointer items-center justify-center rounded-[6px] text-sm font-medium tabular-nums transition-colors',
                       isSelected
                         ? 'bg-brand-primary text-on-brand font-bold'
-                        : 'hover:bg-brand-tint hover:text-brand-dark [html[data-contrast=high]_&]:hover:text-brand-primary',
+                        : 'hover:bg-brand-tint hover:text-brand-primary',
                     )}
                   >
                     {formatNumber(day, locale)}
@@ -304,7 +311,7 @@ export function DatePicker({
                   setDraftText(null);
                   setOpen(false);
                 }}
-                className="text-brand-primary text-sm font-semibold hover:underline"
+                className="text-brand-primary cursor-pointer text-sm font-semibold hover:underline"
               >
                 {t('today')}
               </button>
@@ -315,7 +322,7 @@ export function DatePicker({
                   setDraftText(null);
                   setOpen(false);
                 }}
-                className="text-text-muted hover:text-text-primary text-sm font-medium hover:underline"
+                className="text-text-secondary hover:text-text-primary cursor-pointer text-sm font-medium hover:underline"
               >
                 {t('clear')}
               </button>
@@ -324,16 +331,8 @@ export function DatePicker({
         </PopoverPrimitive.Portal>
       </PopoverPrimitive.Root>
 
-      {error ? (
-        <p
-          id={errorId}
-          role="alert"
-          className="text-error flex items-start gap-1.5 text-sm font-medium"
-        >
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>{error}</span>
-        </p>
-      ) : null}
+      <ErrorMessage id={errorId} message={error} />
+      {!error && successText ? <FieldSuccessMessage id={successId} message={successText} /> : null}
     </div>
   );
 }

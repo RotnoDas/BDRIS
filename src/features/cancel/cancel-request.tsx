@@ -5,15 +5,14 @@ import Link from 'next/link';
 import { AlertTriangle, CheckCircle2, FilePlus2, Printer, Sparkles } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Alert, ErrorSummary, type ErrorSummaryItem } from '@/components/ui/alert';
-import { Breadcrumb } from '@/components/ui/breadcrumb';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { FileUpload, type UploadedDemoFile } from '@/components/ui/file-upload';
 import { Input } from '@/components/ui/input';
+import { PageHeader } from '@/components/ui/page-header';
 import { RadioGroup } from '@/components/ui/radio';
 import { SegmentedNumberInput } from '@/components/ui/segmented-number-input';
 import { Select } from '@/components/ui/select';
-import { StatusChip } from '@/components/ui/status-chip';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/components/ui/toast';
 import type { Locale } from '@/i18n/config';
@@ -21,7 +20,11 @@ import { recordDemoApplication } from '@/lib/demo-auth';
 import { formatDigits, normalizeAsciiDigits } from '@/lib/format';
 import { isBanglaScriptOnly, isValidBdMobile, isValidBrn17, isValidNid } from '@/lib/validation';
 
-export function CancelRequestFlow() {
+export interface CancelRequestFlowProps {
+  initialRecordType?: 'birth' | 'death';
+}
+
+export function CancelRequestFlow({ initialRecordType = 'birth' }: CancelRequestFlowProps) {
   const locale = useLocale() as Locale;
   const t = useTranslations('cancelPage');
   const tCommon = useTranslations('common');
@@ -29,7 +32,7 @@ export function CancelRequestFlow() {
   const tVal = useTranslations('wizard.validation');
   const { toast } = useToast();
 
-  const [recordType, setRecordType] = React.useState<'birth' | 'death'>('birth');
+  const [recordType, setRecordType] = React.useState<'birth' | 'death'>(initialRecordType);
   const [targetNumber, setTargetNumber] = React.useState('');
   const [validNumber, setValidNumber] = React.useState('');
   const [reason, setReason] = React.useState('duplicate');
@@ -42,14 +45,18 @@ export function CancelRequestFlow() {
   const [submittedId, setSubmittedId] = React.useState<string | null>(null);
 
   const handleFillDemo = () => {
-    setRecordType('birth');
-    setTargetNumber('20012691043209992');
-    setValidNumber('20012691043201181');
+    const isDeath = recordType === 'death';
+    setTargetNumber(isDeath ? '20262691088499992' : '20012691043209992');
+    setValidNumber(isDeath ? '20262691088412031' : '20012691043201181');
     setReason('duplicate');
     setExplanation(
-      locale === 'bn'
-        ? 'ভুলক্রমে একই ব্যক্তির নামে পূর্বে একটি এবং পরে আরেকটি ১৭ ডিজিটের জন্ম নিবন্ধন তৈরি হয়েছে; পুরোনো সনদটি বহাল রেখে নতুনটি বাতিলের আবেদন।'
-        : 'Two 17-digit birth registrations were inadvertently created for the same person; requesting cancellation of the duplicate while keeping the original valid record.',
+      isDeath
+        ? locale === 'bn'
+          ? 'ভুলক্রমে মৃত ব্যক্তির নামে দুইটি ১৭ ডিজিটের মৃত্যু নিবন্ধন রেকর্ড তৈরি হয়েছে; মূল সনদটি বহাল রেখে দ্বৈত সনদটি বাতিলের আবেদন।'
+          : 'Two 17-digit death registrations were inadvertently recorded for the same deceased person; requesting cancellation of the duplicate while keeping the original record.'
+        : locale === 'bn'
+          ? 'ভুলক্রমে একই ব্যক্তির নামে পূর্বে একটি এবং পরে আরেকটি ১৭ ডিজিটের জন্ম নিবন্ধন তৈরি হয়েছে; পুরোনো সনদটি বহাল রেখে নতুনটি বাতিলের আবেদন।'
+          : 'Two 17-digit birth registrations were inadvertently created for the same person; requesting cancellation of the duplicate while keeping the original valid record.',
     );
     setApplicantNameBn('মোঃ তানভীর রহমান');
     setApplicantNid('1991269104');
@@ -110,29 +117,22 @@ export function CancelRequestFlow() {
     message,
   }));
 
+  const isDeathInitial = initialRecordType === 'death';
+
   return (
     <div className="pb-16">
-      <section className="no-print nakshi-pattern border-border-subtle bg-surface border-b">
-        <div className="bdris-container pt-4 pb-8">
-          <Breadcrumb
-            items={[
-              { label: tCommon('home'), href: '/' },
-              { label: tNav('services'), href: '/services' },
-              { label: t('pageTitle') },
-            ]}
-          />
-          <div className="mt-2 max-w-3xl space-y-2">
-            <div className="flex flex-wrap gap-2">
-              <StatusChip variant="officeAssisted" />
-              <StatusChip variant="demo" />
-            </div>
-            <h1 className="heading-display text-brand-dark [[data-contrast=high]_&]:text-white">
-              {t('pageTitle')}
-            </h1>
-            <p className="text-text-secondary max-w-[65ch] text-base">{t('pageLead')}</p>
-          </div>
-        </div>
-      </section>
+      <PageHeader
+        breadcrumbs={[
+          { label: tCommon('home'), href: '/' },
+          {
+            label: isDeathInitial ? tNav('deathService') : tNav('birthService'),
+            href: isDeathInitial ? '/services/death' : '/services/birth',
+          },
+          { label: isDeathInitial ? t('deathPageTitle') : t('pageTitle') },
+        ]}
+        title={isDeathInitial ? t('deathPageTitle') : t('pageTitle')}
+        lead={t('pageLead')}
+      />
 
       <div className="bdris-container mt-8 max-w-4xl space-y-6">
         <Card accentTop>

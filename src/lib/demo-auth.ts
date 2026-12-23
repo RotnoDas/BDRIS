@@ -270,12 +270,27 @@ function getDraftsSnapshot(): ActiveDraftSummary[] {
   }
 }
 
+const draftLocalListeners = new Set<() => void>();
+
+export function clearDraftByKey(key: string): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.removeItem(key);
+  } catch {
+    // Ignore storage errors
+  }
+  cachedDraftSig = '';
+  for (const l of draftLocalListeners) l();
+}
+
 function subscribeDraftStorage(listener: () => void): () => void {
   if (typeof window === 'undefined') return () => {};
+  draftLocalListeners.add(listener);
   const handler = () => listener();
   window.addEventListener('storage', handler);
   window.addEventListener('focus', handler);
   return () => {
+    draftLocalListeners.delete(listener);
     window.removeEventListener('storage', handler);
     window.removeEventListener('focus', handler);
   };

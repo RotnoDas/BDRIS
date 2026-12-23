@@ -1,15 +1,17 @@
 'use client';
 
 import * as React from 'react';
+import Image from 'next/image';
+import { useSearchParams } from 'next/navigation';
 import { CheckCircle2, Printer, Search } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { AccessibleDateInput, parseIsoDate } from '@/components/ui/accessible-date-input';
 import { ErrorSummary, type ErrorSummaryItem } from '@/components/ui/alert';
 import { BarcodePlaceholder } from '@/components/ui/barcode-placeholder';
-import { Breadcrumb } from '@/components/ui/breadcrumb';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { PageHeader } from '@/components/ui/page-header';
 import { Select } from '@/components/ui/select';
 import { StatusChip } from '@/components/ui/status-chip';
 import type { Locale } from '@/i18n/config';
@@ -21,6 +23,7 @@ import {
 import { formatDate, formatDigits, formatFeeBDT } from '@/lib/format';
 
 export function PrintCenter() {
+  const searchParams = useSearchParams();
   const locale = useLocale() as Locale;
   const t = useTranslations('printCenter');
   const tCommon = useTranslations('common');
@@ -28,15 +31,39 @@ export function PrintCenter() {
   const tConfirm = useTranslations('wizard.confirmation');
   const allApps = useDemoApplications();
 
+  const paramType = searchParams.get('type');
+  const initialType: 'birth' | 'death' | 'correction' | 'reprint' =
+    paramType === 'death' || paramType === 'correction' || paramType === 'reprint'
+      ? paramType
+      : 'birth';
+  const paramAppId = searchParams.get('appId') ?? '';
+
   const [appType, setAppType] = React.useState<'birth' | 'death' | 'correction' | 'reprint'>(
-    'birth',
+    initialType,
   );
-  const [appId, setAppId] = React.useState('');
-  const [dateIso, setDateIso] = React.useState('');
+  const [appId, setAppId] = React.useState(paramAppId);
+  const [dateIso, setDateIso] = React.useState(() => {
+    if (!paramAppId) return '';
+    return (
+      SEEDED_DEMO_APPLICATIONS.find((a) => a.id.toUpperCase() === paramAppId.toUpperCase())
+        ?.dobIso ?? ''
+    );
+  });
   const [errors, setErrors] = React.useState<Record<string, string>>({});
-  const [previewApp, setPreviewApp] = React.useState<DemoApplicationItem | null>(
-    SEEDED_DEMO_APPLICATIONS[0]!,
-  );
+  const [manualPreview, setManualPreview] = React.useState<DemoApplicationItem | null>(null);
+
+  const previewApp = React.useMemo<DemoApplicationItem | null>(() => {
+    if (manualPreview) return manualPreview;
+    if (paramAppId) {
+      const byId = allApps.find((a) => a.id.toUpperCase() === paramAppId.toUpperCase());
+      if (byId) return byId;
+    }
+    return (
+      allApps.find((a) => a.kind === initialType) ??
+      SEEDED_DEMO_APPLICATIONS[0] ??
+      null
+    );
+  }, [allApps, initialType, manualPreview, paramAppId]);
 
   const loadSample = (kind: 'birth' | 'death' | 'correction') => {
     const match = allApps.find((a) => a.kind === kind) ?? SEEDED_DEMO_APPLICATIONS[0]!;
@@ -44,7 +71,7 @@ export function PrintCenter() {
     setAppId(match.id);
     setDateIso(match.dobIso);
     setErrors({});
-    setPreviewApp(match);
+    setManualPreview(match);
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -59,7 +86,7 @@ export function PrintCenter() {
     setErrors({});
     const cleanId = appId.trim().toUpperCase();
     const matched = allApps.find((a) => a.id.toUpperCase() === cleanId);
-    setPreviewApp(
+    setManualPreview(
       matched ?? {
         id: cleanId,
         kind: appType,
@@ -88,27 +115,15 @@ export function PrintCenter() {
 
   return (
     <div className="pb-16">
-      <section className="no-print nakshi-pattern border-border-subtle bg-surface border-b">
-        <div className="bdris-container pt-4 pb-8">
-          <Breadcrumb
-            items={[
-              { label: tCommon('home'), href: '/' },
-              { label: tNav('services'), href: '/services' },
-              { label: t('pageTitle') },
-            ]}
-          />
-          <div className="mt-2 max-w-3xl space-y-2">
-            <div className="flex flex-wrap gap-2">
-              <StatusChip variant="online" />
-              <StatusChip variant="demo" />
-            </div>
-            <h1 className="heading-display text-brand-dark [[data-contrast=high]_&]:text-white">
-              {t('pageTitle')}
-            </h1>
-            <p className="text-text-secondary max-w-[65ch] text-base">{t('pageLead')}</p>
-          </div>
-        </div>
-      </section>
+      <PageHeader
+        breadcrumbs={[
+          { label: tCommon('home'), href: '/' },
+          { label: tNav('services'), href: '/services' },
+          { label: t('pageTitle') },
+        ]}
+        title={t('pageTitle')}
+        lead={t('pageLead')}
+      />
 
       <div className="bdris-container mt-8 max-w-4xl space-y-6">
         {errorItems.length > 0 ? <ErrorSummary items={errorItems} /> : null}
@@ -179,16 +194,28 @@ export function PrintCenter() {
                 <StatusChip variant={previewApp.status} />
                 <StatusChip variant="demo" label={tConfirm('printWatermark')} />
               </div>
-              <CardTitle as="h2" className="mt-2 font-serif text-xl">
-                {tConfirm('printHeaderTitle')}
-              </CardTitle>
+              <div className="mt-3 flex items-center gap-3">
+                <span className="border-border-subtle flex h-11 w-11 shrink-0 items-center justify-center rounded-full border bg-white p-0.5">
+                  <Image
+                    src="/brand/bdris-logo.png"
+                    alt=""
+                    aria-hidden="true"
+                    width={44}
+                    height={44}
+                    className="h-full w-full object-contain"
+                  />
+                </span>
+                <CardTitle as="h2" className="font-serif text-xl">
+                  {tConfirm('printHeaderTitle')}
+                </CardTitle>
+              </div>
             </CardHeader>
             <CardContent className="space-y-6 pt-6">
               <div className="grid gap-5 md:grid-cols-12">
                 <div className="border-border-subtle bg-canvas grid gap-4 rounded-[var(--radius-md)] border p-5 text-sm sm:grid-cols-2 md:col-span-7">
                   <div className="sm:col-span-2">
-                    <p className="text-text-muted text-xs font-semibold">{t('fieldAppId')}</p>
-                    <p className="text-brand-dark font-mono text-xl font-bold break-all tabular-nums [[data-contrast=high]_&]:text-white">
+                    <p className="text-text-secondary text-xs font-semibold">{t('fieldAppId')}</p>
+                    <p className="text-brand-primary font-mono text-xl font-bold break-all tabular-nums [html[data-contrast=high]_&]:text-white">
                       {formatDigits(previewApp.id, locale)}
                     </p>
                   </div>

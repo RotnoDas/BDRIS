@@ -10,7 +10,7 @@ export function Skeleton({ variant = 'rect', className, ...props }: SkeletonProp
     <div
       aria-hidden="true"
       className={cn(
-        'bg-surface-subtle animate-pulse motion-reduce:animate-none',
+        'bg-border-subtle/75 animate-pulse motion-reduce:animate-none',
         variant === 'text' && 'h-4 rounded-[4px]',
         variant === 'rect' && 'rounded-[var(--radius-sm)]',
         variant === 'circle' && 'rounded-full',

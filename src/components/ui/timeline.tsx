@@ -16,10 +16,12 @@ export interface TimelineEntry {
 
 export interface TimelineProps {
   items: TimelineEntry[];
+  headingAs?: 'h3' | 'h4';
   className?: string;
 }
 
-export function Timeline({ items, className }: TimelineProps) {
+export function Timeline({ items, headingAs = 'h4', className }: TimelineProps) {
+  const Heading = headingAs;
   return (
     <ol className={cn('relative space-y-6', className)}>
       {items.map((item, idx) => {
@@ -42,9 +44,9 @@ export function Timeline({ items, className }: TimelineProps) {
                 'relative z-10 flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2',
                 item.state === 'completed' && 'border-brand-primary bg-brand-primary text-on-brand',
                 item.state === 'current' &&
-                  'border-brand-primary bg-brand-tint text-brand-dark [html[data-contrast=high]_&]:text-brand-primary',
+                  'border-brand-primary bg-brand-tint text-brand-primary ring-brand-tint-border ring-4',
                 item.state === 'warning' && 'border-warning bg-warning-bg text-warning',
-                item.state === 'pending' && 'border-border-strong bg-surface text-text-muted',
+                item.state === 'pending' && 'border-border-strong bg-surface text-text-secondary',
               )}
             >
               {item.state === 'completed' ? (
@@ -60,9 +62,9 @@ export function Timeline({ items, className }: TimelineProps) {
 
             <div className="min-w-0 flex-1 pb-1">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h4 className="text-text-primary text-base font-semibold">{item.title}</h4>
+                <Heading className="text-text-primary text-base font-semibold">{item.title}</Heading>
                 {item.timestamp ? (
-                  <time className="text-text-muted text-sm font-medium tabular-nums">
+                  <time className="text-text-secondary text-sm font-medium tabular-nums">
                     {item.timestamp}
                   </time>
                 ) : null}

@@ -1,12 +1,13 @@
 'use client';
 
 import * as React from 'react';
-import { AlertCircle, CheckCircle2, FileText, Trash2, UploadCloud } from 'lucide-react';
+import { CheckCircle2, FileText, Trash2, UploadCloud } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import type { Locale } from '@/i18n/config';
 import { cn } from '@/lib/cn';
 import { formatNumber } from '@/lib/format';
 import { Button } from './button';
+import { ErrorMessage, FieldSuccessMessage } from './error-message';
 import { Select, type SelectOption } from './select';
 
 export interface UploadedDemoFile {
@@ -24,16 +25,15 @@ export interface FileUploadProps {
   label: string;
   hint?: string;
   error?: string;
+  success?: boolean | string;
   accept?: string;
   allowedExtensions?: readonly string[];
   maxSizeMb?: number;
   multiple?: boolean;
   disabled?: boolean;
-  /** Controlled file list (optional) */
   files?: UploadedDemoFile[];
   initialFiles?: UploadedDemoFile[];
   onFilesChange?: (files: UploadedDemoFile[]) => void;
-  /** Optional document category selector (e.g. EPI Card, Hospital Cert, NID) */
   categoryLabel?: string;
   categoryOptions?: SelectOption[];
   className?: string;
@@ -44,6 +44,7 @@ export function FileUpload({
   label,
   hint,
   error,
+  success,
   accept = '.jpg,.jpeg,.png,.pdf',
   allowedExtensions = ['JPG', 'PNG', 'PDF'],
   maxSizeMb = 2,
@@ -71,6 +72,8 @@ export function FileUpload({
   const [isDragging, setIsDragging] = React.useState(false);
 
   const activeError = error ?? localError ?? undefined;
+  const hasSuccess = !activeError && Boolean(success);
+  const successText = typeof success === 'string' ? success : undefined;
   const maxBytes = maxSizeMb * 1024 * 1024;
 
   const commitFiles = React.useCallback(
@@ -143,7 +146,7 @@ export function FileUpload({
         <label htmlFor={inputId} className="text-text-primary text-base font-semibold">
           {label}
         </label>
-        {hint ? <p className="text-text-muted mt-1 text-sm">{hint}</p> : null}
+        {hint ? <p className="text-text-secondary mt-1 text-sm">{hint}</p> : null}
       </div>
 
       {categoryOptions && categoryOptions.length > 0 ? (
@@ -172,7 +175,11 @@ export function FileUpload({
         className={cn(
           'flex min-w-0 flex-col items-start gap-3 rounded-[var(--radius-lg)] border-2 border-dashed p-5 transition-colors duration-150 sm:flex-row sm:items-center sm:justify-between',
           isDragging && 'border-brand-primary bg-brand-tint/60',
-          activeError ? 'border-error bg-error-bg/40' : 'border-border-strong bg-surface',
+          activeError
+            ? 'border-error bg-error-bg/40'
+            : hasSuccess
+              ? 'border-success bg-success-bg/30'
+              : 'border-border-strong bg-surface hover:border-brand-primary',
           disabled && 'bg-surface-subtle cursor-not-allowed opacity-65',
         )}
       >
@@ -182,13 +189,13 @@ export function FileUpload({
           </div>
           <div className="min-w-0 space-y-0.5">
             <p className="text-text-primary text-base font-medium">{t('dropPrompt')}</p>
-            <p className="text-text-muted text-sm">
+            <p className="text-text-secondary text-sm">
               {t('constraints', {
                 types: allowedExtensions.join(', '),
                 maxMb: formatNumber(maxSizeMb, locale),
               })}
             </p>
-            <p className="text-text-muted text-xs">{t('demoNote')}</p>
+            <p className="text-text-secondary text-xs">{t('demoNote')}</p>
           </div>
         </div>
 
@@ -218,12 +225,8 @@ export function FileUpload({
         </Button>
       </div>
 
-      {activeError ? (
-        <p role="alert" className="text-error flex items-start gap-1.5 text-sm font-medium">
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>{activeError}</span>
-        </p>
-      ) : null}
+      <ErrorMessage message={activeError} />
+      {!activeError && successText ? <FieldSuccessMessage message={successText} /> : null}
 
       {files.length > 0 ? (
         <ul className="space-y-2 pt-1" aria-live="polite">
@@ -243,12 +246,12 @@ export function FileUpload({
                           {file.name}
                         </p>
                         {file.categoryLabel ? (
-                          <span className="bg-brand-tint text-brand-dark [[data-contrast=high]_&]:text-brand-primary max-w-full rounded px-2 py-0.5 text-xs font-semibold break-words">
+                          <span className="bg-brand-tint text-brand-primary max-w-full rounded px-2 py-0.5 text-xs font-semibold break-words">
                             {file.categoryLabel}
                           </span>
                         ) : null}
                       </div>
-                      <p className="text-text-muted flex flex-wrap items-center gap-2 text-xs">
+                      <p className="text-text-secondary flex flex-wrap items-center gap-2 text-xs">
                         <span>{formatKb(file.sizeBytes)}</span>
                         <span>· {file.type}</span>
                         <span className="text-success inline-flex items-center gap-1 font-medium">
@@ -263,7 +266,7 @@ export function FileUpload({
                     disabled={disabled}
                     onClick={() => handleRemove(file.id)}
                     aria-label={t('removeFile', { name: file.name })}
-                    className="text-error hover:bg-error-bg flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-[6px] disabled:opacity-50"
+                    className="text-error hover:bg-error-bg flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-[6px] transition-colors disabled:opacity-50"
                   >
                     <Trash2 className="h-4 w-4" aria-hidden="true" />
                   </button>

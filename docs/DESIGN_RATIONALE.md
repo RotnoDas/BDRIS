@@ -1,126 +1,97 @@
-# BDRIS Concept Redesign — Design Rationale for Competition Judges
+# BDRIS Competition Redesign — Design Rationale for Judges
 
 **Project:** Bangladesh Birth & Death Registration Information System (BDRIS) — Unified Civic Portal Redesign  
 **Target Agencies (Reference Only):** Office of the Registrar General, Birth and Death Registration · Local Government Division  
-**Design Standard:** WCAG 2.2 AA (with AAA High-Contrast mode) · Bangla-First Bilingual (`bn` / `en`) · Mobile-First (`360px`+)  
-**Compliance Note:** Politically neutral, zero live `.gov.bd` API calls, original geometric placeholder emblems, and fictitious sample data clearly tagged throughout.
+**Design Standard:** WCAG 2.2 AA (with AAA High-Contrast mode) · Bangla-First Bilingual (`bn` / `en`) · Mobile-First (`320px`–`1536px`)  
+**Compliance Note:** Politically neutral concept redesign, zero live `.gov.bd` API calls, official circular BDRIS emblem (`public/brand/bdris-logo.png`), and fictitious sample data clearly labelled throughout.
 
 ---
 
 ## 1. Executive Summary
 
-Birth and death registration touches every Bangladeshi citizen across 19 legally mandated public services (Section 18, Act 2004) — from newborn registration and school admission to passports, NID, inheritance, and overseas consular services. Yet a direct read-only audit of the live ecosystem (`bdris.gov.bd`, `everify.bdris.gov.bd`, and `orgbdr.gov.bd`) revealed a fragmented experience: an almost blank homepage, silent staff login traps for ordinary citizens, broken Death Application printing, disabled cancellation links, two stacked mobile hamburgers, English-only verification, and a `71/100` Lighthouse accessibility baseline.
+Birth and death registration underpins 19 legally mandated public services in Bangladesh (Section 18, Birth and Death Registration Act 2004) — from newborn registration, vaccination, and school admission to passports, NID, inheritance, and overseas consular documentation. A read-only audit of the live ecosystem (`bdris.gov.bd`, `everify.bdris.gov.bd`, and `orgbdr.gov.bd`) revealed severe citizen friction: an almost blank homepage, silent staff 2FA login traps for ordinary citizens, broken Death Application printing, disabled cancellation links, stacked unlabelled mobile hamburgers, English-only certificate verification, and a `71/100` Lighthouse accessibility baseline.
 
-This redesign brings **all citizen journeys, instant certificate verification, application tracking, printing, fees, FAQs, and legal guidance into one calm, authoritative, Bangla-first digital public service** — achieving **100 / 100 / 100 / 100 Lighthouse scores across all 30 routes**, **sub-1.1s mobile LCP**, and **zero axe-core accessibility violations**.
+This 8-phase competition redesign unifies **all citizen registration workflows, service guidance, instant certificate verification, public application tracking, record search, A4 printing, fees, FAQs, and legal frameworks into one sovereign, trustworthy, Bangla-first digital public service**. Verified against the production build, the portal achieves **`0` axe-core violations across all 35 page routes (42 audits)** and **100 / 100 / 100 / 100 Lighthouse scores across all 8 measured desktop and mobile runs**, with `0` layout shift (`CLS = 0`) and `0.3s` desktop / `1.2–1.4s` mobile LCP.
 
 ---
 
-## 2. Before / After: Verified Live Problems & Implemented Solutions
+## 2. Problems Identified & Implemented Design Solutions
 
-Every "Before" finding below was confirmed directly on the live sites during Phase 1 research (`docs/PLAN.md`):
+Every "Before" finding below was directly confirmed during Phase 01 live-site and codebase audits (`docs/PROJECT_AUDIT.md`, `docs/PLAN.md`):
 
-| # | Live Area | Confirmed Problem on Live Site (Before) | Implemented Redesign Solution (After) |
+| # | Area | Confirmed Live Problem (Before) | Implemented Competition Solution (After) |
 |---|---|---|---|
-| **1** | **Homepage (`/`)** | Nearly blank box containing only `<h4>হোমপেজ</h4>` with no service directory, verification, fees, notices, or helpline. | Structured civic landing page: hero with 6-card **"What would you like to do?"** selector, inline Quick-Verify widget, 4-step illustrated journey, interactive Documents & Fee Finder, notices, sample stats, and FAQ + `16152` help card. |
-| **2** | **3-Host Fragmentation** | Citizens bounce between `bdris.gov.bd`, `everify.bdris.gov.bd` (English-only, JS `$ is not defined` error, no return nav), and `orgbdr.gov.bd` (fees/FAQs/laws). | Unified single portal with one bilingual toggle, shared design tokens, embedded fee/document guidance inside forms, and consistent `YYYY-MM-DD` / `Intl` date handling. |
-| **3** | **Navigation & Mobile UX** | Flat mixed list mixing services and statutes; two identical unlabelled hamburger menus (`≡`) stacked vertically on mobile; broken empty-`href` `হোম` link. | Max-6 primary navigation (`Services` mega menu, `Track Application`, `Verify Certificate`, `Guides`, `Laws and Policies`, `Contact and Help`), single labelled mobile drawer (`মেনু / Menu`), and `Ctrl+K` command search. |
-| **4** | **Silent Staff Login Traps** | Application Status, Reprint, and Death Correction silently `302`-redirect citizens to a staff 2FA `/login` wall with a blocking `Ctrl+Shift+R` modal and no Home link. | Public no-login **Track Application (`/track`)** and **Reprint (`/services/*/reprint`)** flows; explicit *Online* vs. *Office-Assisted* chips; clean tabbed `/login` with an immediate **"Return to Home"** banner. |
-| **5** | **Dead Links & Broken Death Print** | Certificate Cancellation links are disabled via `.inactiveLink`; `/application/print` only lists Birth applications, breaking Death printing. | Dedicated **Certificate Cancellation Request & Guidance (`/services/birth/cancel`)** and unified **Print Center (`/print`)** generating A4 print-styled packets for Birth, Death, Correction, and Reprint. |
-| **6** | **Step Blindness & Session Loss** | Birth form has no visible step indicator; 30-minute expiry causes abrupt upload failures and total form data loss. | Reusable **Wizard Engine** with named progress stepper, remaining-time estimate, automatic `localStorage` draft autosave, **"Resume saved draft"** banner, My Applications draft cards, and an accessible Session Timeout countdown dialog. |
-| **7** | **Geographic & Script Friction** | Country not defaulted to Bangladesh; City Corp wards sorted lexicographically (`০৩..০৯, ১, ১০..১৯, ২`); mixed Bangla/English digits; weak validation with broken date grids. | Domestic Bangladesh defaulted cleanly with natural numerical ward sorting, dedicated Mission Abroad branch, strict Bangla-script / Latin-script / 17-digit UBRN / 10-13-17 NID / age-gap validators, and GOV.UK-pattern **Error Summary** with focus jump links. |
-| **8** | **Correction Wall of Text** | `/br/correction` dumps 4 dense `***` paragraphs and hard-coded ALL-CAPS English (`FATHER`, `MATERNALGRANDFATHER`) in Bangla mode. | Guided 5-step **Correction Wizard** with concise `01/01/2001` policy callouts, checkbox field picker, Current → Proposed diff review table, live Rules 2018 auto-fee (`BDT 100` DOB / `BDT 50` others), and approval-tier preview (`Local Registrar` vs. `UNO / DDLG`). |
-| **9** | **Unexplained Death Prerequisite** | `/dr/application` demands a Birth Registration Number without explaining why or helping families without a digitized record. | Empathetic Act 2004 prerequisite banner explaining UBRN linking, 1-click demo record lookup, and office-assisted digitization guidance. |
-| **10** | **Accessibility (`71/100`)** | Contrast failures (`4.24:1`), missing `<main>` landmark, static `<html lang="en">` on Bangla pages, skipped headings, and inaccessible bitmap CAPTCHAs. | **100 / 100 Accessibility across all 30 routes** — ≥ `4.5:1` contrast (plus `7:1+` High-Contrast AAA mode), dynamic `lang`, strict `h1→h2→h3` hierarchy, audio-supported plain-text verification challenge, and full keyboard operability. |
+| **1** | **Homepage (`/`)** | Nearly blank page containing only `<h4>হোমপেজ</h4>` with no service overview, search, verification, fees, notices, or helpline. | Sovereign bottle-green Jamdani Hero (`জন্ম ও মৃত্যু নিবন্ধন সেবা`) with intelligent autocomplete search, primary Birth CTA + Verify CTA, bespoke Bangladesh civic illustration & sample certificate visual, 6 Quick Service Actions, inline Quick-Verify widget, balanced 4×4 All Services directory, 3-step How It Works, filterable Notices, sample Statistics, Documents & Fee Finder, and FAQ + `16152` Helpline. |
+| **2** | **No Birth/Death Service Preparation** | Citizens are dropped straight into complex forms without knowing required documents, age-based fees, or office jurisdiction beforehand. | Dedicated **Birth Registration Service Page (`/services/birth`)** and **Death Registration Service Page (`/services/death`)** featuring plain-language 6-topic overviews (2×3 desktop grid + mobile accordion), interactive **Smart Eligibility & Document Guide**, 5-step visual timelines, related services, FAQs, and live sticky Service Summary panels. |
+| **3** | **3-Host Fragmentation** | Citizens juggle `bdris.gov.bd`, `everify.bdris.gov.bd` (English-only, JS errors, no return nav), and `orgbdr.gov.bd` (fees/FAQs/laws). | Single unified portal with consistent bilingual switching (`bn`/`en`), shared sovereign design tokens, embedded fee/document checklists inside both service guides and application wizards, and consistent `YYYY-MM-DD` / `Intl` date formatting. |
+| **4** | **Navigation & Mobile Ergonomics** | Flat cluttered bar mixing services and legal acts; two stacked unlabelled mobile hamburgers (`≡`); broken empty-`href` `হোম` link; cramped mobile chrome. | Strict max-6 primary navigation (`Services` 3-column mega menu, `Track Application`, `Verify Certificate`, `Guides`, `Laws and Policies`, `Contact and Help`), global `Ctrl+K` command palette (`29` bilingual entries), single labelled mobile `মেনু / Menu` drawer, and compressed mobile `প্রবেশগম্যতা` popover preserving above-the-fold hero space. |
+| **5** | **Silent Staff Login Traps** | Application Status, Reprint, and Death Correction silently `302`-redirect ordinary citizens to a staff 2FA `/login` screen with no Home escape. | Public, zero-login **Track Application (`/track`)**, **Verify (`/verify`)**, **Record Search (`/services/*/search`)**, **Reprint (`/services/*/reprint`)**, and **Print Center (`/print`)**; explicit *Online* vs. *Office-Assisted* badges; clean tabbed Citizen/Registrar `/login` with immediate Return-to-Home access. |
+| **6** | **Dead Links & Broken Death Print** | Certificate Cancellation links are disabled via `.inactiveLink`; `/application/print` only supports Birth applications, breaking Death printing. | Complete **Birth & Death Cancellation flows (`/services/birth/cancel`, `/services/death/cancel`)** and unified **A4 Print Center (`/print`)** supporting Birth, Death, Correction, and Reprint packets with `?appId=&type=` deep-linking and dedicated `@page { size: A4 portrait }` CSS. |
+| **7** | **Step Blindness & Form Data Loss** | Live Birth form lacks a clear progress stepper; 30-minute session timeouts wipe entered data mid-upload. | Reusable **Wizard Engine** (`src/components/ui/wizard-engine.tsx`) with named step progress, remaining-time estimate, automatic `localStorage` draft autosave, **"Resume saved draft"** banner, explicit **Clear draft** control, `/dashboard` draft cards, and an accessible Session Timeout countdown dialog. |
+| **8** | **Validation, Script & Geo Friction** | Country not defaulted to Bangladesh; City Corp wards sorted lexicographically (`০৩..০৯, ১, ১০..১৯`); weak validation and inaccessible bitmap CAPTCHAs. | Bangladesh defaulted cleanly with natural numerical ward sorting, dedicated Mission Abroad branch, Bangla-only & Latin-only name validators, 17-digit UBRN & 10/13/17-digit NID validators, parent-child age gap checks, GOV.UK-pattern **Error Summary** with focus links, and audio-supported plain-text verification challenges. |
+| **9** | **Correction Wall of Text & Unexplained Death Prerequisite** | `/br/correction` dumps dense paragraphs with ALL-CAPS English constants (`FATHER`, `MATERNALGRANDFATHER`); `/dr/application` demands a UBRN without explaining why. | Guided 5-step **Correction Wizard** with Current → Proposed diff table, Rules 2018 auto-fee (`BDT 100` DOB / `BDT 50` others), and approval-tier preview; empathetic Act 2004 UBRN prerequisite callout and 1-click lookup on Death Registration. |
+| **10** | **Accessibility (`71/100`) & Heavy Runtime** | Contrast failures (`4.24:1`), missing landmarks, static `<html lang="en">` on Bangla pages, skipped heading levels, and clunky layouts on small phones. | **`0` axe-core violations across all 35 routes (`42` audits)**, **100/100 Lighthouse Accessibility & Performance** on desktop & mobile, WCAG AAA High-Contrast mode (`≥ 7:1`), `100% / 112% / 125%` Bangla-localized text scaling, and pure CSS `180–220ms` micro-interactions (`0` `motion/react` bundle overhead). |
 
 ---
 
-## 3. Core Design Principles
+## 3. Sovereign Visual Identity & Design Principles
 
-1. **Dignified Civic Authority (Zero SaaS Gimmicks):** Inspired by GOV.UK, gov.sg, eesti.ee, and USWDS — generous whitespace, left-aligned scannable typography, crisp hairlines, soft restrained elevation, and zero purple gradients, glassmorphism, emoji, or stock portraits.
-2. **Authentic Bangladeshi Visual Identity:** Anchored in bottle green (`#006A4E`) and deep emerald (`#00452F`), punctuated sparingly by flag crimson (`#F42A41`) strictly as a subtle brand accent and gold (`#B8892B`) strictly for non-text decoration, layered over an ultra-faint Nakshi/Jamdani geometric pattern.
-3. **Bangla-First Typography & Ergonomics:** Default Bangla (`bn`) experience powered by **Noto Sans Bengali** (UI/body at `17–18px`, `1.7` line-height) and **Noto Serif Bengali** (formal display headings), paired cleanly with **Inter** and **Source Serif 4** for English, with `Intl` Bengali numeral formatting while accepting both Bangla (`০–৯`) and Latin (`0–9`) digits seamlessly in every numeric input.
-4. **Progressive Disclosure & Policy at Point of Need:** Citizens never have to hunt through separate PDFs to know whether registration is Free (`0–45d`), `BDT 25` (`46d–5y`), or `BDT 50` (`5+y`) — fees and required documents adapt live inside the wizard sidebar as soon as Date of Birth is entered.
-5. **Lightweight for Low-End Android on Slow Data:** Static vector illustrations, zero bloated media payloads, instant SSR hero paint (`LCP 1.06s` on Home and `0.65s` on Birth Wizard under 4× mobile CPU throttling), and zero horizontal overflow down to `360px`.
-
----
-
-## 4. Key Citizen User Flows
-
-### A. 8-Step Birth Registration Flow (`/services/birth/apply`)
-
-```mermaid
-flowchart LR
-    S1["1. Office / Mission"] --> S2["2. Person Details"]
-    S2 --> S3["3. Parents' UBRN"]
-    S3 --> S4["4. Cascading Addresses"]
-    S4 --> S5["5. Applicant Info"]
-    S5 --> S6["6. Age-Based Docs"]
-    S6 --> S7["7. Review + 6-Digit OTP"]
-    S7 --> S8["8. Confirmation + A4 Print / ePay"]
-```
-
-- **Autosave & Continuity:** Every edit persists locally in `localStorage`, surfacing both an in-wizard **Resume saved draft** banner and a live draft card inside **My Applications (`/dashboard`)**.
-- **Strict Validation:** Enforces Bangla-only script in Bangla names, Latin-only in English names, 17-digit UBRNs, 10/13/17-digit NIDs, `01XXXXXXXXX` mobile numbers, no future dates, and parents ≥ 12 years older than child.
-
-### B. 7-Step Death Registration Flow (`/services/death/apply`)
-
-```mermaid
-flowchart LR
-    D1["1. UBRN Prereq & Deceased"] --> D2["2. Death Date, Place & Cause"]
-    D2 --> D3["3. Addresses"]
-    D3 --> D4["4. Informant NID"]
-    D4 --> D5["5. Medical / Burial Proof"]
-    D5 --> D6["6. Review + OTP"]
-    D6 --> D7["7. Confirmation + A4 Print"]
-```
-
-### C. Unified Verification (`/verify`), Public Tracking (`/track`), Correction & Print (`/print`)
-
-- **Verify Certificate (`/verify`):** Single page with Birth (UBRN) | Death (UDRN) tabs, 4-4-4-5 segmented 17-digit input with live digit counter, `YYYY-MM-DD` date input, and screen-reader/audio-supported plain-text verification challenge.
-- **Track Application (`/track`):** Login-free status lookup rendering a 5-stage visual timeline (*Submitted → Local Registrar Review → Fee Paid → Approved → Certificate Ready*) with contextual next actions.
-- **Record Correction (`/services/*/correction`):** 5-step wizard reusing the exact wizard engine with side-by-side Current vs. Proposed diff table and Rules 2018 auto-fee & approval authority preview.
-- **Standalone Print Center (`/print`):** Supports Birth, Death, Correction, and Reprint packets with dedicated `@page { size: A4 portrait }` print CSS.
+1. **Unmistakably Bangladeshi Civic Authority (Zero SaaS Clichés):** Grounded in institutional bottle green (`#005844`), secondary emerald (`#087A60`), and deep sovereign forest (`#003E30`), accented sparingly with flag crimson (`#C82035`) and decorative heritage gold (`#B8892B`, never text), layered over whisper-quiet inline SVG **Jamdani / Nakshi** diamond patterns (`< 600 bytes`). Zero purple gradients, glassmorphism, emoji chrome, or stock portraits.
+2. **Bangla-First Typography Without Glyph Clipping:** Default Bangla (`bn`) powered by **Noto Sans Bengali** (`17–18px` body, generous `1.7` line-height protecting vowel signs *matra/kar/fola*) and **Noto Serif Bengali** (formal institutional headings), paired seamlessly with **Inter** and **Source Serif 4** for English, with `tabular-nums` for UBRNs, dates, and fees.
+3. **Dedicated Desktop & Mobile Ergonomics:** Mobile layouts are never shrunk desktop grids — e.g., `/services/birth` uses a 2×3 Overview grid + sticky `8+4` Service Summary rail on desktop, while switching on mobile to a compact Quick-Metrics Strip, collapsible Overview Accordion, full-width checklist cards, and a dual-`IntersectionObserver` + `scrollY > 360` scroll-triggered mobile CTA dock that never obscures the Hero or Footer.
+4. **Restrained, Purposeful Motion (`150–300ms`):** Hardware-accelerated pure CSS keyframes for accordions, mega menu, mobile drawer, dialogs, and wizard step transitions, plus subtle press feedback and card elevation — automatically disabled under `prefers-reduced-motion: reduce`.
 
 ---
 
-## 5. Accessibility Statement & QA Verification Summary (WCAG 2.2 AA)
+## 4. Practical Citizen Innovations
 
-| Verification Area | Standard / Target | Verified Result |
+1. **Smart Eligibility & Document Guide (`/services/birth`):** Citizens answer 4 plain-language questions (*Age group: `০–৪৫ দিন` / `৪৬ দিন–৫ বছর` / `৫ বছরের বেশি`*, *Place of birth*, *Applicant relationship*, *Registration location*) to generate a personalized, locally persisted document checklist (`আবশ্যক` / `সহায়ক` / `অনলাইনের পর` / `প্রস্তুত`) and Rules 2018 sample fee estimate before ever starting the form.
+2. **Real-Time Live Bilingual Certificate Preview (`/services/birth/apply`):** As citizens enter Bangla and English names, date of birth, parents, and registration office, an official-styled certificate specimen bearing the circular BDRIS emblem updates live beside the form — catching spelling discrepancies before submission instead of requiring costly post-issuance corrections.
+3. **Adaptive `01/01/2001` Policy Guidance & Bangla Typing Hint:** Entering a birth date on or after `01/01/2001` dynamically surfaces the statutory parental 17-digit UBRN requirement right at the relevant step, alongside gentle Bangla/English script reminders.
+4. **End-to-End Local Citizen Continuity:** Submitting a demo Birth or Death application persists locally so citizens can immediately view it in **My Applications (`/dashboard`)**, track it on **`/track`**, and open a pre-populated A4 packet in **`/print`**.
+
+---
+
+## 5. Accessibility & Performance Summary (Actual Measured Results)
+
+All measurements were executed against the optimized Next.js production build (`next build && next start`) during Phase 08 (full breakdown in [FINAL_QA_REPORT.md](FINAL_QA_REPORT.md)):
+
+| Verification Dimension | Target | Measured Production Result |
 |---|---|---|
-| **Color Contrast (Standard Light Theme)** | WCAG 2.2 AA (`≥ 4.5:1` text, `≥ 3:1` UI) | **Pass** — `#1F2933` on `#FFFFFF` (`14.7:1`), `#006A4E` on `#FFFFFF` (`6.5:1`), `#00452F` on `#E8F3EE` (`10.2:1`), `#B42318` error (`6.3:1`). |
-| **High-Contrast Mode (`উচ্চ কনট্রাস্ট`)** | WCAG 2.2 AAA (`≥ 7:1`) | **Pass** — persistent dark surface (`#0B0F14`) with pure white (`#FFFFFF`, `19.1:1`) and mint accent (`#7CFFB2`, `14.2:1`). |
-| **Text Resizing (`অ- / অ / অ+`)** | 100% / 112.5% / 125% without clipping | **Pass** — persisted across visits in `localStorage`. |
-| **Axe-Core / Lighthouse Accessibility** | 0 serious/critical issues on every route | **30 / 30 routes score 100 Accessibility** (0 failed audits, 0 `heading-order`, 0 `aria-progressbar-name`, 0 `target-size` issues). |
-| **Mobile Performance (4× CPU Throttling)** | Mobile Lighthouse ≥ 90 | **Home:** LCP `1058 ms`, CLS `0.00`, TBT `~0 ms`; **Birth Wizard:** LCP `647 ms`, CLS `0.00`, TBT `~0 ms`; **100 / 100 / 100 / 100** across all 4 Lighthouse categories. |
-| **Keyboard-Only Navigation** | Full operation without mouse, 0 traps | **Pass** — Skip link, dual-layer focus rings, Radix menus/dialogs, step-transition focus management, and full Birth & Death wizard keyboard traversal verified. |
-| **Motion & Reduced Motion** | `150–250ms` transitions + reduced motion | **Pass** — `<MotionConfig reducedMotion="user">` + CSS `@media (prefers-reduced-motion: reduce)` disables animations globally. |
-| **Bilingual Proofreading** | Zero hard-coded UI strings | **1,507 keys** exported cleanly with 100% `bn`/`en` parity in [docs/BANGLA_REVIEW.md](BANGLA_REVIEW.md). |
+| **Axe-Core (`4.10.3`, WCAG 2.2 AA + Best Practices)** | `0` serious/critical violations | **`0` total violations, `0` serious/critical** across **`42` audits** (all `35` desktop routes + `5` mobile + `2` High Contrast) |
+| **Lighthouse — Performance** | `90+` | **`100`** on all `8/8` measured runs (`Desktop LCP 0.3s`, `Mobile LCP 1.2–1.4s`, `CLS 0`, `Mobile TBT 20–50ms`) |
+| **Lighthouse — Accessibility** | `95+` | **`100`** on all `8/8` measured runs |
+| **Lighthouse — Best Practices** | `95+` | **`100`** on all `8/8` measured runs |
+| **Lighthouse — SEO** | `90+` | **`100`** on all `8/8` measured runs |
+| **Contrast (Light Theme / High Contrast AAA)** | `≥ 4.5:1` AA / `≥ 7:1` AAA | Verified: `#172B24` on `#FFFFFF` (`14.56:1`), `#005844` on `#FFFFFF` (`8.57:1`), `#52645C` on `#FFFFFF` (`6.29:1`); High Contrast `#FFFFFF` on `#080D0B` (`19.5:1`) & `#7CFFB2` (`15.8:1`) |
+| **Bilingual Completeness** | `0` hard-coded strings | **`2,062` `bn` / `2,062` `en` keys (`100%` parity)** |
+| **10-Viewport Responsiveness** | `0px` horizontal overflow | Verified across `320, 360, 375, 390, 414, 768, 1024, 1280, 1440, 1536px` + `125%` zoom |
 
 ---
 
-## 6. Design Token Reference
+## 6. Design Token Reference (v2 Sovereign System)
 
-Full specification lives in [docs/DESIGN_TOKENS.md](DESIGN_TOKENS.md) and `src/app/globals.css`:
+Full specification lives in [DESIGN_TOKENS.md](DESIGN_TOKENS.md) and [src/app/globals.css](../src/app/globals.css):
 
-| Token Category | Token / CSS Variable | Value (Light Theme) | Usage Rule |
-|---|---|---|---|
-| **Primary Brand** | `--color-brand-primary` | `#006A4E` | Primary actions, active nav borders, step indicators (`6.5:1` on white) |
-| **Dark Brand** | `--color-brand-dark` | `#00452F` | Hero headings, hover states, footer band (`11.2:1` on white) |
-| **Brand Tint** | `--color-brand-tint` | `#E8F3EE` | Callout panels, active badges, live fee summary surface |
-| **Flag Red Accent** | `--color-accent-red` | `#F42A41` | Tiny official-strip accent bar only — never large fills or body text |
-| **Decorative Gold** | `--color-accent-gold` | `#B8892B` | Subtle emblem/decorative ornament only — never used for text |
-| **Neutral Text** | `--color-text-primary` / `--color-text-secondary` | `#1F2933` / `#4A5568` | Body copy and secondary descriptions (`≥ 7:1` / `≥ 6.4:1`) |
-| **Surfaces & Borders** | `--color-canvas` / `--color-surface` / `--color-border-subtle` | `#F8FAFC` / `#FFFFFF` / `#D9E2EC` | Calm page canvas, crisp cards, accessible `1.5px` input borders (`#7B8794`) |
-| **Semantic Status** | `--color-error` / `--color-success` / `--color-warning` / `--color-info` | `#B42318` / `#067647` / `#9A5B00` / `#1D4ED8` | Always paired with icons and explicit text labels (never color alone) |
-| **Typography** | `--font-sans` / `--font-serif` / `--font-mono` | Noto Sans Bengali + Inter / Noto Serif Bengali + Source Serif 4 / JetBrains Mono | `16–18px` body, `1.7` Bangla line-height, `tabular-nums` for UBRNs & fees |
-| **Layout & Radii** | Container / Scale / Radii | `1280px` max, `8px` spacing scale, `8px / 10px / 12px` radii | 12-column responsive grid, `44–48px` minimum touch targets |
+| Token Category | CSS Variable | Light Value | High-Contrast Value | Usage Rule |
+|---|---|---|---|---|
+| **Primary Green** | `--color-brand-primary` | `#005844` (`8.57:1`) | `#7CFFB2` (`15.8:1`) | Primary CTAs, headings, active nav & step progress |
+| **Secondary Green** | `--color-brand-secondary` | `#087A60` (`5.16:1`) | `#5EEAD4` | Secondary highlights, eyebrow accents, active icons |
+| **Sovereign Forest** | `--color-brand-dark` | `#003E30` (`11.82:1`) | `#080D0B` | Official strip, hero surface, institutional footer |
+| **Brand Tint** | `--color-brand-tint` | `#EAF4F0` | `#122B21` | Selected pills, callout wells, subtle badges |
+| **Accent Red** | `--color-accent-red` | `#C82035` (`5.75:1`) | `#FF8A96` | Civic bar, emblem accent, destructive states |
+| **Heritage Gold** | `--color-accent-gold` | `#B8892B` | `#E5C77B` | Decorative trim & Jamdani weave only (**never text**) |
+| **Canvas / Surface** | `--color-canvas` / `--color-surface` | `#F7F9F8` / `#FFFFFF` | `#080D0B` / `#101916` | Page background and elevated cards |
+| **Text Neutrals** | `--color-text-primary` / `-secondary` | `#172B24` / `#52645C` | `#FFFFFF` / `#E2ECE7` | Body copy, labels, captions, helper hints |
+| **Borders** | `--color-border-subtle` / `-strong` | `#DDE7E2` / `#6B7E76` | `#FFFFFF` / `#FFFFFF` | Dividers (`1px`) and `≥ 3:1` input outlines (`1.5px`) |
+| **Semantic Status** | `--color-success` / `-warning` / `-error` / `-info` | `#066C55` / `#9A3B0A` / `#B41D30` / `#1A4B8C` | `#7CFFB2` / `#FFE082` / `#FF8A96` / `#7DD3FC` | Always paired with icons and explicit text labels |
+| **Typography** | `--font-sans` / `--font-serif` / `--font-mono` | Noto Sans Bengali + Inter / Noto Serif Bengali + Source Serif 4 / JetBrains Mono | Same | `17–18px` Bangla body, `1.7` line-height, `tabular-nums` |
 
 ---
 
-## 7. Multi-Viewport Screenshot Gallery (`docs/screenshots/`)
+## 7. Four Final Competition Reference Screens (`docs/competition/`)
 
-Full-page screenshots captured on the production build across all 4 breakpoints (`360px`, `768px`, `1280px`, `1536px`) in both Bangla (`bn`) and English (`en`):
-
-- **Home (`/`):** `home-bn-360.png`, `home-bn-768.png`, `home-bn-1280.png`, `home-bn-1536.png` · `home-en-360.png`, `home-en-768.png`, `home-en-1280.png`, `home-en-1536.png`
-- **Birth Registration Wizard (`/services/birth/apply`):** `birth-wizard-bn-360.png`, `birth-wizard-bn-768.png`, `birth-wizard-bn-1280.png`, `birth-wizard-bn-1536.png` · `birth-wizard-en-360.png`, `birth-wizard-en-768.png`, `birth-wizard-en-1280.png`, `birth-wizard-en-1536.png`
-- **Verify, Track, Dashboard & Statistics (`1280px`):** `verify-bn-1280.png`, `verify-en-1280.png`, `track-bn-1280.png`, `track-en-1280.png`, `dashboard-bn-1280.png`, `dashboard-en-1280.png`, `statistics-bn-1280.png`, `statistics-en-1280.png`
+1. **`docs/competition/01_Homepage_Desktop.png`** — Homepage Desktop (`1440px`, Bangla default)
+2. **`docs/competition/02_Homepage_Mobile.png`** — Homepage Mobile (`390px`, Bangla default)
+3. **`docs/competition/03_Birth_Service_Desktop.png`** — Birth Registration Service Desktop (`1440px`, Bangla default)
+4. **`docs/competition/04_Birth_Service_Mobile.png`** — Birth Registration Service Mobile (`390px`, Bangla default)

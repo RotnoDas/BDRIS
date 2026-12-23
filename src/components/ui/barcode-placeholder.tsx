@@ -49,7 +49,7 @@ export function BarcodePlaceholder({ code, className }: BarcodePlaceholderProps)
   return (
     <div
       className={cn(
-        'border-border-subtle flex max-w-full min-w-0 flex-wrap items-center gap-4 rounded-[var(--radius-md)] border bg-white p-4 text-[#1F2933]',
+        'border-border-subtle flex max-w-full min-w-0 flex-wrap items-center gap-4 rounded-[var(--radius-md)] border bg-white p-4 text-[#172B24]',
         className,
       )}
     >
@@ -62,7 +62,7 @@ export function BarcodePlaceholder({ code, className }: BarcodePlaceholderProps)
         aria-label={t('qrAlt')}
         className="shrink-0"
       >
-        <rect width="90" height="90" rx="6" fill="#FFFFFF" stroke="#D9E2EC" />
+        <rect width="90" height="90" rx="6" fill="#FFFFFF" stroke="#DDE7E2" />
         {/* 3 Finder patterns */}
         <rect
           x="6"
@@ -71,10 +71,10 @@ export function BarcodePlaceholder({ code, className }: BarcodePlaceholderProps)
           height="22"
           rx="2"
           fill="none"
-          stroke="#00452F"
+          stroke="#003E30"
           strokeWidth="3.5"
         />
-        <rect x="12" y="12" width="10" height="10" fill="#006A4E" />
+        <rect x="12" y="12" width="10" height="10" fill="#005844" />
         <rect
           x="62"
           y="6"
@@ -82,10 +82,10 @@ export function BarcodePlaceholder({ code, className }: BarcodePlaceholderProps)
           height="22"
           rx="2"
           fill="none"
-          stroke="#00452F"
+          stroke="#003E30"
           strokeWidth="3.5"
         />
-        <rect x="68" y="12" width="10" height="10" fill="#006A4E" />
+        <rect x="68" y="12" width="10" height="10" fill="#005844" />
         <rect
           x="6"
           y="62"
@@ -93,10 +93,10 @@ export function BarcodePlaceholder({ code, className }: BarcodePlaceholderProps)
           height="22"
           rx="2"
           fill="none"
-          stroke="#00452F"
+          stroke="#003E30"
           strokeWidth="3.5"
         />
-        <rect x="12" y="68" width="10" height="10" fill="#006A4E" />
+        <rect x="12" y="68" width="10" height="10" fill="#005844" />
         {qrCells.map((cell) => (
           <rect
             key={`${cell.r}-${cell.c}`}
@@ -105,14 +105,14 @@ export function BarcodePlaceholder({ code, className }: BarcodePlaceholderProps)
             width="6"
             height="6"
             rx="1"
-            fill="#1F2933"
+            fill="#172B24"
           />
         ))}
       </svg>
 
       {/* Placeholder Linear Barcode */}
       <div className="min-w-0 flex-1 space-y-1.5">
-        <p className="text-[11px] font-bold tracking-wider text-[#52606D] uppercase">
+        <p className="text-[11px] font-bold tracking-wider text-[#52645C] uppercase">
           {t('barcodeLabel')}
         </p>
         <svg
@@ -122,10 +122,10 @@ export function BarcodePlaceholder({ code, className }: BarcodePlaceholderProps)
           aria-label={t('barcodeAlt')}
         >
           {bars.map((bar, idx) => (
-            <rect key={idx} x={bar.x} y="2" width={bar.w} height="38" fill="#1F2933" />
+            <rect key={idx} x={bar.x} y="2" width={bar.w} height="38" fill="#172B24" />
           ))}
         </svg>
-        <p className="font-mono text-xs font-semibold tracking-wider break-all text-[#1F2933] tabular-nums">
+        <p className="font-mono text-xs font-semibold tracking-wider break-all text-[#172B24] tabular-nums">
           {code}
         </p>
       </div>

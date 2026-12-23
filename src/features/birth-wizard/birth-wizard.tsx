@@ -1,13 +1,16 @@
 'use client';
 
 import * as React from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 import {
   CheckCircle2,
+  ChevronDown,
   Copy,
   CreditCard,
   Edit3,
   FilePlus2,
+  Keyboard,
   Printer,
   RotateCcw,
   Send,
@@ -32,6 +35,7 @@ import { Timeline } from '@/components/ui/timeline';
 import { useToast } from '@/components/ui/toast';
 import { useWizard, WizardShell, type WizardStepConfig } from '@/components/ui/wizard-engine';
 import type { Locale } from '@/i18n/config';
+import { recordDemoApplication } from '@/lib/demo-auth';
 import { useIsDemoPaid } from '@/lib/demo-submissions';
 import {
   formatDate,
@@ -54,6 +58,7 @@ import {
   validateAddressObject,
   type BirthFormData,
 } from './birth-schema';
+import { LiveCertificatePreview } from './live-certificate-preview';
 
 const BIRTH_DRAFT_KEY = 'bdris.draft.birth.v1';
 const DEMO_APP_ID = 'BDRIS-2026-BR-10421';
@@ -70,6 +75,7 @@ export function BirthWizard() {
 
   const [otpSent, setOtpSent] = React.useState(false);
   const [otpError, setOtpError] = React.useState<string | undefined>();
+  const [mobileSummaryOpen, setMobileSummaryOpen] = React.useState(false);
   const isPaidDemo = useIsDemoPaid(DEMO_APP_ID);
 
   const translateErr = React.useCallback((code: string) => tWiz(`validation.${code}`), [tWiz]);
@@ -208,6 +214,34 @@ export function BirthWizard() {
     storageKey: BIRTH_DRAFT_KEY,
     initialData: INITIAL_BIRTH_DATA,
     steps,
+    onSubmitFinal: (finalData) => {
+      const mission = OVERSEAS_MISSIONS.find((m) => m.id === finalData.missionCountry);
+      const bracket = computeAgeBracket(finalData.dob);
+      const finalFee = computeSampleFeeBdt(bracket, finalData.officeType === 'mission');
+      const geoBn = resolveGeoLabel(finalData.birthplaceAddress, 'bn');
+      const geoEn = resolveGeoLabel(finalData.birthplaceAddress, 'en');
+      recordDemoApplication({
+        id: DEMO_APP_ID,
+        kind: 'birth',
+        applicantNameBn: `${finalData.firstNameBn} ${finalData.lastNameBn}`.trim(),
+        applicantNameEn: `${finalData.firstNameEn} ${finalData.lastNameEn}`.trim(),
+        submittedDateIso: new Date().toISOString().slice(0, 10),
+        dobIso: finalData.dob || '2026-11-15',
+        officeBn:
+          finalData.officeType === 'mission' && mission
+            ? mission.missionBn
+            : [geoBn.union, geoBn.upazila, geoBn.district].filter(Boolean).join(', ') ||
+              'ঢাকা উত্তর সিটি কর্পোরেশন (নমুনা)',
+        officeEn:
+          finalData.officeType === 'mission' && mission
+            ? mission.missionEn
+            : [geoEn.union, geoEn.upazila, geoEn.district].filter(Boolean).join(', ') ||
+              'Dhaka North City Corporation (Sample)',
+        status: finalFee === 0 ? 'inReview' : 'pending',
+        feeBdt: finalFee,
+        feePaid: finalFee === 0,
+      });
+    },
   });
 
   const { data, errors, updateData, clearFieldError } = wizard;
@@ -414,47 +448,96 @@ export function BirthWizard() {
 
   const ageBracketKey = isMission ? 'abroad' : ageBracket;
 
+  const isPost2001Birth = React.useMemo(() => {
+    const parsed = parseIsoDate(data.dob);
+    return !parsed || parsed >= new Date(2001, 0, 1);
+  }, [data.dob]);
+
   const contextualSidebar = (
-    <Card accentTop>
-      <CardHeader className="pb-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+    <>
+      <LiveCertificatePreview
+        data={data}
+        genderLabel={genderLabel}
+        officeTypeLabel={officeTypeLabel}
+      />
+
+      <Card accentTop>
+        <CardHeader className="pb-3">
           <CardTitle as="h3" className="text-base">
             {t('sidebar.title')}
           </CardTitle>
-          <StatusChip variant="demo" />
-        </div>
-      </CardHeader>
-      <CardContent className="space-y-4 text-sm">
-        <div className="border-brand-tint-border bg-brand-tint rounded-[var(--radius-sm)] border p-3.5">
-          <p className="text-brand-dark [[data-contrast=high]_&]:text-brand-primary text-xs font-bold tracking-wider uppercase">
-            {t('sidebar.sampleFee')}
-          </p>
-          <p className="text-brand-dark mt-0.5 font-serif text-2xl font-bold tabular-nums [[data-contrast=high]_&]:text-white">
-            {feeDisplay}
-          </p>
-          <p className="text-text-secondary mt-1 text-xs">
-            {t('sidebar.ageBracket')}: <strong>{tFee(`brackets.${ageBracketKey}.tab`)}</strong>
-          </p>
-        </div>
-
-        <div className="border-border-subtle space-y-2 border-t pt-3">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-text-muted">{t('sidebar.officeSelected')}</span>
-            <span className="text-text-primary text-right font-semibold">{officeTypeLabel}</span>
+        </CardHeader>
+        <CardContent className="space-y-4 text-sm">
+          <div className="border-brand-tint-border bg-brand-tint rounded-[var(--radius-sm)] border p-3.5">
+            <p className="text-brand-primary text-xs font-bold tracking-wider uppercase">
+              {t('sidebar.sampleFee')}
+            </p>
+            <p className="text-brand-primary mt-0.5 font-serif text-2xl font-bold tabular-nums [html[data-contrast=high]_&]:text-white">
+              {feeDisplay}
+            </p>
+            <p className="text-text-secondary mt-1 text-xs">
+              {t('sidebar.ageBracket')}: <strong>{tFee(`brackets.${ageBracketKey}.tab`)}</strong>
+            </p>
           </div>
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-text-muted">{t('sidebar.docsAttached')}</span>
+
+          <div className="border-border-subtle space-y-2 border-t pt-3">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-text-secondary">{t('sidebar.officeSelected')}</span>
+              <span className="text-text-primary text-right font-semibold">{officeTypeLabel}</span>
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-text-secondary">{t('sidebar.docsAttached')}</span>
+              <span className="text-text-primary font-semibold tabular-nums">
+                {formatNumber(data.documents.length, locale)}
+              </span>
+            </div>
+          </div>
+
+          <p className="border-border-subtle text-text-secondary border-t pt-3 text-xs leading-relaxed">
+            {t('sidebar.demoNote')}
+          </p>
+        </CardContent>
+      </Card>
+    </>
+  );
+
+  const mobileSummaryBar = (
+    <div className="border-brand-tint-border bg-surface rounded-[var(--radius-md)] border shadow-[var(--shadow-xs)]">
+      <button
+        type="button"
+        aria-expanded={mobileSummaryOpen}
+        onClick={() => setMobileSummaryOpen((p) => !p)}
+        className="flex min-h-[48px] w-full cursor-pointer items-center justify-between gap-3 px-4 py-2.5 text-left text-sm"
+      >
+        <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
+          <span className="text-brand-primary font-bold tabular-nums">
+            {t('sidebar.sampleFee')}: {feeDisplay}
+          </span>
+          <span className="text-text-secondary text-xs">
+            · {tFee(`brackets.${ageBracketKey}.tab`)}
+          </span>
+        </div>
+        <ChevronDown
+          className={`text-brand-primary h-4 w-4 shrink-0 transition-transform duration-150 ${mobileSummaryOpen ? 'rotate-180' : ''}`}
+          aria-hidden="true"
+        />
+      </button>
+      {mobileSummaryOpen ? (
+        <div className="border-border-subtle space-y-2 border-t px-4 py-3 text-xs">
+          <div className="flex justify-between gap-2">
+            <span className="text-text-secondary">{t('sidebar.officeSelected')}</span>
+            <span className="text-text-primary font-semibold">{officeTypeLabel}</span>
+          </div>
+          <div className="flex justify-between gap-2">
+            <span className="text-text-secondary">{t('sidebar.docsAttached')}</span>
             <span className="text-text-primary font-semibold tabular-nums">
               {formatNumber(data.documents.length, locale)}
             </span>
           </div>
+          <p className="text-text-secondary pt-1">{t('sidebar.demoNote')}</p>
         </div>
-
-        <p className="border-border-subtle text-text-muted border-t pt-3 text-xs leading-relaxed">
-          {t('sidebar.demoNote')}
-        </p>
-      </CardContent>
-    </Card>
+      ) : null}
+    </div>
   );
 
   const dobDisplay = parseIsoDate(data.dob)
@@ -465,7 +548,7 @@ export function BirthWizard() {
     <WizardShell
       breadcrumbs={[
         { label: tCommon('home'), href: '/' },
-        { label: tNav('services'), href: '/services' },
+        { label: tNav('birthService'), href: '/services/birth' },
         { label: t('pageTitle') },
       ]}
       pageTitle={t('pageTitle')}
@@ -474,6 +557,7 @@ export function BirthWizard() {
       wizard={wizard}
       onFillStepDemo={wizard.stepIndex < 7 ? fillCurrentStepDemo : undefined}
       sidebar={contextualSidebar}
+      mobileSummary={mobileSummaryBar}
     >
       {/* STEP 1: Office Type */}
       {wizard.stepIndex === 0 ? (
@@ -547,6 +631,10 @@ export function BirthWizard() {
 
           <Card>
             <CardContent className="grid gap-5 p-6 md:grid-cols-2">
+              <div className="border-brand-tint-border bg-brand-tint/55 flex items-center gap-2 rounded-[var(--radius-sm)] border px-3.5 py-2 text-xs font-medium text-text-primary md:col-span-2">
+                <Keyboard className="text-brand-primary h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>{t('fields.banglaTypingHint')}</span>
+              </div>
               <Input
                 id="birth-first-bn"
                 label={t('fields.firstNameBn')}
@@ -663,6 +751,16 @@ export function BirthWizard() {
       {wizard.stepIndex === 2 ? (
         <div className="space-y-6">
           <PrivacyReassurance title={tWiz('privacy.title')} body={tWiz('privacy.body')} />
+
+          <Alert
+            variant={isPost2001Birth ? 'info' : 'success'}
+            title={
+              isPost2001Birth ? t('fields.rule2001PostTitle') : t('fields.rule2001PreTitle')
+            }
+            description={
+              isPost2001Birth ? t('fields.rule2001PostBody') : t('fields.rule2001PreBody')
+            }
+          />
 
           {(['father', 'mother'] as const).map((role) => {
             const p = data[role];
@@ -1272,18 +1370,30 @@ export function BirthWizard() {
                   <StatusChip variant="demo" label={tWiz('confirmation.printWatermark')} />
                 </div>
               </div>
-              <CardTitle as="h2" className="mt-2 font-serif text-xl">
-                {tWiz('confirmation.printHeaderTitle')}
-              </CardTitle>
+              <div className="mt-3 flex items-center gap-3">
+                <span className="border-border-subtle flex h-11 w-11 shrink-0 items-center justify-center rounded-full border bg-white p-0.5">
+                  <Image
+                    src="/brand/bdris-logo.png"
+                    alt=""
+                    aria-hidden="true"
+                    width={44}
+                    height={44}
+                    className="h-full w-full object-contain"
+                  />
+                </span>
+                <CardTitle as="h2" className="font-serif text-xl">
+                  {tWiz('confirmation.printHeaderTitle')}
+                </CardTitle>
+              </div>
             </CardHeader>
 
             <CardContent className="space-y-6 pt-6">
               <div className="grid gap-5 md:grid-cols-12">
                 <div className="border-brand-tint-border bg-brand-tint min-w-0 space-y-3 rounded-[var(--radius-md)] border p-5 md:col-span-7">
-                  <p className="text-brand-dark [[data-contrast=high]_&]:text-brand-primary text-xs font-bold tracking-wider uppercase">
+                  <p className="text-brand-primary text-xs font-bold tracking-wider uppercase">
                     {tWiz('confirmation.appIdLabel')}
                   </p>
-                  <p className="text-brand-dark font-mono text-xl font-bold tracking-wider break-all tabular-nums sm:text-2xl [[data-contrast=high]_&]:text-white">
+                  <p className="text-brand-primary font-mono text-xl font-bold tracking-wider break-all tabular-nums sm:text-2xl [html[data-contrast=high]_&]:text-white">
                     {formatDigits(DEMO_APP_ID, locale)}
                   </p>
                   <div className="no-print flex flex-wrap items-center gap-2 pt-1">
@@ -1317,7 +1427,9 @@ export function BirthWizard() {
                   </p>
                 </div>
                 <div>
-                  <p className="text-text-muted text-xs font-semibold">{t('fields.dob')}</p>
+                  <p className="text-text-secondary text-xs font-semibold">
+                    {t('livePreview.dob')}
+                  </p>
                   <p className="text-text-primary font-medium">{dobDisplay}</p>
                 </div>
                 <div>

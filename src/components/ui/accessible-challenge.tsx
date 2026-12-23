@@ -99,17 +99,17 @@ export function AccessibleChallenge({
           <button
             type="button"
             onClick={handleListen}
-            className="border-border-subtle bg-surface text-text-primary hover:border-brand-primary inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-[6px] border px-2.5 text-xs font-semibold"
+            className="border-border-subtle bg-surface text-text-primary hover:border-brand-primary inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-[6px] border px-3 text-xs font-semibold transition-colors"
           >
-            <Volume2 className="text-brand-primary h-3.5 w-3.5" aria-hidden="true" />
+            <Volume2 className="text-brand-primary h-4 w-4" aria-hidden="true" />
             <span>{t('listen')}</span>
           </button>
           <button
             type="button"
             onClick={onRefresh}
-            className="border-border-subtle bg-surface text-text-primary hover:border-brand-primary inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-[6px] border px-2.5 text-xs font-semibold"
+            className="border-border-subtle bg-surface text-text-primary hover:border-brand-primary inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-[6px] border px-3 text-xs font-semibold transition-colors"
           >
-            <RefreshCw className="text-brand-primary h-3.5 w-3.5" aria-hidden="true" />
+            <RefreshCw className="text-brand-primary h-4 w-4" aria-hidden="true" />
             <span>{t('newQuestion')}</span>
           </button>
         </div>
@@ -118,7 +118,7 @@ export function AccessibleChallenge({
       <p
         id={hintId}
         aria-live="polite"
-        className="border-brand-tint-border bg-brand-tint text-brand-dark [[data-contrast=high]_&]:text-brand-primary mb-3 rounded-[var(--radius-sm)] border px-3.5 py-2.5 text-base font-semibold"
+        className="border-brand-tint-border bg-brand-tint text-brand-primary mb-3 rounded-[var(--radius-sm)] border px-3.5 py-2.5 text-base font-semibold [html[data-contrast=high]_&]:text-white"
       >
         {promptText}
       </p>

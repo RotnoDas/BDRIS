@@ -13,25 +13,28 @@ export function Table({ caption, className, children, ...props }: TableProps) {
 
   return (
     <div className="w-full space-y-1.5">
-      <div
-        className="border-border-subtle bg-surface w-full overflow-x-auto rounded-[var(--radius-md)] border"
-        tabIndex={0}
-        role="region"
-        aria-label={caption ?? t('scrollHint')}
-      >
-        <table
-          className={cn('w-full min-w-[540px] border-collapse text-left text-base', className)}
-          {...props}
+      <div className="border-border-subtle bg-surface w-full overflow-hidden rounded-[var(--radius-md)] border shadow-[var(--shadow-xs)]">
+        {caption ? (
+          <div className="border-border-subtle bg-surface-subtle/75 text-text-secondary border-b px-4 py-3 text-left text-sm font-semibold">
+            {caption}
+          </div>
+        ) : null}
+        <div
+          className="w-full overflow-x-auto"
+          tabIndex={0}
+          role="region"
+          aria-label={caption ?? t('scrollHint')}
         >
-          {caption ? (
-            <caption className="border-border-subtle bg-surface-subtle/60 text-text-secondary border-b px-4 py-3 text-left text-sm font-semibold">
-              {caption}
-            </caption>
-          ) : null}
-          {children}
-        </table>
+          <table
+            className={cn('w-full min-w-[540px] border-collapse text-left text-base', className)}
+            {...props}
+          >
+            {caption ? <caption className="sr-only">{caption}</caption> : null}
+            {children}
+          </table>
+        </div>
       </div>
-      <p className="text-text-muted text-xs md:hidden">{t('scrollHint')}</p>
+      <p className="text-text-secondary text-xs md:hidden">{t('scrollHint')}</p>
     </div>
   );
 }
@@ -54,7 +57,7 @@ export function TableBody({ className, ...props }: React.HTMLAttributes<HTMLTabl
 
 export function TableRow({ className, ...props }: React.HTMLAttributes<HTMLTableRowElement>) {
   return (
-    <tr className={cn('hover:bg-surface-subtle/50 transition-colors', className)} {...props} />
+    <tr className={cn('hover:bg-brand-tint/35 transition-colors', className)} {...props} />
   );
 }
 

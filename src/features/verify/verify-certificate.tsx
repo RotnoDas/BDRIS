@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import Image from 'next/image';
 import { useSearchParams } from 'next/navigation';
 import { Printer, RotateCcw, ShieldCheck } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
@@ -11,7 +12,8 @@ import { Breadcrumb } from '@/components/ui/breadcrumb';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { SegmentedNumberInput } from '@/components/ui/segmented-number-input';
-import { StatusChip } from '@/components/ui/status-chip';
+import { Skeleton } from '@/components/ui/skeleton';
+import { StatusBadge } from '@/components/ui/status-badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import type { Locale } from '@/i18n/config';
 import { formatDate, formatDigits, normalizeAsciiDigits } from '@/lib/format';
@@ -49,8 +51,16 @@ export function VerifyCertificate() {
     date?: string;
     challenge?: string;
   }>({});
+  const [isVerifying, setIsVerifying] = React.useState(false);
   const [result, setResult] = React.useState<VerificationResult | null>(null);
   const resultRef = React.useRef<HTMLDivElement>(null);
+  const timerRef = React.useRef<number | null>(null);
+
+  React.useEffect(() => {
+    return () => {
+      if (timerRef.current) window.clearTimeout(timerRef.current);
+    };
+  }, []);
 
   const activeChallenge =
     ACCESSIBLE_CHALLENGES[challengeIndex % ACCESSIBLE_CHALLENGES.length] ??
@@ -81,21 +91,37 @@ export function VerifyCertificate() {
 
     setFieldErrors(errors);
     if (errors.reg || errors.date || errors.challenge) {
+      setIsVerifying(false);
       setResult(null);
       return;
     }
 
-    const isVerified = digits.endsWith('1');
-    setResult({
-      status: isVerified ? 'verified' : 'notFound',
-      tab,
-      regNumber: digits,
-      dateIso: rawDate,
-    });
+    if (timerRef.current) window.clearTimeout(timerRef.current);
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    window.setTimeout(() => {
-      resultRef.current?.focus();
-    }, 30);
+    const finalize = () => {
+      const isVerified = digits.endsWith('1');
+      setResult({
+        status: isVerified ? 'verified' : 'notFound',
+        tab,
+        regNumber: digits,
+        dateIso: rawDate,
+      });
+      setIsVerifying(false);
+      window.setTimeout(() => {
+        resultRef.current?.focus();
+      }, 30);
+    };
+
+    if (prefersReduced) {
+      finalize();
+    } else {
+      setIsVerifying(true);
+      setResult(null);
+      timerRef.current = window.setTimeout(finalize, 280);
+    }
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -122,6 +148,8 @@ export function VerifyCertificate() {
   };
 
   const handleClear = () => {
+    if (timerRef.current) window.clearTimeout(timerRef.current);
+    setIsVerifying(false);
     setRegNumber('');
     setDateIso('');
     setChallengeAnswer('');
@@ -154,18 +182,23 @@ export function VerifyCertificate() {
 
   return (
     <div className="pb-16">
-      <section className="nakshi-pattern border-border-subtle bg-surface border-b">
-        <div className="bdris-container pt-4 pb-8">
+      {/* Breadcrumb Bar */}
+      <div className="no-print border-border-subtle bg-surface border-b">
+        <div className="bdris-container">
           <Breadcrumb items={[{ label: tCommon('home'), href: '/' }, { label: tNav('verify') }]} />
-          <div className="mt-2 max-w-3xl space-y-3">
-            <div className="flex flex-wrap items-center gap-2">
-              <StatusChip variant="online" />
-              <StatusChip variant="demo" />
+        </div>
+      </div>
+
+      {/* Sovereign Service Header */}
+      <section className="no-print nakshi-pattern-dark bg-brand-dark border-b-4 border-[#B8892B]/55 text-white [html[data-contrast=high]_&]:border-white">
+        <div className="bdris-container py-8 md:py-10">
+          <div className="max-w-3xl space-y-3">
+            <div className="inline-flex items-center gap-2 rounded-[6px] border border-white/20 bg-white/10 px-3 py-1 text-xs font-semibold text-white/95">
+              <span aria-hidden="true" className="bg-accent-red h-2 w-2 shrink-0 rounded-full" />
+              <span>{tCommon('conceptNote')}</span>
             </div>
-            <h1 className="heading-display text-brand-dark [[data-contrast=high]_&]:text-white">
-              {t('pageTitle')}
-            </h1>
-            <p className="text-text-secondary max-w-[65ch] text-base">{t('pageLead')}</p>
+            <h1 className="heading-display text-white">{t('pageTitle')}</h1>
+            <p className="max-w-[65ch] text-base leading-relaxed text-white/90">{t('pageLead')}</p>
           </div>
         </div>
       </section>
@@ -173,16 +206,17 @@ export function VerifyCertificate() {
       <div className="bdris-container mt-8 space-y-8">
         <div className="grid items-start gap-8 lg:grid-cols-12">
           {/* Left 6 cols: Verification Form */}
-          <div className="space-y-6 lg:col-span-6">
+          <div className="no-print space-y-6 lg:col-span-6">
             {errorSummaryItems.length > 0 ? <ErrorSummary items={errorSummaryItems} /> : null}
 
-            <Card accentTop>
+            <Card accentTop variant="elevated">
               <CardContent className="p-6">
                 <Tabs
                   value={activeTab}
                   onValueChange={(val) => {
                     const next = val === 'death' ? 'death' : 'birth';
                     setActiveTab(next);
+                    setIsVerifying(false);
                     setResult(null);
                     setFieldErrors({});
                   }}
@@ -248,12 +282,20 @@ export function VerifyCertificate() {
                           error={fieldErrors.challenge}
                         />
 
-                        <div className="flex flex-wrap gap-3 pt-1">
-                          <Button type="submit" className="flex-1">
-                            <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-                            <span>{t('submitBtn')}</span>
+                        <div className="flex flex-col gap-2.5 pt-1 min-[420px]:flex-row">
+                          <Button type="submit" loading={isVerifying} className="w-full min-[420px]:flex-1">
+                            {!isVerifying ? (
+                              <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+                            ) : null}
+                            <span>{isVerifying ? tCommon('loading') : t('submitBtn')}</span>
                           </Button>
-                          <Button type="button" variant="outline" onClick={handleClear}>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            disabled={isVerifying}
+                            onClick={handleClear}
+                            className="w-full min-[420px]:w-auto"
+                          >
                             <RotateCcw className="h-4 w-4" aria-hidden="true" />
                             <span>{t('clearBtn')}</span>
                           </Button>
@@ -266,22 +308,29 @@ export function VerifyCertificate() {
             </Card>
 
             {/* Demo Sample Helpers */}
-            <Card className="bg-surface-subtle/50">
+            <Card variant="tinted">
               <CardHeader className="pb-2">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <CardTitle as="h2" className="text-base">
-                    {t('demoBoxTitle')}
-                  </CardTitle>
-                  <StatusChip variant="demo" />
-                </div>
+                <CardTitle as="h2" className="text-base">
+                  {t('demoBoxTitle')}
+                </CardTitle>
               </CardHeader>
               <CardContent className="space-y-3">
                 <p className="text-text-secondary text-sm">{t('demoBoxHint')}</p>
                 <div className="flex flex-wrap gap-2">
-                  <Button size="sm" variant="secondary" onClick={() => fillDemo(true)}>
+                  <Button
+                    size="sm"
+                    variant={result?.status === 'verified' ? 'primary' : 'outline'}
+                    disabled={isVerifying}
+                    onClick={() => fillDemo(true)}
+                  >
                     {t('demoFillVerified')}
                   </Button>
-                  <Button size="sm" variant="outline" onClick={() => fillDemo(false)}>
+                  <Button
+                    size="sm"
+                    variant={result?.status === 'notFound' ? 'primary' : 'outline'}
+                    disabled={isVerifying}
+                    onClick={() => fillDemo(false)}
+                  >
                     {t('demoFillNotFound')}
                   </Button>
                 </div>
@@ -294,16 +343,33 @@ export function VerifyCertificate() {
             ref={resultRef}
             tabIndex={-1}
             aria-live="polite"
-            className="space-y-6 rounded-[var(--radius-lg)] focus:shadow-none focus:outline-none lg:col-span-6"
+            aria-busy={isVerifying || undefined}
+            className="space-y-6 rounded-[var(--radius-lg)] focus:shadow-none focus:outline-none focus-visible:shadow-none focus-visible:outline-none lg:col-span-6"
           >
-            {!result ? (
+            {isVerifying ? (
+              <Card accentTop>
+                <CardHeader className="space-y-2">
+                  <Skeleton variant="text" className="w-1/3" />
+                  <Skeleton variant="text" className="h-6 w-2/3" />
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <Skeleton className="h-16 w-full" />
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <Skeleton className="h-12 w-full" />
+                    <Skeleton className="h-12 w-full" />
+                    <Skeleton className="h-12 w-full" />
+                    <Skeleton className="h-12 w-full" />
+                  </div>
+                </CardContent>
+              </Card>
+            ) : !result ? (
               <Card className="bg-surface border-dashed">
                 <CardContent className="space-y-3 p-8">
-                  <StatusChip variant="demo" />
+                  <div className="bg-brand-tint text-brand-primary flex h-11 w-11 items-center justify-center rounded-[var(--radius-sm)]">
+                    <ShieldCheck className="h-5 w-5" aria-hidden="true" />
+                  </div>
                   <h2 className="text-text-primary font-serif text-xl font-bold">
-                    {activeTab === 'birth'
-                      ? t('result.verifiedHeadingBirth')
-                      : t('result.verifiedHeadingDeath')}
+                    {t('result.emptyHeading')}
                   </h2>
                   <p className="text-text-secondary max-w-[60ch] text-sm sm:text-base">
                     {t('demoBoxHint')}
@@ -326,27 +392,42 @@ export function VerifyCertificate() {
                 </CardContent>
               </Card>
             ) : (
-              <Card accentTop className="border-success-border">
-                <CardHeader className="border-border-subtle bg-success-bg/50 border-b">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <StatusChip variant="verified" />
-                    <StatusChip variant="demo" />
+              <Card accentTop className="print-sheet border-success-border shadow-[var(--shadow-sm)]">
+                <CardHeader className="border-border-subtle bg-success-bg/55 border-b">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                      <span className="border-border-subtle flex h-12 w-12 shrink-0 items-center justify-center rounded-full border bg-white p-0.5">
+                        <Image
+                          src="/brand/bdris-logo.png"
+                          alt=""
+                          aria-hidden="true"
+                          width={48}
+                          height={48}
+                          className="h-full w-full object-contain"
+                        />
+                      </span>
+                      <div>
+                        <CardTitle as="h2" className="font-serif text-lg sm:text-xl">
+                          {result.tab === 'birth'
+                            ? t('result.verifiedHeadingBirth')
+                            : t('result.verifiedHeadingDeath')}
+                        </CardTitle>
+                        <p className="text-text-secondary text-xs sm:text-sm">
+                          {t('result.verifiedSubtitle')}
+                        </p>
+                      </div>
+                    </div>
+                    <StatusBadge variant="verified" className="shrink-0" />
                   </div>
-                  <CardTitle as="h2" className="mt-2 font-serif text-xl">
-                    {result.tab === 'birth'
-                      ? t('result.verifiedHeadingBirth')
-                      : t('result.verifiedHeadingDeath')}
-                  </CardTitle>
-                  <p className="text-text-secondary text-sm">{t('result.verifiedSubtitle')}</p>
                 </CardHeader>
 
                 <CardContent className="space-y-5 pt-6">
                   {/* Prominent Registration Number Strip */}
                   <div className="border-brand-tint-border bg-brand-tint rounded-[var(--radius-md)] border px-4 py-3">
-                    <p className="text-brand-dark [[data-contrast=high]_&]:text-brand-primary text-xs font-bold tracking-wider uppercase">
+                    <p className="text-brand-primary text-xs font-bold tracking-wider uppercase">
                       {t('result.fields.regNumber')}
                     </p>
-                    <p className="text-brand-dark mt-0.5 font-mono text-xl font-bold tracking-wider tabular-nums [[data-contrast=high]_&]:text-white">
+                    <p className="text-brand-primary mt-0.5 font-mono text-xl font-bold tracking-wider tabular-nums [html[data-contrast=high]_&]:text-white">
                       {groupedRegNumber}
                     </p>
                   </div>
@@ -354,7 +435,7 @@ export function VerifyCertificate() {
                   {/* Bilingual Certificate Details Grid */}
                   <div className="grid gap-4 text-sm sm:grid-cols-2">
                     <div>
-                      <p className="text-text-muted text-xs font-semibold">
+                      <p className="text-text-secondary text-xs font-semibold">
                         {t('result.fields.nameBn')}
                       </p>
                       <p className="text-text-primary mt-0.5 text-base font-bold">
@@ -362,7 +443,7 @@ export function VerifyCertificate() {
                       </p>
                     </div>
                     <div>
-                      <p className="text-text-muted text-xs font-semibold">
+                      <p className="text-text-secondary text-xs font-semibold">
                         {t('result.fields.nameEn')}
                       </p>
                       <p className="text-text-primary mt-0.5 text-base font-bold">
@@ -370,7 +451,7 @@ export function VerifyCertificate() {
                       </p>
                     </div>
                     <div>
-                      <p className="text-text-muted text-xs font-semibold">
+                      <p className="text-text-secondary text-xs font-semibold">
                         {result.tab === 'birth' ? t('result.fields.dob') : t('result.fields.dod')}
                       </p>
                       <p className="text-text-primary mt-0.5 font-semibold tabular-nums">
@@ -378,7 +459,7 @@ export function VerifyCertificate() {
                       </p>
                     </div>
                     <div>
-                      <p className="text-text-muted text-xs font-semibold">
+                      <p className="text-text-secondary text-xs font-semibold">
                         {t('result.fields.gender')}
                       </p>
                       <p className="text-text-primary mt-0.5 font-semibold">
@@ -386,7 +467,7 @@ export function VerifyCertificate() {
                       </p>
                     </div>
                     <div>
-                      <p className="text-text-muted text-xs font-semibold">
+                      <p className="text-text-secondary text-xs font-semibold">
                         {t('result.fields.fatherBn')}
                       </p>
                       <p className="text-text-primary mt-0.5 font-medium">
@@ -394,7 +475,7 @@ export function VerifyCertificate() {
                       </p>
                     </div>
                     <div>
-                      <p className="text-text-muted text-xs font-semibold">
+                      <p className="text-text-secondary text-xs font-semibold">
                         {t('result.fields.fatherEn')}
                       </p>
                       <p className="text-text-primary mt-0.5 font-medium">
@@ -402,7 +483,7 @@ export function VerifyCertificate() {
                       </p>
                     </div>
                     <div>
-                      <p className="text-text-muted text-xs font-semibold">
+                      <p className="text-text-secondary text-xs font-semibold">
                         {t('result.fields.motherBn')}
                       </p>
                       <p className="text-text-primary mt-0.5 font-medium">
@@ -410,7 +491,7 @@ export function VerifyCertificate() {
                       </p>
                     </div>
                     <div>
-                      <p className="text-text-muted text-xs font-semibold">
+                      <p className="text-text-secondary text-xs font-semibold">
                         {t('result.fields.motherEn')}
                       </p>
                       <p className="text-text-primary mt-0.5 font-medium">
@@ -418,7 +499,7 @@ export function VerifyCertificate() {
                       </p>
                     </div>
                     <div>
-                      <p className="text-text-muted text-xs font-semibold">
+                      <p className="text-text-secondary text-xs font-semibold">
                         {t('result.fields.regDate')}
                       </p>
                       <p className="text-text-primary mt-0.5 font-medium tabular-nums">
@@ -426,7 +507,7 @@ export function VerifyCertificate() {
                       </p>
                     </div>
                     <div>
-                      <p className="text-text-muted text-xs font-semibold">
+                      <p className="text-text-secondary text-xs font-semibold">
                         {t('result.fields.nationality')}
                       </p>
                       <p className="text-text-primary mt-0.5 font-medium">
@@ -434,7 +515,7 @@ export function VerifyCertificate() {
                       </p>
                     </div>
                     <div className="sm:col-span-2">
-                      <p className="text-text-muted text-xs font-semibold">
+                      <p className="text-text-secondary text-xs font-semibold">
                         {result.tab === 'birth'
                           ? t('result.fields.placeBirth')
                           : t('result.fields.placeDeath')}
@@ -444,20 +525,23 @@ export function VerifyCertificate() {
                       </p>
                     </div>
                     <div className="sm:col-span-2">
-                      <p className="text-text-muted text-xs font-semibold">
+                      <p className="text-text-secondary text-xs font-semibold">
                         {t('result.fields.office')}
                       </p>
-                      <p className="text-brand-dark [[data-contrast=high]_&]:text-brand-primary mt-0.5 font-semibold">
+                      <p className="text-brand-primary mt-0.5 font-semibold">
                         {t(`result.${sampleKey}.office`)}
                       </p>
                     </div>
                   </div>
 
-                  <div className="no-print border-border-subtle flex flex-wrap gap-3 border-t pt-4">
+                  <div className="no-print border-border-subtle flex flex-wrap items-center justify-between gap-3 border-t pt-4">
                     <Button variant="outline" size="sm" onClick={() => window.print()}>
                       <Printer className="h-4 w-4" aria-hidden="true" />
                       <span>{t('result.printBtn')}</span>
                     </Button>
+                    <span className="text-text-secondary text-xs font-medium">
+                      {tCommon('conceptNote')}
+                    </span>
                   </div>
                 </CardContent>
               </Card>

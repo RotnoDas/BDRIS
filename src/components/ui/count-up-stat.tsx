@@ -84,19 +84,21 @@ export function CountUpStat({
   });
 
   return (
-    <div
-      ref={containerRef}
-      className={cn(
-        'border-border-subtle bg-surface flex flex-col gap-1 rounded-[var(--radius-lg)] border p-5 shadow-[var(--shadow-xs)]',
-        className,
-      )}
-    >
-      <p className="text-brand-dark [[data-contrast=high]_&]:text-brand-primary font-serif text-3xl font-bold tabular-nums sm:text-4xl">
-        {formatted}
-        {suffix}
-      </p>
-      <p className="text-text-primary text-base font-semibold">{label}</p>
-      {sublabel ? <p className="text-text-muted text-sm">{sublabel}</p> : null}
-    </div>
+      <div
+        ref={containerRef}
+        className={cn(
+          'border-border-subtle bg-surface flex flex-col gap-1 rounded-[var(--radius-lg)] border p-3.5 shadow-[var(--shadow-xs)] sm:p-5',
+          className,
+        )}
+      >
+        <p className="text-brand-primary font-serif text-xl leading-tight font-bold tabular-nums sm:text-3xl lg:text-4xl">
+          {formatted}
+          {suffix}
+        </p>
+        <p className="text-text-primary text-sm leading-snug font-semibold sm:text-base">{label}</p>
+        {sublabel ? (
+          <p className="text-text-muted text-xs leading-snug sm:text-sm">{sublabel}</p>
+        ) : null}
+      </div>
   );
 }

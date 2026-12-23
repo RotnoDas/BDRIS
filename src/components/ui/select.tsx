@@ -2,9 +2,10 @@
 
 import * as React from 'react';
 import * as SelectPrimitive from '@radix-ui/react-select';
-import { AlertCircle, Check, ChevronDown, ChevronUp } from 'lucide-react';
+import { Check, CheckCircle2, ChevronDown, ChevronUp, Loader2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/cn';
+import { ErrorMessage, FieldSuccessMessage } from './error-message';
 
 export interface SelectOption {
   value: string;
@@ -17,6 +18,8 @@ export interface SelectProps {
   label?: string;
   hint?: string;
   error?: string;
+  success?: boolean | string;
+  loading?: boolean;
   placeholder?: string;
   required?: boolean;
   disabled?: boolean;
@@ -33,6 +36,8 @@ export function Select({
   label,
   hint,
   error,
+  success,
+  loading = false,
   placeholder,
   required,
   disabled,
@@ -47,8 +52,13 @@ export function Select({
   const selectId = id ?? generatedId;
   const hintId = hint ? `${selectId}-hint` : undefined;
   const errorId = error ? `${selectId}-error` : undefined;
-  const describedBy = [hintId, errorId].filter(Boolean).join(' ') || undefined;
+  const successText = typeof success === 'string' ? success : undefined;
+  const successId = !error && successText ? `${selectId}-success` : undefined;
+  const describedBy = [hintId, errorId, successId].filter(Boolean).join(' ') || undefined;
   const tCommon = useTranslations('common');
+
+  const hasSuccess = !error && Boolean(success);
+  const isDisabled = Boolean(disabled || loading);
 
   return (
     <div className={cn('flex min-w-0 flex-col gap-1.5', className)}>
@@ -68,7 +78,7 @@ export function Select({
       ) : null}
 
       {hint ? (
-        <p id={hintId} className="text-text-muted text-sm">
+        <p id={hintId} className="text-text-secondary text-sm">
           {hint}
         </p>
       ) : null}
@@ -77,29 +87,39 @@ export function Select({
         value={value}
         defaultValue={defaultValue}
         onValueChange={onValueChange}
-        disabled={disabled}
+        disabled={isDisabled}
         name={name ?? selectId}
         required={required}
       >
         <SelectPrimitive.Trigger
           id={selectId}
           aria-invalid={error ? true : undefined}
+          aria-busy={loading || undefined}
           aria-describedby={describedBy}
           className={cn(
             'bg-surface text-text-primary flex min-h-[48px] w-full min-w-0 items-center justify-between gap-2 rounded-[var(--radius-sm)] border-[1.5px] px-4 py-2.5 text-left text-base',
             'data-[placeholder]:text-text-muted transition-colors duration-150',
             error
               ? 'border-error bg-error-bg/40'
-              : 'border-border-strong hover:border-brand-primary',
-            disabled && 'bg-surface-subtle text-text-muted cursor-not-allowed opacity-75',
+              : hasSuccess
+                ? 'border-success bg-success-bg/30'
+                : 'border-border-strong hover:border-brand-primary',
+            isDisabled && 'bg-surface-subtle text-text-muted cursor-not-allowed opacity-75',
           )}
         >
           <span className="min-w-0 flex-1 truncate">
             <SelectPrimitive.Value placeholder={placeholder ?? tCommon('selectOption')} />
           </span>
-          <SelectPrimitive.Icon asChild>
-            <ChevronDown className="text-text-secondary h-5 w-5 shrink-0" aria-hidden="true" />
-          </SelectPrimitive.Icon>
+          <span className="flex shrink-0 items-center gap-1.5">
+            {loading ? (
+              <Loader2 className="text-brand-primary h-4 w-4 animate-spin" aria-hidden="true" />
+            ) : hasSuccess ? (
+              <CheckCircle2 className="text-success h-4 w-4" aria-hidden="true" />
+            ) : null}
+            <SelectPrimitive.Icon asChild>
+              <ChevronDown className="text-text-secondary h-5 w-5 shrink-0" aria-hidden="true" />
+            </SelectPrimitive.Icon>
+          </span>
         </SelectPrimitive.Trigger>
 
         <SelectPrimitive.Portal>
@@ -119,7 +139,7 @@ export function Select({
                   disabled={opt.disabled}
                   className={cn(
                     'text-text-primary relative flex min-h-[44px] cursor-pointer items-center rounded-[6px] py-2 pr-3 pl-9 text-base outline-none select-none',
-                    'data-[highlighted]:bg-brand-tint data-[highlighted]:text-brand-dark [html[data-contrast=high]_&]:data-[highlighted]:text-brand-primary',
+                    'data-[highlighted]:bg-brand-tint data-[highlighted]:text-brand-primary',
                     'data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
                   )}
                 >
@@ -139,16 +159,8 @@ export function Select({
         </SelectPrimitive.Portal>
       </SelectPrimitive.Root>
 
-      {error ? (
-        <p
-          id={errorId}
-          role="alert"
-          className="text-error flex items-start gap-1.5 text-sm font-medium"
-        >
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>{error}</span>
-        </p>
-      ) : null}
+      <ErrorMessage id={errorId} message={error} />
+      {!error && successText ? <FieldSuccessMessage id={successId} message={successText} /> : null}
     </div>
   );
 }

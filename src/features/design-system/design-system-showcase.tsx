@@ -4,7 +4,7 @@ import * as React from 'react';
 import dynamic from 'next/dynamic';
 import Image from 'next/image';
 import { NextIntlClientProvider, useLocale, useTranslations } from 'next-intl';
-import { ArrowRight, Contrast, Globe, Type } from 'lucide-react';
+import { ArrowRight, Contrast, Globe, HelpCircle, Type } from 'lucide-react';
 import {
   Accordion,
   AccordionContent,
@@ -23,25 +23,27 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
+import { CivicIllustration } from '@/components/ui/civic-illustration';
 import { Combobox } from '@/components/ui/combobox';
 import { DatePicker } from '@/components/ui/date-picker';
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from '@/components/ui/dialog';
+import { ErrorMessage, FieldSuccessMessage } from '@/components/ui/error-message';
 import { FileUpload } from '@/components/ui/file-upload';
 import { Input } from '@/components/ui/input';
+import {
+  Modal,
+  ModalClose,
+  ModalContent,
+  ModalDescription,
+  ModalFooter,
+  ModalHeader,
+  ModalTitle,
+  ModalTrigger,
+} from '@/components/ui/modal';
 import { RadioGroup } from '@/components/ui/radio';
 import { SegmentedNumberInput } from '@/components/ui/segmented-number-input';
 import { Select } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
-import { StatusChip, type StatusChipVariant } from '@/components/ui/status-chip';
+import { StatusBadge, type StatusBadgeVariant } from '@/components/ui/status-badge';
 import { Stepper, type StepItem } from '@/components/ui/stepper';
 import {
   Table,
@@ -55,6 +57,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
 import { Timeline } from '@/components/ui/timeline';
 import { useToast } from '@/components/ui/toast';
+import { HelpTooltip, PrivacyReassurance, Tooltip } from '@/components/ui/tooltip';
 import { usePreferences } from '@/features/accessibility/preferences-provider';
 import type { Locale } from '@/i18n/config';
 import { cn } from '@/lib/cn';
@@ -74,7 +77,7 @@ const SampleRegistrationChart = dynamic(
   },
 );
 
-const ALL_STATUS_VARIANTS: readonly StatusChipVariant[] = [
+const ALL_STATUS_VARIANTS: readonly StatusBadgeVariant[] = [
   'verified',
   'approved',
   'pending',
@@ -108,7 +111,7 @@ function ComparisonCardInner({
         <span className="text-text-secondary text-xs font-bold tracking-wider uppercase">
           {headingLabel}
         </span>
-        <StatusChip variant="online" />
+        <StatusBadge variant="online" />
       </div>
 
       <Card accentTop>
@@ -119,7 +122,7 @@ function ComparisonCardInner({
         <CardContent className="space-y-3">
           <div className="border-brand-tint-border bg-brand-tint flex items-center justify-between rounded-[var(--radius-sm)] border px-3.5 py-2.5 text-sm">
             <span className="text-text-primary font-medium">{t('cardFeeLabel')}</span>
-            <span className="text-brand-dark [[data-contrast=high]_&]:text-brand-primary font-bold">
+            <span className="text-brand-primary font-bold">
               {formatFeeBDT(0, previewLocale, tCommon('free'))}
             </span>
           </div>
@@ -175,63 +178,81 @@ export function DesignSystemShowcase() {
   const colorSwatches = [
     {
       key: 'brandPrimary',
-      hex: '#006A4E',
-      bgClass: 'bg-[#006A4E]',
-      ratio: '6.62:1',
+      hex: '#005844',
+      bgClass: 'bg-[#005844]',
+      ratio: '8.57:1',
+    },
+    {
+      key: 'brandSecondary',
+      hex: '#087A60',
+      bgClass: 'bg-[#087A60]',
+      ratio: '5.16:1',
     },
     {
       key: 'brandDark',
-      hex: '#00452F',
-      bgClass: 'bg-[#00452F]',
-      ratio: '11.10:1',
-    },
-    {
-      key: 'brandTint',
-      hex: '#E8F3EE',
-      bgClass: 'bg-[#E8F3EE] border border-[#B7DFC9]',
-      ratio: '12.99:1',
+      hex: '#003E30',
+      bgClass: 'bg-[#003E30]',
+      ratio: '11.82:1',
     },
     {
       key: 'accentRed',
-      hex: '#F42A41',
-      bgClass: 'bg-[#F42A41]',
-      ratio: '4.00:1',
+      hex: '#C82035',
+      bgClass: 'bg-[#C82035]',
+      ratio: '5.75:1',
     },
     {
-      key: 'accentGold',
-      hex: '#B8892B',
-      bgClass: 'bg-[#B8892B]',
-      ratio: '3.16:1',
+      key: 'canvas',
+      hex: '#F7F9F8',
+      bgClass: 'bg-[#F7F9F8] border-b border-[#DDE7E2]',
+      ratio: '13.80:1',
+    },
+    {
+      key: 'surface',
+      hex: '#FFFFFF',
+      bgClass: 'bg-[#FFFFFF] border-b border-[#DDE7E2]',
+      ratio: '14.56:1',
     },
     {
       key: 'textPrimary',
-      hex: '#1F2933',
-      bgClass: 'bg-[#1F2933]',
-      ratio: '14.76:1',
+      hex: '#172B24',
+      bgClass: 'bg-[#172B24]',
+      ratio: '14.56:1',
     },
     {
-      key: 'error',
-      hex: '#B42318',
-      bgClass: 'bg-[#B42318]',
-      ratio: '6.57:1',
+      key: 'textSecondary',
+      hex: '#52645C',
+      bgClass: 'bg-[#52645C]',
+      ratio: '6.29:1',
+    },
+    {
+      key: 'borderSubtle',
+      hex: '#DDE7E2',
+      bgClass: 'bg-[#DDE7E2]',
+      ratio: 'UI Hairline',
     },
     {
       key: 'success',
-      hex: '#067647',
-      bgClass: 'bg-[#067647]',
-      ratio: '5.69:1',
+      hex: '#066C55',
+      bgClass: 'bg-[#066C55]',
+      ratio: '6.27:1',
     },
     {
       key: 'warning',
-      hex: '#93370D',
-      bgClass: 'bg-[#93370D]',
-      ratio: '7.52:1',
+      hex: '#9A3B0A',
+      bgClass: 'bg-[#9A3B0A]',
+      ratio: '6.78:1',
+    },
+    {
+      key: 'error',
+      hex: '#B41D30',
+      bgClass: 'bg-[#B41D30]',
+      ratio: '6.84:1',
     },
     {
       key: 'info',
-      hex: '#1E40AF',
-      bgClass: 'bg-[#1E40AF]',
-      ratio: '8.01:1',
+      hex: '#1A4B8C',
+      bgClass: 'bg-[#1A4B8C]',
+      ratio: '8.20:1',
     },
   ] as const;
 
@@ -418,10 +439,10 @@ export function DesignSystemShowcase() {
 
           <div className="mt-2 max-w-3xl space-y-3">
             <div className="flex flex-wrap items-center gap-2">
-              <StatusChip variant="demo" />
-              <StatusChip variant="verified" label={t('designSystem.controls.wcagBadge')} />
+              <StatusBadge variant="demo" />
+              <StatusBadge variant="verified" label={t('designSystem.controls.wcagBadge')} />
             </div>
-            <h1 className="heading-display text-brand-dark [html[data-contrast=high]_&]:text-white">
+            <h1 className="heading-display text-brand-primary [html[data-contrast=high]_&]:text-white">
               {t('designSystem.pageTitle')}
             </h1>
             <p className="text-text-secondary max-w-[68ch] text-base">
@@ -554,23 +575,20 @@ export function DesignSystemShowcase() {
             </p>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+          <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
             {colorSwatches.map((swatch) => (
               <div
                 key={swatch.key}
-                className="border-border-subtle bg-surface overflow-hidden rounded-[var(--radius-md)] border"
+                className="border-border-subtle bg-surface overflow-hidden rounded-[var(--radius-md)] border shadow-[var(--shadow-xs)]"
               >
                 <div className={cn('h-16 w-full', swatch.bgClass)} />
                 <div className="space-y-1 p-3">
                   <p className="text-text-primary text-sm font-semibold">
                     {t(`designSystem.sections.tokens.swatches.${swatch.key}`)}
                   </p>
-                  <div className="text-text-muted flex items-center justify-between text-xs">
+                  <div className="text-text-secondary flex items-center justify-between gap-2 text-xs">
                     <span className="font-mono font-semibold">{swatch.hex}</span>
-                    <span className="tabular-nums">
-                      {t('designSystem.sections.tokens.contrastNote')}:{' '}
-                      {formatDigits(swatch.ratio, locale)}
-                    </span>
+                    <span className="tabular-nums">{formatDigits(swatch.ratio, locale)}</span>
                   </div>
                 </div>
               </div>
@@ -578,26 +596,39 @@ export function DesignSystemShowcase() {
           </div>
 
           <div className="grid gap-6 lg:grid-cols-2">
-            {/* Brand Placeholders */}
+            {/* Official Brand Identity & Jamdani Patterns */}
             <Card>
               <CardHeader>
                 <CardTitle>{t('designSystem.sections.tokens.brandTitle')}</CardTitle>
                 <CardDescription>{t('footer.aboutBody')}</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
-                <div className="border-border-subtle bg-canvas flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-md)] border p-4">
-                  <Image
-                    src="/brand/bdris-logo.png"
-                    alt={t('header.emblemAlt')}
-                    width={64}
-                    height={64}
-                    className="h-16 w-16 rounded-full bg-white object-contain p-0.5"
-                  />
+                <div className="nakshi-pattern border-border-subtle bg-canvas flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-md)] border p-4">
+                  <div className="flex items-center gap-3">
+                    <span className="border-border-subtle flex h-16 w-16 shrink-0 items-center justify-center rounded-full border bg-white p-0.5 shadow-[var(--shadow-xs)]">
+                      <Image
+                        src="/brand/bdris-logo.png"
+                        alt={t('header.emblemAlt')}
+                        width={64}
+                        height={64}
+                        className="h-full w-full object-contain"
+                      />
+                    </span>
+                    <div>
+                      <p className="text-brand-primary font-serif text-base font-bold [html[data-contrast=high]_&]:text-white">
+                        {t('header.brandTitle')}
+                      </p>
+                      <p className="text-text-secondary text-xs">
+                        {t('designSystem.sections.tokens.identityLightLabel')}
+                      </p>
+                    </div>
+                  </div>
                   <code className="text-text-secondary font-mono text-xs">
                     public/brand/bdris-logo.png
                   </code>
                 </div>
-                <div className="border-border-subtle flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-md)] border bg-[#00452F] p-4">
+
+                <div className="nakshi-pattern-dark border-border-subtle flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-md)] border bg-[#003E30] p-4">
                   <div className="inline-flex items-center gap-3 rounded-[var(--radius-sm)] bg-white px-3 py-2">
                     <Image
                       src="/brand/bdris-logo.png"
@@ -607,37 +638,65 @@ export function DesignSystemShowcase() {
                       className="h-10 w-10 object-contain"
                     />
                     <div className="leading-tight">
-                      <span className="block font-serif text-sm font-bold tracking-wide text-[#00452F]">
+                      <span className="block font-serif text-sm font-bold tracking-wide text-[#005844]">
                         BDRIS
                       </span>
-                      <span className="block text-[11px] font-semibold text-[#3E4C59]">
+                      <span className="block text-[11px] font-semibold text-[#52645C]">
                         {t('header.brandTitle')}
                       </span>
                     </div>
                   </div>
-                  <code className="font-mono text-xs text-white/85">Footer Lockup</code>
+                  <span className="text-xs font-medium text-white/90">
+                    {t('designSystem.sections.tokens.identityDarkLabel')}
+                  </span>
+                </div>
+
+                <div className="border-border-subtle border-t pt-4">
+                  <p className="text-text-secondary mb-3 text-xs font-bold tracking-wider uppercase">
+                    {t('designSystem.sections.tokens.illustrationTitle')}
+                  </p>
+                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                    {(['how-apply', 'how-otp', 'how-office', 'how-collect'] as const).map(
+                      (illus) => (
+                        <div
+                          key={illus}
+                          className="border-border-subtle bg-canvas flex items-center justify-center rounded-[var(--radius-sm)] border p-2.5"
+                        >
+                          <CivicIllustration name={illus} className="h-16 w-auto" />
+                        </div>
+                      ),
+                    )}
+                  </div>
                 </div>
               </CardContent>
             </Card>
 
-            {/* Typography Scale */}
+            {/* Typography Scale + Bengali Vowel Clearance */}
             <Card>
               <CardHeader>
                 <CardTitle>{t('designSystem.sections.tokens.typeTitle')}</CardTitle>
               </CardHeader>
-              <CardContent className="space-y-3">
-                <p className="heading-display text-brand-dark [html[data-contrast=high]_&]:text-white">
+              <CardContent className="space-y-3.5">
+                <p className="heading-hero text-brand-primary [html[data-contrast=high]_&]:text-white">
                   {t('designSystem.sections.tokens.sampleHero')}
                 </p>
                 <p className="heading-section text-text-primary">
                   {t('designSystem.sections.tokens.sampleSection')}
                 </p>
-                <p className="text-text-primary text-lg font-semibold">
+                <p className="heading-card text-text-primary">
                   {t('designSystem.sections.tokens.sampleCardTitle')}
                 </p>
                 <p className="text-text-secondary max-w-[65ch]">
                   {t('designSystem.sections.tokens.sampleBody')}
                 </p>
+                <div className="border-brand-tint-border bg-brand-tint/60 rounded-[var(--radius-sm)] border p-3.5">
+                  <p className="text-brand-primary mb-1 text-xs font-bold tracking-wider uppercase">
+                    {t('designSystem.sections.tokens.vowelSampleTitle')}
+                  </p>
+                  <p lang="bn" className="text-text-primary text-base font-medium">
+                    {t('designSystem.sections.tokens.vowelSampleText')}
+                  </p>
+                </div>
                 <p className="bg-surface-subtle text-text-primary rounded-[var(--radius-sm)] px-3 py-2 font-mono text-sm tabular-nums">
                   {t('designSystem.sections.tokens.sampleMono')}
                 </p>
@@ -710,6 +769,7 @@ export function DesignSystemShowcase() {
             <CardContent className="flex flex-wrap items-center gap-3">
               <Button variant="primary">{t('designSystem.sections.buttons.primary')}</Button>
               <Button variant="secondary">{t('designSystem.sections.buttons.secondary')}</Button>
+              <Button variant="success">{t('designSystem.sections.buttons.success')}</Button>
               <Button variant="outline">{t('designSystem.sections.buttons.outline')}</Button>
               <Button variant="ghost">{t('designSystem.sections.buttons.ghost')}</Button>
               <Button variant="destructive">
@@ -752,7 +812,7 @@ export function DesignSystemShowcase() {
             </CardHeader>
             <CardContent className="flex flex-wrap items-center gap-2.5">
               {ALL_STATUS_VARIANTS.map((variant) => (
-                <StatusChip key={variant} variant={variant} />
+                <StatusBadge key={variant} variant={variant} />
               ))}
             </CardContent>
           </Card>
@@ -796,6 +856,19 @@ export function DesignSystemShowcase() {
                 label={t('designSystem.sections.inputs.disabledLabel')}
                 defaultValue={t('designSystem.sections.inputs.disabledValue')}
                 disabled
+              />
+
+              <Input
+                label={t('designSystem.sections.inputs.successLabel')}
+                defaultValue={t('designSystem.sections.inputs.successValue')}
+                success={t('designSystem.sections.inputs.successMessage')}
+                className="font-mono tabular-nums"
+              />
+
+              <Input
+                label={t('designSystem.sections.inputs.loadingLabel')}
+                defaultValue={t('designSystem.sections.inputs.loadingValue')}
+                loading
               />
 
               <Textarea
@@ -1019,33 +1092,33 @@ export function DesignSystemShowcase() {
           />
 
           <div className="grid gap-6 lg:grid-cols-2">
-            {/* Dialog & Toast Demo */}
+            {/* Modal & Toast Demo */}
             <Card>
               <CardHeader>
                 <CardTitle>{t('designSystem.sections.feedback.dialogToastCardTitle')}</CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
-                <Dialog>
-                  <DialogTrigger asChild>
+                <Modal>
+                  <ModalTrigger asChild>
                     <Button variant="primary">
                       {t('designSystem.sections.feedback.dialogTrigger')}
                     </Button>
-                  </DialogTrigger>
-                  <DialogContent>
-                    <DialogHeader>
-                      <DialogTitle>{t('designSystem.sections.feedback.dialogTitle')}</DialogTitle>
-                      <DialogDescription>
+                  </ModalTrigger>
+                  <ModalContent>
+                    <ModalHeader>
+                      <ModalTitle>{t('designSystem.sections.feedback.dialogTitle')}</ModalTitle>
+                      <ModalDescription>
                         {t('designSystem.sections.feedback.dialogDesc')}
-                      </DialogDescription>
-                    </DialogHeader>
+                      </ModalDescription>
+                    </ModalHeader>
                     <p className="text-text-primary mt-4 text-sm">
                       {t('designSystem.sections.feedback.dialogBody')}
                     </p>
-                    <DialogFooter>
-                      <DialogClose asChild>
+                    <ModalFooter>
+                      <ModalClose asChild>
                         <Button variant="outline">{t('common.cancel')}</Button>
-                      </DialogClose>
-                      <DialogClose asChild>
+                      </ModalClose>
+                      <ModalClose asChild>
                         <Button
                           variant="primary"
                           onClick={() =>
@@ -1058,10 +1131,10 @@ export function DesignSystemShowcase() {
                         >
                           {t('common.confirm')}
                         </Button>
-                      </DialogClose>
-                    </DialogFooter>
-                  </DialogContent>
-                </Dialog>
+                      </ModalClose>
+                    </ModalFooter>
+                  </ModalContent>
+                </Modal>
 
                 <div className="border-border-subtle flex flex-wrap gap-2.5 border-t pt-4">
                   <Button
@@ -1107,8 +1180,41 @@ export function DesignSystemShowcase() {
               </CardContent>
             </Card>
 
-            {/* Skeleton Placeholder */}
+            {/* Tooltip, HelpTooltip & ErrorMessage */}
             <Card>
+              <CardHeader>
+                <CardTitle>{t('designSystem.sections.feedback.tooltipErrorCardTitle')}</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="flex flex-wrap items-center gap-3">
+                  <Tooltip content={t('designSystem.sections.feedback.tooltipContent')}>
+                    <Button variant="outline" size="sm">
+                      <HelpCircle className="h-4 w-4" aria-hidden="true" />
+                      <span>{t('designSystem.sections.feedback.tooltipTriggerLabel')}</span>
+                    </Button>
+                  </Tooltip>
+                  <HelpTooltip
+                    label={t('designSystem.sections.feedback.helpTooltipAria')}
+                    content={t('designSystem.sections.feedback.helpTooltipContent')}
+                  />
+                </div>
+
+                <div className="border-border-subtle space-y-2.5 border-t pt-4">
+                  <ErrorMessage message={t('designSystem.sections.feedback.standaloneErrorSample')} />
+                  <FieldSuccessMessage
+                    message={t('designSystem.sections.feedback.standaloneSuccessSample')}
+                  />
+                </div>
+
+                <PrivacyReassurance
+                  title={t('designSystem.sections.feedback.privacyTitle')}
+                  body={t('designSystem.sections.feedback.privacyBody')}
+                />
+              </CardContent>
+            </Card>
+
+            {/* Skeleton Placeholder */}
+            <Card className="lg:col-span-2">
               <CardHeader>
                 <CardTitle>{t('designSystem.sections.feedback.skeletonTitle')}</CardTitle>
               </CardHeader>
@@ -1271,7 +1377,7 @@ export function DesignSystemShowcase() {
                   <TableCell className="font-semibold">{row.domestic}</TableCell>
                   <TableCell>{row.mission}</TableCell>
                   <TableCell>
-                    <StatusChip variant={row.status} />
+                    <StatusBadge variant={row.status} />
                   </TableCell>
                 </TableRow>
               ))}
@@ -1292,7 +1398,7 @@ export function DesignSystemShowcase() {
               <CardHeader>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <CardTitle>{t('designSystem.sections.data.chartTitle')}</CardTitle>
-                  <StatusChip variant="demo" />
+                  <StatusBadge variant="demo" />
                 </div>
                 <CardDescription>{t('designSystem.sections.data.chartSubtitle')}</CardDescription>
               </CardHeader>

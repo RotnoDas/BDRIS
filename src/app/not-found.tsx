@@ -1,8 +1,9 @@
 'use client';
 
 import * as React from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowRight, Compass, Home, Search, ShieldCheck } from 'lucide-react';
+import { ArrowRight, Home, Search, ShieldCheck } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -15,12 +16,19 @@ export default function NotFoundPage() {
     <section className="bdris-container py-14 md:py-20">
       <Card accentTop className="mx-auto max-w-2xl">
         <CardContent className="space-y-6 p-8 text-center sm:p-10">
-          <div className="bg-brand-tint text-brand-primary mx-auto flex h-16 w-16 items-center justify-center rounded-full">
-            <Compass className="h-8 w-8" aria-hidden="true" />
+          <div className="border-border-subtle mx-auto flex h-16 w-16 items-center justify-center rounded-full border bg-white p-1 shadow-[var(--shadow-xs)]">
+            <Image
+              src="/brand/bdris-logo.png"
+              alt=""
+              aria-hidden="true"
+              width={56}
+              height={56}
+              className="h-full w-full object-contain"
+            />
           </div>
           <div className="space-y-2">
             <StatusChip variant="officeAssisted" label={t('codeBadge')} />
-            <h1 className="heading-display text-brand-dark [[data-contrast=high]_&]:text-white">
+            <h1 className="heading-display text-brand-primary [html[data-contrast=high]_&]:text-white">
               {t('title')}
             </h1>
             <p className="text-text-secondary mx-auto max-w-[52ch] text-base">{t('description')}</p>

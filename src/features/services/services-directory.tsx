@@ -4,8 +4,8 @@ import * as React from 'react';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { Breadcrumb } from '@/components/ui/breadcrumb';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { PageHeader } from '@/components/ui/page-header';
 import { StatusChip } from '@/components/ui/status-chip';
 import { SERVICES_MEGA_MENU } from '@/lib/navigation';
 
@@ -14,25 +14,14 @@ export function ServicesDirectory() {
 
   return (
     <div className="pb-16">
-      <section className="nakshi-pattern border-border-subtle bg-surface border-b">
-        <div className="bdris-container pt-4 pb-8">
-          <Breadcrumb
-            items={[{ label: t('common.home'), href: '/' }, { label: t('servicesDir.pageTitle') }]}
-          />
-          <div className="mt-2 max-w-3xl space-y-2">
-            <div className="flex flex-wrap gap-2">
-              <StatusChip variant="online" />
-              <StatusChip variant="demo" />
-            </div>
-            <h1 className="heading-display text-brand-dark [[data-contrast=high]_&]:text-white">
-              {t('servicesDir.pageTitle')}
-            </h1>
-            <p className="text-text-secondary max-w-[65ch] text-base">
-              {t('servicesDir.pageLead')}
-            </p>
-          </div>
-        </div>
-      </section>
+      <PageHeader
+        breadcrumbs={[
+          { label: t('common.home'), href: '/' },
+          { label: t('servicesDir.pageTitle') },
+        ]}
+        title={t('servicesDir.pageTitle')}
+        lead={t('servicesDir.pageLead')}
+      />
 
       <div className="bdris-container mt-10 space-y-10">
         {SERVICES_MEGA_MENU.map((group) => (

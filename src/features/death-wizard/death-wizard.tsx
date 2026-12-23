@@ -1,8 +1,10 @@
 'use client';
 
 import * as React from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 import {
+  ChevronDown,
   Copy,
   CreditCard,
   Edit3,
@@ -33,6 +35,7 @@ import { Timeline } from '@/components/ui/timeline';
 import { useToast } from '@/components/ui/toast';
 import { useWizard, WizardShell, type WizardStepConfig } from '@/components/ui/wizard-engine';
 import type { Locale } from '@/i18n/config';
+import { recordDemoApplication } from '@/lib/demo-auth';
 import { useIsDemoPaid } from '@/lib/demo-submissions';
 import {
   formatDate,
@@ -71,6 +74,7 @@ export function DeathWizard() {
 
   const [otpSent, setOtpSent] = React.useState(false);
   const [otpError, setOtpError] = React.useState<string | undefined>();
+  const [mobileSummaryOpen, setMobileSummaryOpen] = React.useState(false);
   const isPaidDemo = useIsDemoPaid(DEMO_DEATH_APP_ID);
 
   const translateErr = React.useCallback((code: string) => tWiz(`validation.${code}`), [tWiz]);
@@ -185,6 +189,34 @@ export function DeathWizard() {
     storageKey: DEATH_DRAFT_KEY,
     initialData: INITIAL_DEATH_DATA,
     steps,
+    onSubmitFinal: (submittedData) => {
+      const mission = OVERSEAS_MISSIONS.find((m) => m.id === submittedData.missionCountry);
+      const geoBn = resolveGeoLabel(submittedData.deathPlaceAddress, 'bn');
+      const geoEn = resolveGeoLabel(submittedData.deathPlaceAddress, 'en');
+      const bracket = computeAgeBracket(submittedData.dateOfDeath);
+      const fee = computeSampleFeeBdt(bracket, submittedData.officeType === 'mission');
+      recordDemoApplication({
+        id: DEMO_DEATH_APP_ID,
+        kind: 'death',
+        applicantNameBn: submittedData.deceasedNameBn || 'মরহুম আবেদনকারী (নমুনা)',
+        applicantNameEn: submittedData.deceasedNameEn || 'Deceased Applicant (Sample)',
+        submittedDateIso: new Date().toISOString().slice(0, 10),
+        dobIso: submittedData.deceasedDob || '1948-03-10',
+        officeBn:
+          submittedData.officeType === 'mission' && mission
+            ? mission.missionBn
+            : [geoBn.upazila, geoBn.district].filter(Boolean).join(', ') ||
+              'স্থানীয় নিবন্ধন কার্যালয় (নমুনা)',
+        officeEn:
+          submittedData.officeType === 'mission' && mission
+            ? mission.missionEn
+            : [geoEn.upazila, geoEn.district].filter(Boolean).join(', ') ||
+              'Local Registrar Office (Sample)',
+        status: 'inReview',
+        feeBdt: fee,
+        feePaid: fee === 0,
+      });
+    },
   });
 
   const { data, errors, updateData, clearFieldError } = wizard;
@@ -386,43 +418,75 @@ export function DeathWizard() {
   const sidebar = (
     <Card accentTop>
       <CardHeader className="pb-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <CardTitle as="h3" className="text-base">
-            {tBirth('sidebar.title')}
-          </CardTitle>
-          <StatusChip variant="demo" />
-        </div>
+        <CardTitle as="h3" className="text-base">
+          {tBirth('sidebar.title')}
+        </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4 text-sm">
         <div className="border-brand-tint-border bg-brand-tint rounded-[var(--radius-sm)] border p-3.5">
-          <p className="text-brand-dark [[data-contrast=high]_&]:text-brand-primary text-xs font-bold tracking-wider uppercase">
+          <p className="text-brand-primary text-xs font-bold tracking-wider uppercase">
             {tBirth('sidebar.sampleFee')}
           </p>
-          <p className="text-brand-dark mt-0.5 font-serif text-2xl font-bold tabular-nums [[data-contrast=high]_&]:text-white">
+          <p className="text-brand-primary mt-0.5 font-serif text-2xl font-bold tabular-nums [html[data-contrast=high]_&]:text-white">
             {feeDisplay}
           </p>
           <p className="text-text-secondary mt-1 text-xs">{tFee(`brackets.${bracketKey}.tab`)}</p>
         </div>
 
         <div className="border-border-subtle flex items-center justify-between gap-2 border-t pt-3">
-          <span className="text-text-muted">{tBirth('sidebar.docsAttached')}</span>
+          <span className="text-text-secondary">{tBirth('sidebar.docsAttached')}</span>
           <span className="text-text-primary font-semibold tabular-nums">
             {formatNumber(data.documents.length, locale)}
           </span>
         </div>
 
-        <p className="border-border-subtle text-text-muted border-t pt-3 text-xs leading-relaxed">
+        <p className="border-border-subtle text-text-secondary border-t pt-3 text-xs leading-relaxed">
           {tBirth('sidebar.demoNote')}
         </p>
       </CardContent>
     </Card>
   );
 
+  const mobileSummaryBar = (
+    <div className="border-brand-tint-border bg-surface rounded-[var(--radius-md)] border shadow-[var(--shadow-xs)]">
+      <button
+        type="button"
+        aria-expanded={mobileSummaryOpen}
+        onClick={() => setMobileSummaryOpen((p) => !p)}
+        className="flex min-h-[48px] w-full cursor-pointer items-center justify-between gap-3 px-4 py-2.5 text-left text-sm"
+      >
+        <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
+          <span className="text-brand-primary font-bold tabular-nums">
+            {tBirth('sidebar.sampleFee')}: {feeDisplay}
+          </span>
+          <span className="text-text-secondary text-xs">
+            · {tFee(`brackets.${bracketKey}.tab`)}
+          </span>
+        </div>
+        <ChevronDown
+          className={`text-brand-primary h-4 w-4 shrink-0 transition-transform duration-150 ${mobileSummaryOpen ? 'rotate-180' : ''}`}
+          aria-hidden="true"
+        />
+      </button>
+      {mobileSummaryOpen ? (
+        <div className="border-border-subtle space-y-2 border-t px-4 py-3 text-xs">
+          <div className="flex justify-between gap-2">
+            <span className="text-text-secondary">{tBirth('sidebar.docsAttached')}</span>
+            <span className="text-text-primary font-semibold tabular-nums">
+              {formatNumber(data.documents.length, locale)}
+            </span>
+          </div>
+          <p className="text-text-secondary pt-1">{tBirth('sidebar.demoNote')}</p>
+        </div>
+      ) : null}
+    </div>
+  );
+
   return (
     <WizardShell
       breadcrumbs={[
         { label: tCommon('home'), href: '/' },
-        { label: tNav('services'), href: '/services' },
+        { label: tNav('deathService'), href: '/services/death' },
         { label: t('pageTitle') },
       ]}
       pageTitle={t('pageTitle')}
@@ -431,6 +495,7 @@ export function DeathWizard() {
       wizard={wizard}
       onFillStepDemo={wizard.stepIndex < 6 ? fillCurrentStepDemo : undefined}
       sidebar={sidebar}
+      mobileSummary={mobileSummaryBar}
     >
       {/* STEP 1: Deceased Details & 17-Digit UBRN Prerequisite */}
       {wizard.stepIndex === 0 ? (
@@ -1030,18 +1095,30 @@ export function DeathWizard() {
                   <StatusChip variant="demo" label={tWiz('confirmation.printWatermark')} />
                 </div>
               </div>
-              <CardTitle as="h2" className="mt-2 font-serif text-xl">
-                {tWiz('confirmation.printHeaderTitle')}
-              </CardTitle>
+              <div className="mt-3 flex items-center gap-3">
+                <span className="border-border-subtle flex h-11 w-11 shrink-0 items-center justify-center rounded-full border bg-white p-0.5">
+                  <Image
+                    src="/brand/bdris-logo.png"
+                    alt=""
+                    aria-hidden="true"
+                    width={44}
+                    height={44}
+                    className="h-full w-full object-contain"
+                  />
+                </span>
+                <CardTitle as="h2" className="font-serif text-xl">
+                  {tWiz('confirmation.printHeaderTitle')}
+                </CardTitle>
+              </div>
             </CardHeader>
 
             <CardContent className="space-y-6 pt-6">
               <div className="grid gap-5 md:grid-cols-12">
                 <div className="border-brand-tint-border bg-brand-tint min-w-0 space-y-3 rounded-[var(--radius-md)] border p-5 md:col-span-7">
-                  <p className="text-brand-dark [[data-contrast=high]_&]:text-brand-primary text-xs font-bold tracking-wider uppercase">
+                  <p className="text-brand-primary text-xs font-bold tracking-wider uppercase">
                     {tWiz('confirmation.appIdLabel')}
                   </p>
-                  <p className="text-brand-dark font-mono text-xl font-bold tracking-wider break-all tabular-nums sm:text-2xl [[data-contrast=high]_&]:text-white">
+                  <p className="text-brand-primary font-mono text-xl font-bold tracking-wider break-all tabular-nums sm:text-2xl [html[data-contrast=high]_&]:text-white">
                     {formatDigits(DEMO_DEATH_APP_ID, locale)}
                   </p>
                   <div className="no-print flex flex-wrap items-center gap-2 pt-1">
@@ -1073,7 +1150,9 @@ export function DeathWizard() {
                   <p className="text-text-primary font-bold">{data.deceasedNameEn}</p>
                 </div>
                 <div>
-                  <p className="text-text-muted text-xs font-semibold">{t('fields.dateOfDeath')}</p>
+                  <p className="text-text-secondary text-xs font-semibold">
+                    {t('fields.dateOfDeathLabel')}
+                  </p>
                   <p className="text-text-primary font-medium">{dodDisplay}</p>
                 </div>
                 <div>

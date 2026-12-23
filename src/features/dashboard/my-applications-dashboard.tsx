@@ -8,18 +8,21 @@ import {
   CreditCard,
   Download,
   FilePlus,
+  Loader2,
   LogIn,
   LogOut,
   Search,
+  Trash2,
   WifiOff,
 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Alert } from '@/components/ui/alert';
-import { Breadcrumb } from '@/components/ui/breadcrumb';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Input } from '@/components/ui/input';
+import { PageHeader } from '@/components/ui/page-header';
+import { Skeleton } from '@/components/ui/skeleton';
 import { StatusChip } from '@/components/ui/status-chip';
 import { setOfflinePreviewMode, triggerSessionTimeoutDialog } from '@/components/ui/system-states';
 import {
@@ -32,6 +35,7 @@ import {
 } from '@/components/ui/table';
 import type { Locale } from '@/i18n/config';
 import {
+  clearDraftByKey,
   DEFAULT_DEMO_CITIZEN,
   signInDemoUser,
   signOutDemoUser,
@@ -54,6 +58,7 @@ export function MyApplicationsDashboard() {
   const [query, setQuery] = React.useState('');
   const [filterKind, setFilterKind] = React.useState<string>('all');
   const [offlineOn, setOfflineOn] = React.useState(false);
+  const [skeletonPreview, setSkeletonPreview] = React.useState(false);
 
   const filtered = React.useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -82,54 +87,78 @@ export function MyApplicationsDashboard() {
     setOfflinePreviewMode(next);
   };
 
+  const approvedCount = applications.filter((a) => a.status === 'approved').length;
+  const pendingFeeCount = applications.filter((a) => !a.feePaid && a.feeBdt > 0).length;
+
   return (
     <div className="pb-16">
-      <section className="nakshi-pattern border-border-subtle bg-surface border-b">
-        <div className="bdris-container pt-4 pb-8">
-          <Breadcrumb items={[{ label: tCommon('home'), href: '/' }, { label: t('pageTitle') }]} />
-          <div className="mt-2 flex flex-wrap items-start justify-between gap-4">
-            <div className="max-w-2xl space-y-2">
-              <div className="flex flex-wrap gap-2">
-                <StatusChip variant="demo" />
-                {session ? (
-                  <StatusChip
-                    variant="online"
-                    label={session.role === 'registrar' ? t('roleRegistrar') : t('roleCitizen')}
-                  />
-                ) : null}
-              </div>
-              <h1 className="heading-display text-brand-dark [[data-contrast=high]_&]:text-white">
-                {t('pageTitle')}
-              </h1>
-              <p className="text-text-secondary text-base">{t('pageLead')}</p>
-            </div>
-
-            <div className="flex flex-wrap gap-2">
-              {session ? (
-                <Button variant="outline" size="sm" onClick={() => signOutDemoUser()}>
-                  <LogOut className="h-4 w-4" aria-hidden="true" />
-                  <span>{t('signOutBtn')}</span>
-                </Button>
-              ) : (
-                <Button asChild variant="outline" size="sm">
-                  <Link href="/login">
-                    <LogIn className="h-4 w-4" aria-hidden="true" />
-                    <span>{t('quickSignInBtn')}</span>
-                  </Link>
-                </Button>
-              )}
-              <Button asChild variant="primary" size="sm">
-                <Link href="/services/birth/apply">
-                  <FilePlus className="h-4 w-4" aria-hidden="true" />
-                  <span>{t('newBirthBtn')}</span>
+      <PageHeader
+        breadcrumbs={[{ label: tCommon('home'), href: '/' }, { label: t('pageTitle') }]}
+        title={t('pageTitle')}
+        lead={t('pageLead')}
+        secondaryTag={
+          session ? (session.role === 'registrar' ? t('roleRegistrar') : t('roleCitizen')) : undefined
+        }
+        actions={
+          <>
+            {session ? (
+              <Button
+                variant="outline"
+                size="sm"
+                className="border-white/35 bg-white/10 text-white hover:bg-white/20 hover:text-white"
+                onClick={() => signOutDemoUser()}
+              >
+                <LogOut className="h-4 w-4" aria-hidden="true" />
+                <span>{t('signOutBtn')}</span>
+              </Button>
+            ) : (
+              <Button
+                asChild
+                variant="outline"
+                size="sm"
+                className="border-white/35 bg-white/10 text-white hover:bg-white/20 hover:text-white"
+              >
+                <Link href="/login">
+                  <LogIn className="h-4 w-4" aria-hidden="true" />
+                  <span>{t('quickSignInBtn')}</span>
                 </Link>
               </Button>
-            </div>
-          </div>
-        </div>
-      </section>
+            )}
+            <Button
+              asChild
+              size="sm"
+              className="border-white/20 bg-white text-[#003E30] hover:bg-[#E8F3EE] [html[data-contrast=high]_&]:bg-white [html[data-contrast=high]_&]:text-black"
+            >
+              <Link href="/services/birth/apply">
+                <FilePlus className="h-4 w-4" aria-hidden="true" />
+                <span>{t('newBirthBtn')}</span>
+              </Link>
+            </Button>
+          </>
+        }
+      />
 
       <div className="bdris-container mt-8 space-y-8">
+        {/* Application History Summary KPI Strip */}
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {[
+            { label: t('kpiTotal'), value: applications.length },
+            { label: t('kpiApproved'), value: approvedCount },
+            { label: t('kpiDrafts'), value: drafts.length },
+            { label: t('kpiPendingFee'), value: pendingFeeCount },
+          ].map((stat) => (
+            <Card key={stat.label}>
+              <CardContent className="p-5">
+                <p className="text-text-secondary text-xs font-semibold tracking-wider uppercase">
+                  {stat.label}
+                </p>
+                <p className="text-brand-primary mt-1 font-serif text-3xl font-bold tabular-nums [html[data-contrast=high]_&]:text-white">
+                  {formatNumber(stat.value, locale)}
+                </p>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
         {!session ? (
           <Alert
             variant="info"
@@ -200,12 +229,22 @@ export function MyApplicationsDashboard() {
                           total: formatNumber(draft.totalSteps, locale),
                         })}
                       </p>
-                      <Button asChild size="sm" variant="primary">
-                        <Link href={draft.href}>
-                          <span>{t('resumeDraftBtn')}</span>
-                          <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                        </Link>
-                      </Button>
+                      <div className="flex flex-wrap gap-2">
+                        <Button asChild size="sm" variant="primary">
+                          <Link href={draft.href}>
+                            <span>{t('resumeDraftBtn')}</span>
+                            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                          </Link>
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => clearDraftByKey(draft.key)}
+                        >
+                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>{t('deleteDraftBtn')}</span>
+                        </Button>
+                      </div>
                     </CardContent>
                   </Card>
                 );
@@ -289,7 +328,7 @@ export function MyApplicationsDashboard() {
                   <TableBody>
                     {filtered.map((app) => (
                       <TableRow key={app.id}>
-                        <TableCell className="font-mono text-xs font-bold sm:text-sm">
+                        <TableCell className="font-mono text-xs font-bold whitespace-nowrap sm:text-sm">
                           {formatDigits(app.id, locale)}
                         </TableCell>
                         <TableCell>
@@ -310,7 +349,9 @@ export function MyApplicationsDashboard() {
                               <Link href="/track">{t('actionTrack')}</Link>
                             </Button>
                             <Button asChild size="sm" variant="secondary">
-                              <Link href="/print">
+                              <Link
+                                href={`/print?appId=${encodeURIComponent(app.id)}&type=${app.kind === 'cancel' ? 'birth' : app.kind}`}
+                              >
                                 <Download className="h-3.5 w-3.5" aria-hidden="true" />
                                 <span>{t('actionDownload')}</span>
                               </Link>
@@ -336,7 +377,7 @@ export function MyApplicationsDashboard() {
           )}
         </section>
 
-        {/* System State Preview Panel (Session Timeout + Offline Notice) */}
+        {/* System State Preview Panel (Session Timeout + Offline Notice + Loading Skeleton) */}
         <Card>
           <CardHeader>
             <CardTitle as="h2">{t('systemPreviewTitle')}</CardTitle>
@@ -348,11 +389,36 @@ export function MyApplicationsDashboard() {
                 <Clock className="h-4 w-4" aria-hidden="true" />
                 <span>{t('previewTimeoutBtn')}</span>
               </Button>
-              <Button variant="outline" size="sm" onClick={handleToggleOffline}>
+              <Button
+                variant={offlineOn ? 'primary' : 'outline'}
+                size="sm"
+                onClick={handleToggleOffline}
+              >
                 <WifiOff className="h-4 w-4" aria-hidden="true" />
                 <span>{t('previewOfflineBtn')}</span>
               </Button>
+              <Button
+                variant={skeletonPreview ? 'primary' : 'outline'}
+                size="sm"
+                onClick={() => setSkeletonPreview((p) => !p)}
+              >
+                <Loader2 className="h-4 w-4" aria-hidden="true" />
+                <span>{t('previewSkeletonBtn')}</span>
+              </Button>
             </div>
+            {skeletonPreview ? (
+              <div
+                aria-busy="true"
+                className="border-border-subtle bg-canvas space-y-3 rounded-[var(--radius-md)] border p-4"
+              >
+                <Skeleton variant="text" className="w-1/3" />
+                <div className="grid gap-3 sm:grid-cols-3">
+                  <Skeleton className="h-16 w-full" />
+                  <Skeleton className="h-16 w-full" />
+                  <Skeleton className="h-16 w-full" />
+                </div>
+              </div>
+            ) : null}
           </CardContent>
         </Card>
       </div>

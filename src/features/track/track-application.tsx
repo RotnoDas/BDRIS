@@ -1,7 +1,8 @@
 'use client';
 
 import * as React from 'react';
-import { Printer, RotateCcw, Search } from 'lucide-react';
+import Link from 'next/link';
+import { ArrowRight, CreditCard, FileSearch, Printer, RotateCcw, Search } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { AccessibleDateInput, parseIsoDate } from '@/components/ui/accessible-date-input';
 import { Alert, ErrorSummary, type ErrorSummaryItem } from '@/components/ui/alert';
@@ -10,7 +11,8 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
-import { StatusChip, type StatusChipVariant } from '@/components/ui/status-chip';
+import { Skeleton } from '@/components/ui/skeleton';
+import { StatusBadge, type StatusBadgeVariant } from '@/components/ui/status-badge';
 import { Timeline, type TimelineEntry } from '@/components/ui/timeline';
 import type { Locale } from '@/i18n/config';
 import { formatDate, formatDigits, normalizeAsciiDigits } from '@/lib/format';
@@ -38,8 +40,16 @@ export function TrackApplication() {
     appId?: string;
     dob?: string;
   }>({});
+  const [isTracking, setIsTracking] = React.useState(false);
   const [result, setResult] = React.useState<TrackLookupResult | null>(null);
   const resultRef = React.useRef<HTMLDivElement>(null);
+  const timerRef = React.useRef<number | null>(null);
+
+  React.useEffect(() => {
+    return () => {
+      if (timerRef.current) window.clearTimeout(timerRef.current);
+    };
+  }, []);
 
   const typeOptions = [
     { value: 'birthNew', label: t('types.birthNew') },
@@ -59,26 +69,42 @@ export function TrackApplication() {
 
     setFieldErrors(errors);
     if (errors.type || errors.appId || errors.dob) {
+      setIsTracking(false);
       setResult(null);
       return;
     }
 
-    const lastChar = cleanId.slice(-1);
-    let outcome: TrackOutcome = 'notFound';
-    if (lastChar === '1') outcome = 'ready';
-    else if (lastChar === '2') outcome = 'underReview';
-    else if (lastChar === '3') outcome = 'awaitingFee';
+    if (timerRef.current) window.clearTimeout(timerRef.current);
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    setResult({
-      outcome,
-      applicationType: nextType,
-      applicationId: cleanId,
-      dobIso: nextDob,
-    });
+    const finalize = () => {
+      const lastChar = cleanId.slice(-1);
+      let outcome: TrackOutcome = 'notFound';
+      if (lastChar === '1') outcome = 'ready';
+      else if (lastChar === '2') outcome = 'underReview';
+      else if (lastChar === '3') outcome = 'awaitingFee';
 
-    window.setTimeout(() => {
-      resultRef.current?.focus();
-    }, 30);
+      setResult({
+        outcome,
+        applicationType: nextType,
+        applicationId: cleanId,
+        dobIso: nextDob,
+      });
+      setIsTracking(false);
+      window.setTimeout(() => {
+        resultRef.current?.focus();
+      }, 30);
+    };
+
+    if (prefersReduced) {
+      finalize();
+    } else {
+      setIsTracking(true);
+      setResult(null);
+      timerRef.current = window.setTimeout(finalize, 260);
+    }
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -94,6 +120,8 @@ export function TrackApplication() {
   };
 
   const handleReset = () => {
+    if (timerRef.current) window.clearTimeout(timerRef.current);
+    setIsTracking(false);
     setApplicationId('');
     setDobIso('');
     setFieldErrors({});
@@ -192,7 +220,6 @@ export function TrackApplication() {
       ];
     }
 
-    // awaitingFee
     return [
       {
         id: 'submitted',
@@ -230,7 +257,7 @@ export function TrackApplication() {
     ];
   }, [result, locale, t]);
 
-  const statusChipVariant: StatusChipVariant =
+  const statusChipVariant: StatusBadgeVariant =
     result?.outcome === 'ready'
       ? 'approved'
       : result?.outcome === 'underReview'
@@ -245,15 +272,23 @@ export function TrackApplication() {
 
   return (
     <div className="pb-16">
-      <section className="nakshi-pattern border-border-subtle bg-surface border-b">
-        <div className="bdris-container pt-4 pb-8">
+      {/* Breadcrumb Bar */}
+      <div className="no-print border-border-subtle bg-surface border-b">
+        <div className="bdris-container">
           <Breadcrumb items={[{ label: tCommon('home'), href: '/' }, { label: tNav('track') }]} />
-          <div className="mt-2 max-w-3xl space-y-3">
-            <StatusChip variant="online" />
-            <h1 className="heading-display text-brand-dark [[data-contrast=high]_&]:text-white">
-              {t('pageTitle')}
-            </h1>
-            <p className="text-text-secondary max-w-[65ch] text-base">{t('pageLead')}</p>
+        </div>
+      </div>
+
+      {/* Sovereign Service Header */}
+      <section className="no-print nakshi-pattern-dark bg-brand-dark border-b-4 border-[#B8892B]/55 text-white [html[data-contrast=high]_&]:border-white">
+        <div className="bdris-container py-8 md:py-10">
+          <div className="max-w-3xl space-y-3">
+            <div className="inline-flex items-center gap-2 rounded-[6px] border border-white/20 bg-white/10 px-3 py-1 text-xs font-semibold text-white/95">
+              <span aria-hidden="true" className="bg-accent-red h-2 w-2 shrink-0 rounded-full" />
+              <span>{tCommon('conceptNote')}</span>
+            </div>
+            <h1 className="heading-display text-white">{t('pageTitle')}</h1>
+            <p className="max-w-[65ch] text-base leading-relaxed text-white/90">{t('pageLead')}</p>
           </div>
         </div>
       </section>
@@ -261,10 +296,10 @@ export function TrackApplication() {
       <div className="bdris-container mt-8 space-y-8">
         <div className="grid items-start gap-8 lg:grid-cols-12">
           {/* Left 5 cols: Lookup Form */}
-          <div className="space-y-6 lg:col-span-5">
+          <div className="no-print space-y-6 lg:col-span-5">
             {errorSummaryItems.length > 0 ? <ErrorSummary items={errorSummaryItems} /> : null}
 
-            <Card accentTop>
+            <Card accentTop variant="elevated">
               <CardHeader>
                 <CardTitle as="h2">{t('formTitle')}</CardTitle>
               </CardHeader>
@@ -314,11 +349,16 @@ export function TrackApplication() {
                   />
 
                   <div className="flex flex-wrap gap-3 pt-1">
-                    <Button type="submit" className="flex-1">
-                      <Search className="h-4 w-4" aria-hidden="true" />
-                      <span>{t('submitBtn')}</span>
+                    <Button type="submit" loading={isTracking} className="flex-1">
+                      {!isTracking ? <Search className="h-4 w-4" aria-hidden="true" /> : null}
+                      <span>{isTracking ? tCommon('loading') : t('submitBtn')}</span>
                     </Button>
-                    <Button type="button" variant="outline" onClick={handleReset}>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={isTracking}
+                      onClick={handleReset}
+                    >
                       <RotateCcw className="h-4 w-4" aria-hidden="true" />
                       <span>{t('resetBtn')}</span>
                     </Button>
@@ -328,42 +368,43 @@ export function TrackApplication() {
             </Card>
 
             {/* Demo Rule Testing Shortcuts */}
-            <Card className="bg-surface-subtle/50">
+            <Card variant="tinted">
               <CardHeader className="pb-2">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <CardTitle as="h2" className="text-base">
-                    {t('demoBoxTitle')}
-                  </CardTitle>
-                  <StatusChip variant="demo" />
-                </div>
+                <CardTitle as="h2" className="text-base">
+                  {t('demoBoxTitle')}
+                </CardTitle>
               </CardHeader>
               <CardContent className="space-y-3">
                 <p className="text-text-secondary text-sm">{t('demoBoxHint')}</p>
                 <div className="grid gap-2 sm:grid-cols-2">
                   <Button
                     size="sm"
-                    variant="secondary"
+                    variant={result?.outcome === 'ready' ? 'primary' : 'outline'}
+                    disabled={isTracking}
                     onClick={() => fillAndRunDemo('BDRIS-2026-10421')}
                   >
                     {t('demoBtnReady')}
                   </Button>
                   <Button
                     size="sm"
-                    variant="outline"
+                    variant={result?.outcome === 'underReview' ? 'primary' : 'outline'}
+                    disabled={isTracking}
                     onClick={() => fillAndRunDemo('BDRIS-2026-10422')}
                   >
                     {t('demoBtnReview')}
                   </Button>
                   <Button
                     size="sm"
-                    variant="outline"
+                    variant={result?.outcome === 'awaitingFee' ? 'primary' : 'outline'}
+                    disabled={isTracking}
                     onClick={() => fillAndRunDemo('BDRIS-2026-10423')}
                   >
                     {t('demoBtnFee')}
                   </Button>
                   <Button
                     size="sm"
-                    variant="outline"
+                    variant={result?.outcome === 'notFound' ? 'primary' : 'outline'}
+                    disabled={isTracking}
                     onClick={() => fillAndRunDemo('BDRIS-2026-10429')}
                   >
                     {t('demoBtnNotFound')}
@@ -378,12 +419,30 @@ export function TrackApplication() {
             ref={resultRef}
             tabIndex={-1}
             aria-live="polite"
-            className="space-y-6 rounded-[var(--radius-lg)] focus:shadow-none focus:outline-none lg:col-span-7"
+            aria-busy={isTracking || undefined}
+            className="space-y-6 rounded-[var(--radius-lg)] focus:shadow-none focus:outline-none focus-visible:shadow-none focus-visible:outline-none lg:col-span-7"
           >
-            {!result ? (
+            {isTracking ? (
+              <Card accentTop>
+                <CardHeader className="space-y-2">
+                  <Skeleton variant="text" className="w-1/3" />
+                  <Skeleton variant="text" className="h-6 w-1/2" />
+                </CardHeader>
+                <CardContent className="space-y-5">
+                  <Skeleton className="h-24 w-full" />
+                  <div className="space-y-3">
+                    <Skeleton className="h-12 w-full" />
+                    <Skeleton className="h-12 w-full" />
+                    <Skeleton className="h-12 w-5/6" />
+                  </div>
+                </CardContent>
+              </Card>
+            ) : !result ? (
               <Card className="bg-surface border-dashed">
                 <CardContent className="space-y-3 p-8">
-                  <StatusChip variant="demo" />
+                  <div className="bg-brand-tint text-brand-primary flex h-11 w-11 items-center justify-center rounded-[var(--radius-sm)]">
+                    <FileSearch className="h-5 w-5" aria-hidden="true" />
+                  </div>
                   <h2 className="text-text-primary font-serif text-xl font-bold">
                     {t('result.timelineHeading')}
                   </h2>
@@ -429,20 +488,17 @@ export function TrackApplication() {
                   />
                 )}
 
-                <Card accentTop>
+                <Card accentTop className="print-sheet shadow-[var(--shadow-sm)]">
                   <CardHeader>
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <CardTitle as="h2">{t('result.summaryTitle')}</CardTitle>
-                      <div className="flex flex-wrap gap-2">
-                        <StatusChip variant={statusChipVariant} />
-                        <StatusChip variant="demo" />
-                      </div>
+                      <StatusBadge variant={statusChipVariant} />
                     </div>
                   </CardHeader>
                   <CardContent className="space-y-6">
                     <div className="border-border-subtle bg-canvas grid gap-4 rounded-[var(--radius-md)] border p-4 sm:grid-cols-2">
                       <div>
-                        <p className="text-text-muted text-xs font-semibold tracking-wider uppercase">
+                        <p className="text-text-secondary text-xs font-semibold tracking-wider uppercase">
                           {t('result.applicantLabel')}
                         </p>
                         <p className="text-text-primary mt-0.5 font-semibold">
@@ -450,21 +506,21 @@ export function TrackApplication() {
                         </p>
                       </div>
                       <div>
-                        <p className="text-text-muted text-xs font-semibold tracking-wider uppercase">
+                        <p className="text-text-secondary text-xs font-semibold tracking-wider uppercase">
                           {t('result.appIdLabel')}
                         </p>
-                        <p className="text-brand-dark [[data-contrast=high]_&]:text-brand-primary mt-0.5 font-mono font-bold tabular-nums">
+                        <p className="text-brand-primary mt-0.5 font-mono font-bold tabular-nums">
                           {formatDigits(result.applicationId, locale)}
                         </p>
                       </div>
                       <div>
-                        <p className="text-text-muted text-xs font-semibold tracking-wider uppercase">
+                        <p className="text-text-secondary text-xs font-semibold tracking-wider uppercase">
                           {t('result.typeLabel')}
                         </p>
                         <p className="text-text-primary mt-0.5 font-medium">{selectedTypeLabel}</p>
                       </div>
                       <div>
-                        <p className="text-text-muted text-xs font-semibold tracking-wider uppercase">
+                        <p className="text-text-secondary text-xs font-semibold tracking-wider uppercase">
                           {t('result.officeLabel')}
                         </p>
                         <p className="text-text-primary mt-0.5 font-medium">
@@ -480,11 +536,32 @@ export function TrackApplication() {
                       <Timeline items={timelineItems} />
                     </div>
 
-                    <div className="no-print border-border-subtle flex flex-wrap gap-3 border-t pt-4">
-                      <Button variant="outline" size="sm" onClick={() => window.print()}>
-                        <Printer className="h-4 w-4" aria-hidden="true" />
-                        <span>{t('result.printBtn')}</span>
-                      </Button>
+                    <div className="no-print border-border-subtle flex flex-wrap items-center justify-between gap-3 border-t pt-4">
+                      <div className="flex flex-wrap gap-2.5">
+                        {result.outcome === 'awaitingFee' ? (
+                          <Button asChild size="sm">
+                            <Link
+                              href={`/pay?appId=${encodeURIComponent(result.applicationId)}&kind=${
+                                result.applicationType === 'deathNew' ||
+                                result.applicationType === 'deathCorrection'
+                                  ? 'death'
+                                  : 'birth'
+                              }&fee=25`}
+                            >
+                              <CreditCard className="h-4 w-4" aria-hidden="true" />
+                              <span>{t('result.payFeeCta')}</span>
+                              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                            </Link>
+                          </Button>
+                        ) : null}
+                        <Button variant="outline" size="sm" onClick={() => window.print()}>
+                          <Printer className="h-4 w-4" aria-hidden="true" />
+                          <span>{t('result.printBtn')}</span>
+                        </Button>
+                      </div>
+                      <span className="text-text-secondary text-xs font-medium">
+                        {tCommon('conceptNote')}
+                      </span>
                     </div>
                   </CardContent>
                 </Card>

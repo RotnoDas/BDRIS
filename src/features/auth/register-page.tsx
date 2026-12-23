@@ -6,12 +6,11 @@ import { useRouter } from 'next/navigation';
 import { Send, ShieldCheck, Sparkles, UserPlus } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Alert, ErrorSummary, type ErrorSummaryItem } from '@/components/ui/alert';
-import { Breadcrumb } from '@/components/ui/breadcrumb';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { PageHeader } from '@/components/ui/page-header';
 import { SegmentedNumberInput } from '@/components/ui/segmented-number-input';
-import { StatusChip } from '@/components/ui/status-chip';
 import { useToast } from '@/components/ui/toast';
 import type { Locale } from '@/i18n/config';
 import { signInDemoUser } from '@/lib/demo-auth';
@@ -119,18 +118,11 @@ export function RegisterPageView() {
 
   return (
     <div className="pb-16">
-      <section className="nakshi-pattern border-border-subtle bg-surface border-b">
-        <div className="bdris-container pt-4 pb-8">
-          <Breadcrumb items={[{ label: tCommon('home'), href: '/' }, { label: t('pageTitle') }]} />
-          <div className="mt-2 max-w-2xl space-y-2">
-            <StatusChip variant="demo" />
-            <h1 className="heading-display text-brand-dark [[data-contrast=high]_&]:text-white">
-              {t('pageTitle')}
-            </h1>
-            <p className="text-text-secondary text-base">{t('pageLead')}</p>
-          </div>
-        </div>
-      </section>
+      <PageHeader
+        breadcrumbs={[{ label: tCommon('home'), href: '/' }, { label: t('pageTitle') }]}
+        title={t('pageTitle')}
+        lead={t('pageLead')}
+      />
 
       <div className="bdris-container mt-8 max-w-3xl space-y-6">
         {errorItems.length > 0 ? <ErrorSummary items={errorItems} /> : null}

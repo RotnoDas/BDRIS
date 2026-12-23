@@ -1,14 +1,15 @@
 'use client';
 
 import * as React from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { CheckCircle2, CreditCard, Printer } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Alert } from '@/components/ui/alert';
-import { Breadcrumb } from '@/components/ui/breadcrumb';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { PageHeader } from '@/components/ui/page-header';
 import { RadioGroup } from '@/components/ui/radio';
 import { StatusChip } from '@/components/ui/status-chip';
 import type { Locale } from '@/i18n/config';
@@ -55,44 +56,49 @@ export function MockPaymentView() {
 
   return (
     <div className="pb-16">
-      <section className="no-print nakshi-pattern border-border-subtle bg-surface border-b">
-        <div className="bdris-container pt-4 pb-8">
-          <Breadcrumb items={[{ label: tCommon('home'), href: '/' }, { label: t('pageTitle') }]} />
-          <div className="mt-2 max-w-3xl space-y-3">
-            <StatusChip variant="demo" />
-            <h1 className="heading-display text-brand-dark [[data-contrast=high]_&]:text-white">
-              {t('pageTitle')}
-            </h1>
-            <p className="text-text-secondary max-w-[65ch] text-base">{t('pageLead')}</p>
-          </div>
-        </div>
-      </section>
+      <PageHeader
+        breadcrumbs={[{ label: tCommon('home'), href: '/' }, { label: t('pageTitle') }]}
+        title={t('pageTitle')}
+        lead={t('pageLead')}
+      />
 
       <div className="bdris-container mt-8 max-w-3xl space-y-6">
         <Card accentTop className="print-sheet">
           <CardHeader>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <CardTitle as="h2">{t('summaryTitle')}</CardTitle>
+              <div className="flex items-center gap-3">
+                <span className="border-border-subtle flex h-10 w-10 shrink-0 items-center justify-center rounded-full border bg-white p-0.5">
+                  <Image
+                    src="/brand/bdris-logo.png"
+                    alt=""
+                    aria-hidden="true"
+                    width={40}
+                    height={40}
+                    className="h-full w-full object-contain"
+                  />
+                </span>
+                <CardTitle as="h2">{t('summaryTitle')}</CardTitle>
+              </div>
               <StatusChip variant={receiptId ? 'approved' : 'demo'} />
             </div>
           </CardHeader>
           <CardContent className="space-y-6">
             <div className="border-border-subtle bg-canvas grid gap-4 rounded-[var(--radius-md)] border p-4 text-sm sm:grid-cols-3">
               <div>
-                <p className="text-text-muted text-xs font-semibold">{t('appIdLabel')}</p>
+                <p className="text-text-secondary text-xs font-semibold">{t('appIdLabel')}</p>
                 <p className="text-text-primary mt-0.5 font-mono font-bold tabular-nums">
                   {formatDigits(appId, locale)}
                 </p>
               </div>
               <div>
-                <p className="text-text-muted text-xs font-semibold">{t('serviceLabel')}</p>
+                <p className="text-text-secondary text-xs font-semibold">{t('serviceLabel')}</p>
                 <p className="text-text-primary mt-0.5 font-semibold">
                   {kind === 'death' ? t('serviceDeath') : t('serviceBirth')}
                 </p>
               </div>
               <div>
-                <p className="text-text-muted text-xs font-semibold">{t('amountLabel')}</p>
-                <p className="text-brand-dark [[data-contrast=high]_&]:text-brand-primary mt-0.5 font-serif text-xl font-bold tabular-nums">
+                <p className="text-text-secondary text-xs font-semibold">{t('amountLabel')}</p>
+                <p className="text-brand-primary mt-0.5 font-serif text-xl font-bold tabular-nums [html[data-contrast=high]_&]:text-white">
                   {feeDisplay}
                 </p>
               </div>

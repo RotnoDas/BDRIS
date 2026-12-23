@@ -17,7 +17,10 @@ export const DialogOverlay = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <DialogPrimitive.Overlay
     ref={ref}
-    className={cn('fixed inset-0 z-50 bg-[#102A43]/60 transition-opacity duration-200', className)}
+    className={cn(
+      'fixed inset-0 z-50 bg-[#081A14]/65 data-[state=open]:animate-[bdris-overlay-in_180ms_ease-out]',
+      className,
+    )}
     {...props}
   />
 ));
@@ -36,7 +39,7 @@ export const DialogContent = React.forwardRef<
         ref={ref}
         className={cn(
           'fixed top-1/2 left-1/2 z-50 w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2',
-          'border-border-subtle bg-surface text-text-primary max-h-[90vh] overflow-y-auto rounded-[var(--radius-lg)] border p-6 shadow-[var(--shadow-md)]',
+          'border-border-subtle bg-surface text-text-primary max-h-[90vh] overflow-y-auto rounded-[var(--radius-lg)] border p-6 shadow-[var(--shadow-md)] data-[state=open]:animate-[bdris-overlay-in_180ms_ease-out]',
           className,
         )}
         {...props}
@@ -45,7 +48,7 @@ export const DialogContent = React.forwardRef<
         {!hideClose ? (
           <DialogPrimitive.Close
             aria-label={tCommon('close')}
-            className="text-text-secondary hover:bg-surface-subtle hover:text-text-primary absolute top-4 right-4 flex h-10 w-10 cursor-pointer items-center justify-center rounded-[var(--radius-sm)]"
+            className="text-text-secondary hover:bg-surface-subtle hover:text-text-primary absolute top-3.5 right-3.5 flex h-11 w-11 cursor-pointer items-center justify-center rounded-[var(--radius-sm)] transition-colors"
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </DialogPrimitive.Close>
@@ -66,7 +69,7 @@ export const DialogTitle = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <DialogPrimitive.Title
     ref={ref}
-    className={cn('text-text-primary font-serif text-xl font-bold', className)}
+    className={cn('text-text-primary font-serif text-xl leading-snug font-bold', className)}
     {...props}
   />
 ));

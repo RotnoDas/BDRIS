@@ -44,8 +44,8 @@ export const TabsTrigger = React.forwardRef<
       'inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-2 px-4 py-2 text-base font-semibold transition-colors duration-150',
       'disabled:pointer-events-none disabled:opacity-50',
       variant === 'underline'
-        ? 'text-text-secondary hover:text-brand-primary data-[state=active]:border-brand-primary data-[state=active]:text-brand-dark [html[data-contrast=high]_&]:data-[state=active]:text-brand-primary relative -mb-px border-b-[3px] border-transparent'
-        : 'text-text-secondary hover:text-text-primary data-[state=active]:bg-surface data-[state=active]:text-brand-dark [html[data-contrast=high]_&]:data-[state=active]:text-brand-primary rounded-[6px] data-[state=active]:shadow-[var(--shadow-xs)]',
+        ? 'text-text-secondary hover:text-brand-primary data-[state=active]:border-brand-primary data-[state=active]:text-brand-primary relative -mb-px border-b-[3px] border-transparent'
+        : 'text-text-secondary hover:text-text-primary data-[state=active]:bg-surface data-[state=active]:text-brand-primary rounded-[6px] data-[state=active]:shadow-[var(--shadow-xs)]',
       className,
     )}
     {...props}

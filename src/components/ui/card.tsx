@@ -4,17 +4,22 @@ import { cn } from '@/lib/cn';
 export interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
   interactive?: boolean;
   accentTop?: boolean;
+  variant?: 'default' | 'elevated' | 'tinted' | 'outlined';
 }
 
 export const Card = React.forwardRef<HTMLDivElement, CardProps>(
-  ({ className, interactive = false, accentTop = false, ...props }, ref) => (
+  ({ className, interactive = false, accentTop = false, variant = 'default', ...props }, ref) => (
     <div
       ref={ref}
       className={cn(
-        'border-border-subtle bg-surface text-text-primary min-w-0 rounded-[var(--radius-lg)] border shadow-[var(--shadow-xs)]',
+        'text-text-primary min-w-0 rounded-[var(--radius-lg)] border',
+        variant === 'default' && 'border-border-subtle bg-surface shadow-[var(--shadow-xs)]',
+        variant === 'elevated' && 'border-border-subtle bg-surface shadow-[var(--shadow-sm)]',
+        variant === 'tinted' && 'border-brand-tint-border bg-brand-tint/60',
+        variant === 'outlined' && 'border-border-strong bg-surface',
         accentTop && 'border-t-brand-primary border-t-4',
         interactive &&
-          'hover:border-brand-primary transition-all duration-150 hover:shadow-[var(--shadow-sm)]',
+          'hover:border-brand-primary transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:shadow-[var(--shadow-sm)]',
         className,
       )}
       {...props}
@@ -36,7 +41,7 @@ export const CardTitle = React.forwardRef<
 >(({ className, as: Tag = 'h3', ...props }, ref) => (
   <Tag
     ref={ref}
-    className={cn('text-text-primary text-lg leading-snug font-semibold', className)}
+    className={cn('text-text-primary heading-card', className)}
     {...props}
   />
 ));

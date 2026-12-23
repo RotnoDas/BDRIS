@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 import { AlertTriangle, Home, RotateCcw } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -20,8 +21,20 @@ export default function GlobalErrorPage({
     <section className="bdris-container py-14 md:py-20">
       <Card className="border-error/40 mx-auto max-w-2xl border-t-4">
         <CardContent className="space-y-6 p-8 text-center sm:p-10">
-          <div className="bg-error-bg text-error mx-auto flex h-16 w-16 items-center justify-center rounded-full">
-            <AlertTriangle className="h-8 w-8" aria-hidden="true" />
+          <div className="mx-auto flex items-center justify-center gap-3">
+            <span className="border-border-subtle flex h-12 w-12 items-center justify-center rounded-full border bg-white p-0.5">
+              <Image
+                src="/brand/bdris-logo.png"
+                alt=""
+                aria-hidden="true"
+                width={44}
+                height={44}
+                className="h-full w-full object-contain"
+              />
+            </span>
+            <div className="bg-error-bg text-error flex h-12 w-12 items-center justify-center rounded-full">
+              <AlertTriangle className="h-6 w-6" aria-hidden="true" />
+            </div>
           </div>
           <div className="space-y-2">
             <StatusChip variant="rejected" label={t('codeBadge')} />
