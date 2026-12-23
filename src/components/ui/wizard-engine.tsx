@@ -16,6 +16,7 @@ import type { z } from 'zod';
 import { Alert, ErrorSummary, type ErrorSummaryItem } from './alert';
 import { Breadcrumb, type BreadcrumbItem } from './breadcrumb';
 import { Button } from './button';
+import { FormalMount } from './sovereign-motion';
 import { Stepper, type StepItem } from './stepper';
 import type { Locale } from '@/i18n/config';
 import { formatDate, formatNumber } from '@/lib/format';
@@ -87,6 +88,7 @@ export function useWizard<TData>({
   onSubmitFinal,
 }: UseWizardOptions<TData>) {
   const [stepIndex, setStepIndex] = React.useState(0);
+  const [stepDirection, setStepDirection] = React.useState<1 | -1>(1);
   const [data, setData] = React.useState<TData>(initialData);
   const dataRef = React.useRef<TData>(initialData);
   const [errors, setErrors] = React.useState<WizardFieldErrors>({});
@@ -245,6 +247,7 @@ export function useWizard<TData>({
 
     const isSubmittingReview = stepIndex === steps.length - 2;
     const nextIdx = Math.min(steps.length - 1, stepIndex + 1);
+    setStepDirection(1);
     setStepIndex(nextIdx);
 
     if (isSubmittingReview) {
@@ -268,6 +271,7 @@ export function useWizard<TData>({
     if (stepIndex === 0) return;
     setErrors({});
     const prevIdx = Math.max(0, stepIndex - 1);
+    setStepDirection(-1);
     setStepIndex(prevIdx);
     persistDraft(prevIdx, data);
   }, [stepIndex, persistDraft, data]);
@@ -277,6 +281,7 @@ export function useWizard<TData>({
       if (targetIdx < 0 || targetIdx >= steps.length - 1) return;
       if (targetIdx <= stepIndex || completedSteps.has(targetIdx)) {
         setErrors({});
+        setStepDirection(targetIdx >= stepIndex ? 1 : -1);
         setStepIndex(targetIdx);
       }
     },
@@ -290,6 +295,7 @@ export function useWizard<TData>({
 
   return {
     stepIndex,
+    stepDirection,
     currentStep: steps[stepIndex]!,
     data,
     errors,
@@ -510,7 +516,9 @@ export function WizardShell<TData>({
             {/* Error Summary */}
             {errorSummaryItems.length > 0 ? (
               <div ref={errorSummaryRef} tabIndex={-1} className="scroll-mt-40 focus:outline-none">
-                <ErrorSummary items={errorSummaryItems} />
+                <FormalMount variant="fade-down" triggerKey={wizard.validationTick}>
+                  <ErrorSummary items={errorSummaryItems} />
+                </FormalMount>
               </div>
             ) : null}
 
@@ -546,13 +554,13 @@ export function WizardShell<TData>({
               </div>
             ) : null}
 
-            {/* Active Step Content (subtle 200ms step transition, respects reduced motion) */}
-            <div
-              key={wizard.stepIndex}
-              className="animate-[bdris-step-enter_200ms_cubic-bezier(0.2,0,0,1)]"
+            {/* Active Step Content (Formal Directional GSAP Slide) */}
+            <FormalMount
+              variant={wizard.stepDirection >= 0 ? 'slide-next' : 'slide-prev'}
+              triggerKey={wizard.stepIndex}
             >
               {children}
-            </div>
+            </FormalMount>
 
             {/* Zero-Overlap In-Flow Back / Next Action Card across Mobile and Desktop */}
             {!isConfirmationStep ? (

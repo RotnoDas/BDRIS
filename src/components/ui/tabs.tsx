@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import * as TabsPrimitive from '@radix-ui/react-tabs';
+import { FormalMount } from './sovereign-motion';
 import { cn } from '@/lib/cn';
 
 export const Tabs = TabsPrimitive.Root;
@@ -56,7 +57,9 @@ TabsTrigger.displayName = 'TabsTrigger';
 export const TabsContent = React.forwardRef<
   React.ElementRef<typeof TabsPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof TabsPrimitive.Content>
->(({ className, ...props }, ref) => (
-  <TabsPrimitive.Content ref={ref} className={cn('pt-5 outline-none', className)} {...props} />
+>(({ className, children, ...props }, ref) => (
+  <TabsPrimitive.Content ref={ref} className={cn('pt-5 outline-none', className)} {...props}>
+    <FormalMount variant="fade-up">{children}</FormalMount>
+  </TabsPrimitive.Content>
 ));
 TabsContent.displayName = 'TabsContent';

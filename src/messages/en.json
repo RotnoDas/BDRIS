@@ -63,7 +63,7 @@
   },
   "officialStrip": {
     "text": "Government of the People's Republic of Bangladesh  ·  Office of the Registrar General (BDR), Local Government Division",
-    "mobileText": "Government of the People's Republic of Bangladesh",
+    "mobileText": "Government of Bangladesh",
     "conceptTag": "Concept demo",
     "toggleLabel": "Here's how you know",
     "mobileToggleLabel": "How you know",
@@ -199,6 +199,34 @@
         "title": "Design System & Components",
         "desc": "Inspect all 22 accessible components, tokens, languages and themes"
       }
+    },
+    "tabs": {
+      "all": "All Services",
+      "birth": "Birth Registration",
+      "death": "Death Registration",
+      "tools": "Quick Tools"
+    },
+    "filterLabel": "Filter services inside menu",
+    "filterPlaceholder": "Filter services (e.g. correction, reprint, verify)...",
+    "clearFilter": "Clear filter",
+    "matchCount": "{count} services found",
+    "emptyTitle": "No matching registration service found.",
+    "emptyReset": "Show all 16 services",
+    "free45Badge": "Free (0–45 days)",
+    "onlineBadge": "Online",
+    "draftSavedBadge": "Draft saved",
+    "resumeBirthDraft": "Resume saved birth draft",
+    "resumeDeathDraft": "Resume saved death draft",
+    "spotlight": {
+      "eyebrow": "100% Free within 0–45 days",
+      "title": "Fast Apply & Instant Verify",
+      "primaryCta": "Apply for Birth Registration",
+      "quickVerifyLabel": "Instant 17-Digit Certificate Check",
+      "quickVerifyPlaceholder": "Enter 17-digit registration no.",
+      "sampleFill": "Use sample number",
+      "quickVerifySubmit": "Verify Now",
+      "smartChecklistLink": "Smart Documents & Fee Checklist",
+      "helplineLink": "Citizen Helpline 333 (24/7)"
     }
   },
   "searchPalette": {
@@ -363,6 +391,33 @@
         "title": "Create Citizen Account After OTP",
         "desc": "Verify mobile number with demo OTP 123456 to create a workspace account",
         "keywords": "নতুন অ্যাকাউন্ট রেজিস্টার create account otp register"
+      }
+    },
+    "allTab": "All",
+    "quickSection": "Popular Quick Actions",
+    "smartVerifyTitle": "Verify 17-Digit Certificate Immediately",
+    "smartVerifyDesc": "Jump directly to verification with registration number {number}",
+    "smartTrackTitle": "Track Application Status",
+    "smartTrackDesc": "Open the live application status tracker",
+    "resultsLabel": "{count} results",
+    "clearSearch": "Clear",
+    "helplineFooter": "Helpline 333 (24/7)",
+    "quickActions": {
+      "birthApply": {
+        "title": "Birth Application",
+        "badge": "Free 0–45d"
+      },
+      "verify": {
+        "title": "Verify Certificate",
+        "badge": "Instant"
+      },
+      "track": {
+        "title": "Track Status",
+        "badge": "Live Timeline"
+      },
+      "fees": {
+        "title": "Documents & Fees",
+        "badge": "Guide"
       }
     }
   },
@@ -530,16 +585,16 @@
       "secondaryCta": "Verify Certificate",
       "searchAria": "Search citizen services",
       "searchLabel": "Search services, fees or guidelines",
-      "searchPlaceholder": "Search services, verify, fees or FAQ...",
+      "searchPlaceholder": "Search services or verify...",
       "searchResultsAria": "Suggested services and guides",
       "popularLabel": "Popular",
       "popular": {
         "birthNew": "New birth registration",
-        "free45Days": "Free within 0–45 days",
-        "correction": "Record correction",
+        "free45Days": "Free 0–45 days",
+        "correction": "Correction",
         "verify": "Verify certificate",
-        "trackStatus": "Track application",
-        "deathReg": "Death registration"
+        "trackStatus": "Track status",
+        "deathReg": "Death reg."
       },
       "visual": {
         "certHeader": "Birth Certificate (Sample)",
@@ -589,7 +644,26 @@
           "meta": "Office-assisted"
         }
       },
-      "trustNote": "Legal proof across 19 essential citizen services · Birth and Death Registration Act, 2004 (Section 18)"
+      "trustNote": "Legal proof across 19 essential citizen services · Birth and Death Registration Act, 2004 (Section 18)",
+      "tertiaryCta": "Track application",
+      "pillars": {
+        "free45": {
+          "title": "100% Free within 0–45 Days",
+          "sub": "Under Rules 2018"
+        },
+        "legal19": {
+          "title": "Legal Proof for 19 Services",
+          "sub": "Act 2004 · Section 18"
+        },
+        "instantVerify": {
+          "title": "Instant Online Verification",
+          "sub": "17-Digit UBRN & UDRN"
+        },
+        "helpline333": {
+          "title": "Citizen Helpline 333",
+          "sub": "24/7 · Abroad +880 9666789333"
+        }
+      }
     },
     "allServices": {
       "title": "All Registration Services",

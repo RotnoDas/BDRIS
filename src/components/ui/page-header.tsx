@@ -4,6 +4,7 @@ import * as React from 'react';
 import { useTranslations } from 'next-intl';
 import { Breadcrumb, type BreadcrumbItem } from './breadcrumb';
 import { cn } from '@/lib/cn';
+import { GSAP_EASE, gsap, isFormalMotionReduced, useGSAP } from '@/lib/gsap';
 
 export interface PageHeaderProps {
   breadcrumbs: BreadcrumbItem[];
@@ -38,6 +39,29 @@ export function PageHeader({
   className,
 }: PageHeaderProps) {
   const tCommon = useTranslations('common');
+  const headerRef = React.useRef<HTMLDivElement>(null);
+
+  useGSAP(
+    () => {
+      const el = headerRef.current;
+      if (!el || isFormalMotionReduced()) return;
+      const targets = el.querySelectorAll('[data-page-header-item="true"]');
+      if (targets.length === 0) return;
+      gsap.fromTo(
+        targets,
+        { opacity: 0.92, y: 8 },
+        {
+          opacity: 1,
+          y: 0,
+          duration: 0.34,
+          stagger: 0.05,
+          ease: GSAP_EASE,
+          clearProps: 'transform,opacity',
+        },
+      );
+    },
+    { scope: headerRef, dependencies: [title] },
+  );
 
   return (
     <>
@@ -53,10 +77,10 @@ export function PageHeader({
           className,
         )}
       >
-        <div className="bdris-container py-8 md:py-10">
+        <div ref={headerRef} className="bdris-container py-8 md:py-10">
           <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
             <div className="max-w-3xl space-y-3">
-              <div className="flex flex-wrap items-center gap-2">
+              <div data-page-header-item="true" className="flex flex-wrap items-center gap-2">
                 <span className="inline-flex items-center gap-2 rounded-[6px] border border-white/20 bg-white/10 px-3 py-1 text-xs font-semibold text-white/95">
                   <span
                     aria-hidden="true"
@@ -71,17 +95,32 @@ export function PageHeader({
                 ) : null}
               </div>
 
-              <h1 className="heading-display text-white">{title}</h1>
+              <h1 data-page-header-item="true" className="heading-display text-white">
+                {title}
+              </h1>
 
               {lead ? (
-                <p className="max-w-[65ch] text-base leading-relaxed text-white/90">{lead}</p>
+                <p
+                  data-page-header-item="true"
+                  className="max-w-[65ch] text-base leading-relaxed text-white/90"
+                >
+                  {lead}
+                </p>
               ) : null}
             </div>
 
-            {actions ? <div className="flex flex-wrap items-center gap-2.5">{actions}</div> : null}
+            {actions ? (
+              <div data-page-header-item="true" className="flex flex-wrap items-center gap-2.5">
+                {actions}
+              </div>
+            ) : null}
           </div>
 
-          {children ? <div className="mt-6">{children}</div> : null}
+          {children ? (
+            <div data-page-header-item="true" className="mt-6">
+              {children}
+            </div>
+          ) : null}
         </div>
       </section>
     </>

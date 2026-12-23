@@ -18,6 +18,7 @@ import {
 import { useLocale, useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { FormalMount, FormalProgressBar } from '@/components/ui/sovereign-motion';
 import type { Locale } from '@/i18n/config';
 import { cn } from '@/lib/cn';
 import { formatFeeBDT, formatNumber } from '@/lib/format';
@@ -353,20 +354,24 @@ export function SmartEligibilityGuide({
             aria-valuemin={0}
             aria-valuemax={100}
           >
-            <div
-              className="bg-brand-primary h-full rounded-full transition-all duration-200"
-              style={{ width: `${progressPct}%` }}
-            />
+            <FormalProgressBar percent={progressPct} className="bg-brand-primary" />
           </div>
         </div>
 
-        {/* Checkable Document List (52px+ Touch Targets, Local Persistence) */}
-        <ul className="mt-5 space-y-2.5">
-          {plan.documents.map((doc) => {
-            const isChecked = checkedIds.includes(doc.id);
-            return (
-              <li
-                key={doc.id}
+        {/* Checkable Document List (52px+ Touch Targets, GSAP Smooth Stagger) */}
+        <FormalMount
+          variant="fade-up"
+          triggerKey={`${selection.ageGroup}-${selection.birthPlace}-${selection.location}`}
+          staggerSelector="[data-doc-item='true']"
+          className="mt-5"
+        >
+          <ul className="space-y-2.5">
+            {plan.documents.map((doc) => {
+              const isChecked = checkedIds.includes(doc.id);
+              return (
+                <li
+                  key={doc.id}
+                  data-doc-item="true"
                 className={cn(
                   'rounded-[var(--radius-md)] border p-3.5 transition-colors duration-150 sm:p-4',
                   isChecked
@@ -404,10 +409,11 @@ export function SmartEligibilityGuide({
                           : t('statusAfterOnline')}
                   </span>
                 </div>
-              </li>
-            );
-          })}
-        </ul>
+                </li>
+              );
+            })}
+          </ul>
+        </FormalMount>
 
         {/* Separate Post-Online Submission Reminder (keeps pre-application progress 100% reachable) */}
         <div className="border-border-subtle bg-surface-subtle/50 mt-4 rounded-[var(--radius-md)] border border-dashed p-3.5 sm:p-4">

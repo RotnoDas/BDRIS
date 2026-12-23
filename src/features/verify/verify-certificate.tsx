@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { SegmentedNumberInput } from '@/components/ui/segmented-number-input';
 import { Skeleton } from '@/components/ui/skeleton';
+import { FormalMount } from '@/components/ui/sovereign-motion';
 import { StatusBadge } from '@/components/ui/status-badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import type { Locale } from '@/i18n/config';
@@ -347,52 +348,59 @@ export function VerifyCertificate() {
             className="space-y-6 rounded-[var(--radius-lg)] focus:shadow-none focus:outline-none focus-visible:shadow-none focus-visible:outline-none lg:col-span-6"
           >
             {isVerifying ? (
-              <Card accentTop>
-                <CardHeader className="space-y-2">
-                  <Skeleton variant="text" className="w-1/3" />
-                  <Skeleton variant="text" className="h-6 w-2/3" />
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <Skeleton className="h-16 w-full" />
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    <Skeleton className="h-12 w-full" />
-                    <Skeleton className="h-12 w-full" />
-                    <Skeleton className="h-12 w-full" />
-                    <Skeleton className="h-12 w-full" />
-                  </div>
-                </CardContent>
-              </Card>
+              <FormalMount variant="fade-up" triggerKey="verify-loading">
+                <Card accentTop>
+                  <CardHeader className="space-y-2">
+                    <Skeleton variant="text" className="w-1/3" />
+                    <Skeleton variant="text" className="h-6 w-2/3" />
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <Skeleton className="h-16 w-full" />
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <Skeleton className="h-12 w-full" />
+                      <Skeleton className="h-12 w-full" />
+                      <Skeleton className="h-12 w-full" />
+                      <Skeleton className="h-12 w-full" />
+                    </div>
+                  </CardContent>
+                </Card>
+              </FormalMount>
             ) : !result ? (
-              <Card className="bg-surface border-dashed">
-                <CardContent className="space-y-3 p-8">
-                  <div className="bg-brand-tint text-brand-primary flex h-11 w-11 items-center justify-center rounded-[var(--radius-sm)]">
-                    <ShieldCheck className="h-5 w-5" aria-hidden="true" />
-                  </div>
-                  <h2 className="text-text-primary font-serif text-xl font-bold">
-                    {t('result.emptyHeading')}
-                  </h2>
-                  <p className="text-text-secondary max-w-[60ch] text-sm sm:text-base">
-                    {t('demoBoxHint')}
-                  </p>
-                </CardContent>
-              </Card>
+              <FormalMount variant="fade-up" triggerKey="verify-empty">
+                <Card className="bg-surface border-dashed">
+                  <CardContent className="space-y-3 p-8">
+                    <div className="bg-brand-tint text-brand-primary flex h-11 w-11 items-center justify-center rounded-[var(--radius-sm)]">
+                      <ShieldCheck className="h-5 w-5" aria-hidden="true" />
+                    </div>
+                    <h2 className="text-text-primary font-serif text-xl font-bold">
+                      {t('result.emptyHeading')}
+                    </h2>
+                    <p className="text-text-secondary max-w-[60ch] text-sm sm:text-base">
+                      {t('demoBoxHint')}
+                    </p>
+                  </CardContent>
+                </Card>
+              </FormalMount>
             ) : result.status === 'notFound' ? (
-              <Card className="border-error/60">
-                <CardContent className="space-y-5 p-6">
-                  <Alert
-                    variant="error"
-                    title={t('result.notFoundTitle')}
-                    description={t('result.notFoundBody')}
-                  />
-                  <ul className="text-text-secondary list-disc space-y-2 pl-5 text-sm sm:text-base">
-                    <li>{t('result.notFoundTip1')}</li>
-                    <li>{t('result.notFoundTip2')}</li>
-                    <li>{t('result.notFoundTip3')}</li>
-                  </ul>
-                </CardContent>
-              </Card>
+              <FormalMount variant="fade-up" triggerKey={`verify-nf-${result.regNumber}`}>
+                <Card className="border-error/60">
+                  <CardContent className="space-y-5 p-6">
+                    <Alert
+                      variant="error"
+                      title={t('result.notFoundTitle')}
+                      description={t('result.notFoundBody')}
+                    />
+                    <ul className="text-text-secondary list-disc space-y-2 pl-5 text-sm sm:text-base">
+                      <li>{t('result.notFoundTip1')}</li>
+                      <li>{t('result.notFoundTip2')}</li>
+                      <li>{t('result.notFoundTip3')}</li>
+                    </ul>
+                  </CardContent>
+                </Card>
+              </FormalMount>
             ) : (
-              <Card accentTop className="print-sheet border-success-border shadow-[var(--shadow-sm)]">
+              <FormalMount variant="fade-up" triggerKey={`verify-ok-${result.regNumber}`}>
+                <Card accentTop className="print-sheet border-success-border shadow-[var(--shadow-sm)]">
                 <CardHeader className="border-border-subtle bg-success-bg/55 border-b">
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-center gap-3">
@@ -544,7 +552,8 @@ export function VerifyCertificate() {
                     </span>
                   </div>
                 </CardContent>
-              </Card>
+                </Card>
+              </FormalMount>
             )}
           </div>
         </div>

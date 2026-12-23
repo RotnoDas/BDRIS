@@ -30,8 +30,10 @@ import {
   X,
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { FormalProgressBar, useAnimatedPresence } from '@/components/ui/sovereign-motion';
 import { cn } from '@/lib/cn';
 import { formatDigits, formatNumber } from '@/lib/format';
+import { GSAP_EASE, ScrollTrigger, gsap, isFormalMotionReduced, useGSAP } from '@/lib/gsap';
 import { getBnAudioClipsForRoute, type BnNarrationClip } from './bn-narration';
 import {
   TEXT_SCALE_ORDER,
@@ -269,6 +271,10 @@ export function AccessibilitySuite() {
   } = usePreferences();
 
   const ribbonRef = React.useRef<HTMLElement | null>(null);
+  const readerBarRef = React.useRef<HTMLDivElement | null>(null);
+  const miniBarRef = React.useRef<HTMLDivElement | null>(null);
+  const shortcutsOverlayRef = React.useRef<HTMLDivElement | null>(null);
+  const shortcutsPanelRef = React.useRef<HTMLDivElement | null>(null);
   const [readerOpen, setReaderOpen] = React.useState(false);
   const [statusMessage, setStatusMessage] = React.useState('');
 
@@ -329,10 +335,14 @@ export function AccessibilitySuite() {
     setClipProgress(0);
   }, [clearTtsTimers, stopAudioElement]);
 
-  // Scroll smoothly to top ribbon if user clicks the sticky nav trigger while scrolled down
+  // Scroll smoothly via Lenis to the unfolding ribbon if triggered from the scrolled sticky nav
   React.useEffect(() => {
-    if (a11yPanelOpen && typeof window !== 'undefined' && window.scrollY > 180) {
-      ribbonRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    if (a11yPanelOpen && typeof window !== 'undefined' && window.scrollY > 160) {
+      if (document.documentElement.classList.contains('lenis')) {
+        window.dispatchEvent(new CustomEvent('bdris:scroll-to', { detail: { top: 0, duration: 0.65 } }));
+      } else {
+        window.scrollTo({ top: 0, behavior: isFormalMotionReduced() ? 'auto' : 'smooth' });
+      }
     }
   }, [a11yPanelOpen]);
 
@@ -893,6 +903,215 @@ export function AccessibilitySuite() {
 
   const showFloatingMiniBar = ttsStatus !== 'idle' && !a11yPanelOpen;
 
+  const ribbonPresence = useAnimatedPresence(a11yPanelOpen);
+  const readerPresence = useAnimatedPresence(readerOpen);
+  const miniBarPresence = useAnimatedPresence(showFloatingMiniBar);
+  const shortcutsPresence = useAnimatedPresence(shortcutsOpen);
+
+  // Top Slide-Down Accessibility Control Ribbon — Smooth GSAP Open & Close
+  useGSAP(
+    () => {
+      const el = ribbonRef.current;
+      if (!el || !ribbonPresence.mounted) return;
+      const cards = el.querySelectorAll('[data-ribbon-card="true"]');
+      const headerStrip = el.querySelector('[data-ribbon-header="true"]');
+      gsap.killTweensOf([el, headerStrip, ...Array.from(cards)].filter(Boolean));
+
+      if (a11yPanelOpen) {
+        if (isFormalMotionReduced()) {
+          gsap.set(el, { height: 'auto', opacity: 1, overflow: 'visible' });
+          if (cards.length > 0) gsap.set(cards, { opacity: 1, y: 0 });
+          return;
+        }
+        const tl = gsap.timeline({
+          onComplete: () => {
+            ScrollTrigger.refresh();
+          },
+        });
+        tl.fromTo(
+          el,
+          { height: 0, opacity: 0, overflow: 'hidden' },
+          {
+            height: 'auto',
+            opacity: 1,
+            duration: 0.34,
+            ease: GSAP_EASE,
+            clearProps: 'height,overflow',
+          },
+          0,
+        );
+        if (headerStrip) {
+          tl.fromTo(
+            headerStrip,
+            { y: -8, opacity: 0.7 },
+            { y: 0, opacity: 1, duration: 0.26, ease: GSAP_EASE, clearProps: 'transform,opacity' },
+            0.02,
+          );
+        }
+        if (cards.length > 0) {
+          tl.fromTo(
+            cards,
+            { opacity: 0, y: 12 },
+            {
+              opacity: 1,
+              y: 0,
+              duration: 0.28,
+              stagger: 0.055,
+              ease: GSAP_EASE,
+              clearProps: 'transform,opacity',
+            },
+            0.07,
+          );
+        }
+      } else if (ribbonPresence.isExiting) {
+        const currentH = el.offsetHeight;
+        const tl = gsap.timeline({
+          onComplete: () => {
+            ribbonPresence.finishExit();
+            ScrollTrigger.refresh();
+          },
+        });
+        if (cards.length > 0) {
+          tl.to(cards, { opacity: 0, y: -6, duration: 0.14, ease: 'power2.in' }, 0);
+        }
+        tl.fromTo(
+          el,
+          { height: currentH, opacity: 1, overflow: 'hidden' },
+          {
+            height: 0,
+            opacity: 0,
+            duration: 0.26,
+            ease: 'power2.inOut',
+          },
+          0.03,
+        );
+      }
+    },
+    { dependencies: [a11yPanelOpen, ribbonPresence.mounted, ribbonPresence.isExiting] },
+  );
+
+  // Screen Reader Sub-Bar — Smooth GSAP Open & Close
+  useGSAP(
+    () => {
+      const el = readerBarRef.current;
+      if (!el || !readerPresence.mounted) return;
+      gsap.killTweensOf(el);
+      if (readerOpen) {
+        if (isFormalMotionReduced()) {
+          gsap.set(el, { height: 'auto', opacity: 1, y: 0 });
+          return;
+        }
+        gsap.fromTo(
+          el,
+          { height: 0, opacity: 0, y: -6, overflow: 'hidden' },
+          {
+            height: 'auto',
+            opacity: 1,
+            y: 0,
+            duration: 0.24,
+            ease: GSAP_EASE,
+            clearProps: 'height,overflow,transform',
+          },
+        );
+      } else if (readerPresence.isExiting) {
+        gsap.fromTo(
+          el,
+          { height: el.offsetHeight, opacity: 1, overflow: 'hidden' },
+          {
+            height: 0,
+            opacity: 0,
+            y: -4,
+            duration: 0.18,
+            ease: 'power2.in',
+            onComplete: readerPresence.finishExit,
+          },
+        );
+      }
+    },
+    { dependencies: [readerOpen, readerPresence.mounted, readerPresence.isExiting] },
+  );
+
+  // Floating Mini Voice Bar — Smooth GSAP Slide-Up & Slide-Down
+  useGSAP(
+    () => {
+      const el = miniBarRef.current;
+      if (!el || !miniBarPresence.mounted) return;
+      gsap.killTweensOf(el);
+      if (showFloatingMiniBar) {
+        if (isFormalMotionReduced()) {
+          gsap.set(el, { opacity: 1, y: 0, scale: 1 });
+          return;
+        }
+        gsap.fromTo(
+          el,
+          { opacity: 0, y: 24, scale: 0.96 },
+          {
+            opacity: 1,
+            y: 0,
+            scale: 1,
+            duration: 0.3,
+            ease: GSAP_EASE,
+            clearProps: 'transform',
+          },
+        );
+      } else if (miniBarPresence.isExiting) {
+        gsap.to(el, {
+          opacity: 0,
+          y: 20,
+          scale: 0.97,
+          duration: 0.2,
+          ease: 'power2.in',
+          onComplete: miniBarPresence.finishExit,
+        });
+      }
+    },
+    { dependencies: [showFloatingMiniBar, miniBarPresence.mounted, miniBarPresence.isExiting] },
+  );
+
+  // Keyboard Shortcuts Modal — Smooth GSAP Open & Close
+  useGSAP(
+    () => {
+      const panel = shortcutsPanelRef.current;
+      const overlay = shortcutsOverlayRef.current;
+      if (!panel || !shortcutsPresence.mounted) return;
+      gsap.killTweensOf([panel, overlay].filter(Boolean));
+
+      if (shortcutsOpen) {
+        if (isFormalMotionReduced()) {
+          gsap.set(panel, { opacity: 1, y: 0, scale: 1 });
+          if (overlay) gsap.set(overlay, { opacity: 1 });
+          return;
+        }
+        if (overlay) {
+          gsap.fromTo(overlay, { opacity: 0 }, { opacity: 1, duration: 0.22, ease: 'power2.out' });
+        }
+        gsap.fromTo(
+          panel,
+          { opacity: 0, y: -16, scale: 0.965 },
+          {
+            opacity: 1,
+            y: 0,
+            scale: 1,
+            duration: 0.26,
+            ease: GSAP_EASE,
+            clearProps: 'transform',
+          },
+        );
+      } else if (shortcutsPresence.isExiting) {
+        const tl = gsap.timeline({ onComplete: shortcutsPresence.finishExit });
+        tl.to(
+          panel,
+          { opacity: 0, y: -12, scale: 0.965, duration: 0.18, ease: 'power2.in' },
+          0,
+        );
+        if (overlay) {
+          tl.to(overlay, { opacity: 0, duration: 0.18, ease: 'power2.in' }, 0);
+        }
+      }
+    },
+    { dependencies: [shortcutsOpen, shortcutsPresence.mounted, shortcutsPresence.isExiting] },
+  );
+
   return (
     <>
       <ReadingGuideOverlay active={readingGuide} />
@@ -903,19 +1122,25 @@ export function AccessibilitySuite() {
       </p>
 
       {/* ========================================================================
-          SOVEREIGN TOP SLIDE-DOWN ACCESSIBILITY CONTROL RIBBON (Non-blocking!)
-          Unfolds directly below SiteHeader so the live page stays 100% visible.
+          SOVEREIGN TOP SLIDE-DOWN ACCESSIBILITY CONTROL RIBBON (GSAP Open & Close)
+          Unfolds and collapses smoothly via GSAP directly below SiteHeader.
          ======================================================================== */}
-      {a11yPanelOpen ? (
+      {ribbonPresence.mounted ? (
         <section
           ref={ribbonRef}
           id="bdris-a11y-ribbon"
           data-a11y-ui="true"
           aria-label={t('ribbonRegion')}
-          className="no-print border-brand-primary/30 bg-surface text-text-primary relative z-30 border-b-2 shadow-[var(--shadow-md)] animate-[bdris-ribbon-in_200ms_cubic-bezier(0.2,0,0,1)] [html[data-contrast=high]_&]:border-white"
+          className={cn(
+            'no-print border-brand-primary/30 bg-surface text-text-primary relative z-30 border-b-2 shadow-[var(--shadow-md)] [html[data-contrast=high]_&]:border-white',
+            ribbonPresence.isExiting && 'pointer-events-none',
+          )}
         >
           {/* Compact Sovereign Emerald Jamdani Header Strip + Inline 1-Click Citizen Profiles */}
-          <div className="nakshi-pattern-dark bg-brand-dark border-b border-[#B8892B]/55 text-white [html[data-contrast=high]_&]:border-white">
+          <div
+            data-ribbon-header="true"
+            className="nakshi-pattern-dark bg-brand-dark border-b border-[#B8892B]/55 text-white [html[data-contrast=high]_&]:border-white"
+          >
             <div className="bdris-container flex flex-wrap items-center justify-between gap-3 py-2.5">
               {/* Brand Title + Active Badge */}
               <div className="flex flex-wrap items-center gap-3">
@@ -1028,7 +1253,7 @@ export function AccessibilitySuite() {
           <div className="bdris-container max-h-[72vh] overflow-y-auto py-4 lg:max-h-none lg:overflow-visible">
             <div className="grid gap-4 lg:grid-cols-12">
               {/* COLUMN 1: HYBRID BANGLA VOICE READER STUDIO */}
-              <div className="border-brand-tint-border bg-brand-tint/35 flex flex-col justify-between gap-3 rounded-[var(--radius-lg)] border p-3.5 lg:col-span-4 [html[data-contrast=high]_&]:border-white [html[data-contrast=high]_&]:bg-[#122920]">
+              <div data-ribbon-card="true" className="border-brand-tint-border bg-brand-tint/35 flex flex-col justify-between gap-3 rounded-[var(--radius-lg)] border p-3.5 lg:col-span-4 [html[data-contrast=high]_&]:border-white [html[data-contrast=high]_&]:bg-[#122920]">
                 <div className="space-y-2.5">
                   <div className="flex items-center justify-between gap-2">
                     <h3 className="text-brand-primary flex items-center gap-1.5 text-xs font-bold tracking-wider uppercase [html[data-contrast=high]_&]:text-white">
@@ -1209,9 +1434,9 @@ export function AccessibilitySuite() {
                         aria-hidden="true"
                         className="bg-surface-subtle h-1.5 w-full overflow-hidden rounded-full"
                       >
-                        <div
-                          className="bg-brand-primary h-full rounded-full transition-all duration-200"
-                          style={{ width: `${overallProgressPercent}%` }}
+                        <FormalProgressBar
+                          percent={overallProgressPercent}
+                          className="bg-brand-primary"
                         />
                       </div>
                     </div>
@@ -1237,7 +1462,7 @@ export function AccessibilitySuite() {
               </div>
 
               {/* COLUMN 2: TEXT SIZE SCALE + 4 COLOR & CONTRAST SWATCH CARDS */}
-              <div className="border-border-subtle bg-canvas flex flex-col justify-between gap-3 rounded-[var(--radius-lg)] border p-3.5 lg:col-span-4">
+              <div data-ribbon-card="true" className="border-border-subtle bg-canvas flex flex-col justify-between gap-3 rounded-[var(--radius-lg)] border p-3.5 lg:col-span-4">
                 {/* Text Size 4-Step Segmented Scale */}
                 <div className="space-y-2">
                   <div className="flex items-center justify-between gap-2">
@@ -1324,7 +1549,7 @@ export function AccessibilitySuite() {
               </div>
 
               {/* COLUMN 3: 6 READING & NAVIGATION AIDS WITH TACTILE SWITCHES */}
-              <div className="border-border-subtle bg-canvas flex flex-col justify-between gap-2.5 rounded-[var(--radius-lg)] border p-3.5 lg:col-span-4">
+              <div data-ribbon-card="true" className="border-border-subtle bg-canvas flex flex-col justify-between gap-2.5 rounded-[var(--radius-lg)] border p-3.5 lg:col-span-4">
                 <h3 className="text-brand-primary text-xs font-bold tracking-wider uppercase [html[data-contrast=high]_&]:text-white">
                   {t('sections.readingAids')}
                 </h3>
@@ -1369,9 +1594,15 @@ export function AccessibilitySuite() {
               </div>
             </div>
 
-            {/* Optional Collapsible Screen Reader Compatibility Bar */}
-            {readerOpen ? (
-              <div className="border-border-subtle bg-surface-subtle/75 mt-3 flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-md)] border px-3.5 py-2.5 text-xs">
+            {/* Optional Collapsible Screen Reader Compatibility Bar (GSAP Open & Close) */}
+            {readerPresence.mounted ? (
+              <div
+                ref={readerBarRef}
+                className={cn(
+                  'border-border-subtle bg-surface-subtle/75 mt-3 flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-md)] border px-3.5 py-2.5 text-xs',
+                  readerPresence.isExiting && 'pointer-events-none',
+                )}
+              >
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="text-text-secondary font-medium">
                     {t('screenReaderGuide.intro')}
@@ -1403,15 +1634,22 @@ export function AccessibilitySuite() {
       ) : null}
 
       {/* ========================================================================
-          FLOATING SOVEREIGN MINI VOICE BAR (Visible when TTS plays & Ribbon folded)
+          FLOATING SOVEREIGN MINI VOICE BAR (GSAP Slide-Up & Slide-Down)
           Lets citizens read & interact with the full page while listening in Bangla!
          ======================================================================== */}
-      {showFloatingMiniBar ? (
+      {miniBarPresence.mounted ? (
         <aside
           data-a11y-ui="true"
           aria-label={t('tts.miniPlayerRegion')}
-          className="no-print bg-brand-dark fixed inset-x-3 bottom-20 z-40 overflow-hidden rounded-[var(--radius-lg)] border border-[#B8892B]/70 text-white shadow-[var(--shadow-dock)] animate-[bdris-mini-bar-up_220ms_cubic-bezier(0.2,0,0,1)] sm:inset-x-auto sm:right-5 sm:bottom-5 sm:w-[440px] [html[data-contrast=high]_&]:border-2 [html[data-contrast=high]_&]:border-white"
+          className={cn(
+            'no-print fixed inset-x-3 bottom-20 z-40 sm:inset-x-auto sm:right-5 sm:bottom-5 sm:w-[440px]',
+            miniBarPresence.isExiting && 'pointer-events-none',
+          )}
         >
+          <div
+            ref={miniBarRef}
+            className="bg-brand-dark overflow-hidden rounded-[var(--radius-lg)] border border-[#B8892B]/70 text-white shadow-[var(--shadow-dock)] [html[data-contrast=high]_&]:border-2 [html[data-contrast=high]_&]:border-white"
+          >
           <div className="flex items-center gap-3 px-3.5 py-2.5">
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/12 text-[#E5C77B]">
               <Volume2 className="h-4 w-4" aria-hidden="true" />
@@ -1482,25 +1720,37 @@ export function AccessibilitySuite() {
 
           {/* Live Gold-Emerald Progress Bar */}
           <div aria-hidden="true" className="h-1 w-full bg-white/15">
-            <div
-              className="h-full bg-[#E5C77B] transition-all duration-200"
-              style={{ width: `${overallProgressPercent}%` }}
-            />
+            <FormalProgressBar percent={overallProgressPercent} className="bg-[#E5C77B]" />
+          </div>
           </div>
         </aside>
       ) : null}
 
-      {/* Keyboard Shortcuts Reference Modal (Alt+Shift+K) */}
+      {/* Keyboard Shortcuts Reference Modal (Alt+Shift+K — GSAP Open & Close) */}
       <DialogPrimitive.Root open={shortcutsOpen} onOpenChange={setShortcutsOpen}>
-        <DialogPrimitive.Portal>
-          <DialogPrimitive.Overlay
-            data-a11y-ui="true"
-            className="no-print fixed inset-0 z-50 bg-[#081A14]/60 data-[state=open]:animate-[bdris-overlay-in_180ms_ease-out]"
-          />
-          <DialogPrimitive.Content
-            data-a11y-ui="true"
-            className="no-print border-border-subtle bg-surface text-text-primary fixed top-1/2 left-1/2 z-50 max-h-[85vh] w-[calc(100%-2rem)] max-w-xl -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-[var(--radius-xl)] border shadow-[var(--shadow-dock)] [html[data-contrast=high]_&]:border-2 [html[data-contrast=high]_&]:border-white"
-          >
+        {shortcutsPresence.mounted ? (
+          <DialogPrimitive.Portal forceMount>
+            <DialogPrimitive.Overlay
+              ref={shortcutsOverlayRef}
+              forceMount
+              data-a11y-ui="true"
+              className={cn(
+                'no-print fixed inset-0 z-50 bg-[#081A14]/60 backdrop-blur-[2px]',
+                shortcutsPresence.isExiting && 'pointer-events-none',
+              )}
+            />
+            <DialogPrimitive.Content
+              forceMount
+              data-a11y-ui="true"
+              className={cn(
+                'no-print fixed top-1/2 left-1/2 z-50 w-[calc(100%-2rem)] max-w-xl -translate-x-1/2 -translate-y-1/2 outline-none',
+                shortcutsPresence.isExiting && 'pointer-events-none',
+              )}
+            >
+              <div
+                ref={shortcutsPanelRef}
+                className="border-border-subtle bg-surface text-text-primary max-h-[85vh] overflow-hidden rounded-[var(--radius-xl)] border shadow-[var(--shadow-dock)] [html[data-contrast=high]_&]:border-2 [html[data-contrast=high]_&]:border-white"
+              >
             <div className="bg-brand-dark flex items-center justify-between gap-3 border-b border-white/15 px-5 py-4 text-white">
               <div className="flex items-center gap-2.5">
                 <Keyboard className="h-5 w-5 text-[#E5C77B]" aria-hidden="true" />
@@ -1554,8 +1804,10 @@ export function AccessibilitySuite() {
                 </div>
               ))}
             </div>
-          </DialogPrimitive.Content>
-        </DialogPrimitive.Portal>
+              </div>
+            </DialogPrimitive.Content>
+          </DialogPrimitive.Portal>
+        ) : null}
       </DialogPrimitive.Root>
     </>
   );

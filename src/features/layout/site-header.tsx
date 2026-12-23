@@ -3,32 +3,80 @@
 import * as React from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import {
+  Activity,
   ArrowRight,
   Baby,
+  BookOpen,
+  Calculator,
   ChevronDown,
+  ClipboardList,
   Compass,
+  Copy,
   FileHeart,
+  FilePenLine,
+  FileSearch,
+  FileX2,
+  Headphones,
   LayoutDashboard,
+  LayoutGrid,
   LogIn,
   Menu,
+  Palette,
   Phone,
+  Printer,
+  RotateCcw,
+  Scale,
   Search,
+  ShieldCheck,
   X,
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import {
+  FormalMount,
+  ScrollProgressHairline,
+  useAnimatedPresence,
+} from '@/components/ui/sovereign-motion';
 import { usePreferences } from '@/features/accessibility/preferences-provider';
 import { UniversalAccessIcon } from '@/features/accessibility/universal-access-icon';
 import { cn } from '@/lib/cn';
 import { useDemoSession } from '@/lib/demo-auth';
 import { formatNumber } from '@/lib/format';
-import { PRIMARY_NAV_ITEMS, SERVICES_MEGA_MENU } from '@/lib/navigation';
+import { GSAP_EASE, gsap, isFormalMotionReduced, useGSAP } from '@/lib/gsap';
+import {
+  PRIMARY_NAV_ITEMS,
+  SERVICES_MEGA_MENU,
+  type NavIconKey,
+  type NavLinkItem,
+} from '@/lib/navigation';
 
 export interface SiteHeaderProps {
   onOpenSearch: () => void;
 }
+
+type MegaCategoryTab = 'all' | 'birth' | 'death' | 'tools';
+
+const NAV_ICONS: Record<NavIconKey, React.ComponentType<{ className?: string }>> = {
+  services: LayoutGrid,
+  track: Activity,
+  verify: ShieldCheck,
+  guides: BookOpen,
+  laws: Scale,
+  help: Headphones,
+  birthOverview: Compass,
+  birthApply: Baby,
+  deathOverview: ClipboardList,
+  deathApply: FileHeart,
+  correction: FilePenLine,
+  reprint: Copy,
+  search: FileSearch,
+  cancel: FileX2,
+  print: Printer,
+  fees: Calculator,
+  designSystem: Palette,
+};
 
 const MEGA_COLUMN_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   birth: Baby,
@@ -36,25 +84,315 @@ const MEGA_COLUMN_ICONS: Record<string, React.ComponentType<{ className?: string
   tools: Compass,
 };
 
+/**
+ * Hydration-safe snapshot of locally saved birth/death wizard drafts so the mega menu
+ * can surface a live "Resume Draft" indicator without any effect-driven setState.
+ */
+function subscribeDraftPresence(callback: () => void) {
+  if (typeof window === 'undefined') return () => {};
+  const onChange = () => callback();
+  window.addEventListener('storage', onChange);
+  window.addEventListener('focus', onChange);
+  return () => {
+    window.removeEventListener('storage', onChange);
+    window.removeEventListener('focus', onChange);
+  };
+}
+
+function getDraftPresenceSnapshot(): string {
+  if (typeof window === 'undefined') return '00';
+  try {
+    const hasBirth = Boolean(window.localStorage.getItem('bdris.draft.birth.v1'));
+    const hasDeath = Boolean(window.localStorage.getItem('bdris.draft.death.v1'));
+    return `${hasBirth ? '1' : '0'}${hasDeath ? '1' : '0'}`;
+  } catch {
+    return '00';
+  }
+}
+
+function getDraftPresenceServerSnapshot(): string {
+  return '00';
+}
+
 export function SiteHeader({ onOpenSearch }: SiteHeaderProps) {
   const pathname = usePathname();
+  const router = useRouter();
   const t = useTranslations();
   const session = useDemoSession();
-  const { locale, activeA11yCount, a11yPanelOpen, setA11yPanelOpen } = usePreferences();
+  const { locale, activeA11yCount, a11yPanelOpen, setA11yPanelOpen, reduceMotion } = usePreferences();
 
   const [megaOpen, setMegaOpen] = React.useState(false);
+  const [megaTab, setMegaTab] = React.useState<MegaCategoryTab>('all');
+  const [megaQuery, setMegaQuery] = React.useState('');
+  const [isScrolled, setIsScrolled] = React.useState(false);
+  const [isMobileScrolled, setIsMobileScrolled] = React.useState(false);
+
   const [mobileOpen, setMobileOpen] = React.useState(false);
   const [mobileServicesOpen, setMobileServicesOpen] = React.useState(true);
-  const navRef = React.useRef<HTMLElement>(null);
 
+  const headerRef = React.useRef<HTMLElement>(null);
+  const navRef = React.useRef<HTMLElement>(null);
+  const servicesBtnRef = React.useRef<HTMLButtonElement>(null);
+  const stickyCrestRef = React.useRef<HTMLDivElement>(null);
+  const megaPanelRef = React.useRef<HTMLDivElement>(null);
+  const megaBackdropRef = React.useRef<HTMLDivElement>(null);
+  const mobileOverlayRef = React.useRef<HTMLDivElement>(null);
+  const mobileDrawerRef = React.useRef<HTMLDivElement>(null);
+  const hoverOpenTimerRef = React.useRef<number | null>(null);
+  const hoverCloseTimerRef = React.useRef<number | null>(null);
+
+  const showStickyCrest = pathname !== '/' || isScrolled;
+  const crestPresence = useAnimatedPresence(showStickyCrest);
+  const megaPresence = useAnimatedPresence(megaOpen);
+  const mobilePresence = useAnimatedPresence(mobileOpen);
+
+  const draftSnapshot = React.useSyncExternalStore(
+    subscribeDraftPresence,
+    getDraftPresenceSnapshot,
+    getDraftPresenceServerSnapshot,
+  );
+  const hasBirthDraft = draftSnapshot[0] === '1';
+  const hasDeathDraft = draftSnapshot[1] === '1';
+  const hasAnyDraft = hasBirthDraft || hasDeathDraft;
+
+  // Scroll elevation & compact logo anchor in sticky desktop nav bar + mobile header
+  React.useEffect(() => {
+    const onScroll = () => {
+      const y = window.scrollY;
+      setIsScrolled(y > 125);
+      setIsMobileScrolled(y > 76);
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  // Desktop brand header subtle GSAP scroll veil as user scrolls into the sticky primary nav
+  useGSAP(
+    () => {
+      const el = headerRef.current;
+      if (!el) return;
+      if (reduceMotion || isFormalMotionReduced()) {
+        gsap.set(el, { clearProps: 'transform,opacity' });
+        return;
+      }
+      const mm = gsap.matchMedia();
+      mm.add('(min-width: 1024px)', () => {
+        gsap.fromTo(
+          el,
+          { opacity: 1, y: 0, scale: 1 },
+          {
+            opacity: 0.28,
+            y: 12,
+            scale: 0.995,
+            ease: 'none',
+            scrollTrigger: {
+              trigger: document.documentElement,
+              start: 'top+=30 top',
+              end: 'top+=175 top',
+              scrub: 0.22,
+            },
+          },
+        );
+      });
+      return () => mm.revert();
+    },
+    { scope: headerRef, dependencies: [reduceMotion] },
+  );
+
+  // Sticky BDRIS mini crest smooth GSAP slide-in & slide-out
+  useGSAP(
+    () => {
+      const el = stickyCrestRef.current;
+      if (!el || !crestPresence.mounted) return;
+      gsap.killTweensOf(el);
+
+      if (showStickyCrest) {
+        if (isFormalMotionReduced()) {
+          gsap.set(el, { width: 42, opacity: 1, x: 0, scale: 1 });
+          return;
+        }
+        gsap.fromTo(
+          el,
+          { width: 0, opacity: 0, x: -10, scale: 0.85 },
+          {
+            width: 42,
+            opacity: 1,
+            x: 0,
+            scale: 1,
+            duration: 0.32,
+            ease: GSAP_EASE,
+            clearProps: 'transform',
+          },
+        );
+      } else if (crestPresence.isExiting) {
+        gsap.to(el, {
+          width: 0,
+          opacity: 0,
+          x: -10,
+          scale: 0.85,
+          duration: 0.22,
+          ease: 'power2.in',
+          onComplete: crestPresence.finishExit,
+        });
+      }
+    },
+    { dependencies: [showStickyCrest, crestPresence.mounted, crestPresence.isExiting] },
+  );
+
+  // "সেবাসমূহ" Mega Menu smooth GSAP Open & Close animation (curtain reveal + backdrop veil + column stagger)
+  useGSAP(
+    () => {
+      const panel = megaPanelRef.current;
+      const backdrop = megaBackdropRef.current;
+      if (!panel || !megaPresence.mounted) return;
+
+      gsap.killTweensOf([panel, backdrop].filter(Boolean));
+      const cols = panel.querySelectorAll('[data-mega-col="true"], [data-mega-bar="true"]');
+      gsap.killTweensOf(cols);
+
+      if (megaOpen) {
+        if (isFormalMotionReduced()) {
+          gsap.set(panel, { opacity: 1, y: 0, clipPath: 'inset(0% 0% 0% 0%)' });
+          if (backdrop) gsap.set(backdrop, { opacity: 1 });
+          if (cols.length > 0) gsap.set(cols, { opacity: 1, y: 0 });
+          return;
+        }
+
+        const tl = gsap.timeline();
+        if (backdrop) {
+          tl.fromTo(backdrop, { opacity: 0 }, { opacity: 1, duration: 0.24, ease: 'power2.out' }, 0);
+        }
+        tl.fromTo(
+          panel,
+          { opacity: 0, y: -12, clipPath: 'inset(0% 0% 10% 0%)' },
+          {
+            opacity: 1,
+            y: 0,
+            clipPath: 'inset(0% 0% 0% 0%)',
+            duration: 0.3,
+            ease: GSAP_EASE,
+            clearProps: 'transform,clipPath',
+          },
+          0,
+        );
+        if (cols.length > 0) {
+          tl.fromTo(
+            cols,
+            { opacity: 0, y: 10 },
+            {
+              opacity: 1,
+              y: 0,
+              duration: 0.26,
+              stagger: 0.04,
+              ease: GSAP_EASE,
+              clearProps: 'transform,opacity',
+            },
+            0.05,
+          );
+        }
+      } else if (megaPresence.isExiting) {
+        const tl = gsap.timeline({
+          onComplete: megaPresence.finishExit,
+        });
+        tl.to(
+          panel,
+          {
+            opacity: 0,
+            y: -10,
+            clipPath: 'inset(0% 0% 8% 0%)',
+            duration: 0.2,
+            ease: 'power2.in',
+          },
+          0,
+        );
+        if (backdrop) {
+          tl.to(backdrop, { opacity: 0, duration: 0.18, ease: 'power2.in' }, 0);
+        }
+      }
+    },
+    { dependencies: [megaOpen, megaPresence.mounted, megaPresence.isExiting] },
+  );
+
+  // Mobile Navigation Drawer smooth GSAP Open & Close animation
+  useGSAP(
+    () => {
+      const drawer = mobileDrawerRef.current;
+      const overlay = mobileOverlayRef.current;
+      if (!drawer || !mobilePresence.mounted) return;
+
+      gsap.killTweensOf([drawer, overlay].filter(Boolean));
+
+      if (mobileOpen) {
+        if (isFormalMotionReduced()) {
+          gsap.set(drawer, { xPercent: 0, opacity: 1 });
+          if (overlay) gsap.set(overlay, { opacity: 1 });
+          return;
+        }
+        if (overlay) {
+          gsap.fromTo(overlay, { opacity: 0 }, { opacity: 1, duration: 0.22, ease: 'power2.out' });
+        }
+        gsap.fromTo(
+          drawer,
+          { xPercent: 100, opacity: 0.88 },
+          {
+            xPercent: 0,
+            opacity: 1,
+            duration: 0.3,
+            ease: GSAP_EASE,
+            clearProps: 'transform',
+          },
+        );
+      } else if (mobilePresence.isExiting) {
+        const tl = gsap.timeline({ onComplete: mobilePresence.finishExit });
+        tl.to(
+          drawer,
+          {
+            xPercent: 100,
+            opacity: 0.88,
+            duration: 0.22,
+            ease: 'power2.in',
+          },
+          0,
+        );
+        if (overlay) {
+          tl.to(overlay, { opacity: 0, duration: 0.2, ease: 'power2.in' }, 0);
+        }
+      }
+    },
+    { dependencies: [mobileOpen, mobilePresence.mounted, mobilePresence.isExiting] },
+  );
+
+  const clearHoverTimers = React.useCallback(() => {
+    if (hoverOpenTimerRef.current) {
+      window.clearTimeout(hoverOpenTimerRef.current);
+      hoverOpenTimerRef.current = null;
+    }
+    if (hoverCloseTimerRef.current) {
+      window.clearTimeout(hoverCloseTimerRef.current);
+      hoverCloseTimerRef.current = null;
+    }
+  }, []);
+
+  React.useEffect(() => () => clearHoverTimers(), [clearHoverTimers]);
+
+  const closeMega = React.useCallback(() => {
+    clearHoverTimers();
+    setMegaOpen(false);
+  }, [clearHoverTimers]);
+
+  // Dismiss mega menu on Escape or outside click
   React.useEffect(() => {
     if (!megaOpen) return undefined;
     const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setMegaOpen(false);
+      if (e.key === 'Escape') {
+        closeMega();
+        servicesBtnRef.current?.focus();
+      }
     };
     const handlePointer = (e: MouseEvent) => {
       if (navRef.current && !navRef.current.contains(e.target as Node)) {
-        setMegaOpen(false);
+        closeMega();
       }
     };
     document.addEventListener('keydown', handleKey);
@@ -63,13 +401,180 @@ export function SiteHeader({ onOpenSearch }: SiteHeaderProps) {
       document.removeEventListener('keydown', handleKey);
       document.removeEventListener('mousedown', handlePointer);
     };
-  }, [megaOpen]);
+  }, [megaOpen, closeMega]);
+
+  const handleServicesMouseEnter = () => {
+    clearHoverTimers();
+    if (!megaOpen) {
+      hoverOpenTimerRef.current = window.setTimeout(() => {
+        setMegaOpen(true);
+      }, 130);
+    }
+  };
+
+  const handleMegaAreaMouseLeave = () => {
+    clearHoverTimers();
+    // Never auto-close while the user is actively typing in the mega menu filter or quick-verify input
+    const activeTag = document.activeElement?.tagName;
+    if (
+      activeTag === 'INPUT' &&
+      navRef.current?.contains(document.activeElement)
+    ) {
+      return;
+    }
+    hoverCloseTimerRef.current = window.setTimeout(() => {
+      setMegaOpen(false);
+    }, 240);
+  };
+
+  // Pre-compute filtered columns & flat list for live mega-menu search
+  const normalizedQuery = megaQuery.trim().toLowerCase();
+  const totalServiceCount = React.useMemo(
+    () => SERVICES_MEGA_MENU.reduce((acc, col) => acc + col.items.length, 0),
+    [],
+  );
+
+  const visibleColumns = React.useMemo(() => {
+    const tabFiltered =
+      megaTab === 'all'
+        ? SERVICES_MEGA_MENU
+        : SERVICES_MEGA_MENU.filter((col) => col.id === megaTab);
+
+    if (!normalizedQuery) return tabFiltered;
+
+    return tabFiltered
+      .map((col) => ({
+        ...col,
+        items: col.items.filter((item) => {
+          const title = t(item.labelKey).toLowerCase();
+          const desc = item.descriptionKey ? t(item.descriptionKey).toLowerCase() : '';
+          const kw = (item.keywords ?? '').toLowerCase();
+          return (
+            title.includes(normalizedQuery) ||
+            desc.includes(normalizedQuery) ||
+            kw.includes(normalizedQuery)
+          );
+        }),
+      }))
+      .filter((col) => col.items.length > 0);
+  }, [megaTab, normalizedQuery, t]);
+
+  const matchedServiceCount = React.useMemo(
+    () => visibleColumns.reduce((acc, col) => acc + col.items.length, 0),
+    [visibleColumns],
+  );
+
+  const handleFilterKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter' && visibleColumns[0]?.items[0]) {
+      e.preventDefault();
+      const firstHref = visibleColumns[0].items[0].href;
+      closeMega();
+      router.push(firstHref);
+    }
+  };
+
+  const renderServiceCard = (sub: NavLinkItem, compact: boolean) => {
+    const Icon = NAV_ICONS[sub.iconKey] ?? Compass;
+    const isCurrent = pathname === sub.href;
+    const isDraftSaved =
+      (sub.draftStorageKey === 'bdris.draft.birth.v1' && hasBirthDraft) ||
+      (sub.draftStorageKey === 'bdris.draft.death.v1' && hasDeathDraft);
+
+    return (
+      <Link
+        key={sub.id}
+        href={sub.href}
+        onClick={closeMega}
+        aria-current={isCurrent ? 'page' : undefined}
+        className={cn(
+          'group flex items-start gap-3 rounded-[var(--radius-md)] border p-2.5 transition-all duration-150',
+          isCurrent
+            ? 'border-brand-primary bg-brand-tint/75 shadow-[var(--shadow-xs)]'
+            : 'border-transparent bg-transparent hover:border-brand-primary/35 hover:bg-brand-tint/50',
+          !compact && 'border-border-subtle bg-canvas/60 p-3.5 hover:bg-brand-tint/55',
+        )}
+      >
+        <span
+          className={cn(
+            'mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] border transition-colors duration-150',
+            isCurrent
+              ? 'border-brand-primary bg-brand-primary text-on-brand'
+              : 'border-brand-tint-border bg-brand-tint/75 text-brand-primary group-hover:border-brand-primary group-hover:bg-brand-primary group-hover:text-on-brand',
+          )}
+        >
+          <Icon className="h-4 w-4" aria-hidden="true" />
+        </span>
+
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center justify-between gap-1.5">
+            <span className="text-text-primary group-hover:text-brand-primary text-[13.5px] leading-snug font-bold transition-colors">
+              {t(sub.labelKey)}
+            </span>
+
+            <div className="flex shrink-0 items-center gap-1">
+              {isDraftSaved ? (
+                <span className="rounded-full border border-[#D97706]/35 bg-[#FEF3C7] px-1.5 py-0.5 text-[10px] font-bold text-[#78350F]">
+                  {t('megaMenu.draftSavedBadge')}
+                </span>
+              ) : sub.isFree45 ? (
+                <span className="border-brand-primary/25 bg-brand-tint text-brand-primary rounded-full border px-1.5 py-0.5 text-[10px] font-bold">
+                  {t('megaMenu.free45Badge')}
+                </span>
+              ) : sub.badgeType === 'officeAssisted' ? (
+                <span className="border-border-subtle bg-surface-subtle text-text-secondary rounded-full border px-1.5 py-0.5 text-[10px] font-semibold">
+                  {t('status.officeAssisted')}
+                </span>
+              ) : null}
+              <ArrowRight
+                className="text-brand-primary h-3.5 w-3.5 -translate-x-1 opacity-0 transition-all duration-150 group-hover:translate-x-0 group-hover:opacity-100"
+                aria-hidden="true"
+              />
+            </div>
+          </div>
+
+          {sub.descriptionKey ? (
+            <p className="text-text-secondary mt-0.5 line-clamp-2 text-xs leading-relaxed">
+              {t(sub.descriptionKey)}
+            </p>
+          ) : null}
+        </div>
+      </Link>
+    );
+  };
+
+  const megaTabs: { id: MegaCategoryTab; count: number }[] = [
+    { id: 'all', count: totalServiceCount },
+    { id: 'birth', count: SERVICES_MEGA_MENU[0]?.items.length ?? 6 },
+    { id: 'death', count: SERVICES_MEGA_MENU[1]?.items.length ?? 6 },
+    { id: 'tools', count: SERVICES_MEGA_MENU[2]?.items.length ?? 4 },
+  ];
 
   return (
     <>
-      <header className="no-print border-border-subtle bg-surface sticky top-0 z-40 border-b shadow-[var(--shadow-xs)] lg:static lg:shadow-none">
+      <header
+        ref={headerRef}
+        className={cn(
+          'no-print border-border-subtle sticky top-0 z-40 border-b transition-[background-color,box-shadow,border-color] duration-250 lg:static lg:z-20 lg:bg-surface lg:shadow-none',
+          isMobileScrolled
+            ? 'bg-surface/95 border-brand-primary/25 shadow-[0_10px_28px_-12px_rgba(0,48,36,0.22)] backdrop-blur-md lg:border-border-subtle lg:backdrop-blur-none'
+            : 'bg-surface shadow-[var(--shadow-xs)]',
+        )}
+      >
+        {/* Mobile docked civic accent stripe when upper Official Strip scrolls past */}
+        <div
+          aria-hidden="true"
+          className={cn(
+            'civic-accent-stripe origin-left transition-transform duration-300 ease-out lg:hidden',
+            isMobileScrolled ? 'h-[2.5px] scale-x-100' : 'h-0 scale-x-0',
+          )}
+        />
         {/* Top brand bar */}
-        <div className="bdris-container flex items-center justify-between gap-2.5 py-2 sm:gap-4 sm:py-2.5">
+        <div
+          className={cn(
+            'bdris-container flex items-center justify-between gap-2.5 transition-[padding] duration-250 sm:gap-4 sm:py-2.5',
+            isMobileScrolled ? 'py-1.5' : 'py-2',
+          )}
+        >
           <Link
             href="/"
             className="group flex min-w-0 items-center gap-2.5 rounded-[var(--radius-sm)] sm:gap-3.5"
@@ -96,7 +601,7 @@ export function SiteHeader({ onOpenSearch }: SiteHeaderProps) {
           </Link>
 
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-            {/* Desktop Helpline Reference (keeps brand bar authoritative without competing against Hero Search) */}
+            {/* Desktop Official 333 Helpline Card */}
             <Link
               href="/help"
               className="border-border-subtle bg-canvas hover:border-brand-primary hidden items-center gap-2.5 rounded-[var(--radius-sm)] border px-3 py-1.5 transition-colors lg:inline-flex"
@@ -114,192 +619,267 @@ export function SiteHeader({ onOpenSearch }: SiteHeaderProps) {
               </span>
             </Link>
 
-          {/* Mobile & Tablet Search icon (< lg) */}
-          <button
-            type="button"
-            onClick={onOpenSearch}
-            aria-label={t('header.searchButtonAria')}
-            className="border-border-subtle bg-canvas text-text-primary hover:border-brand-primary inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-[var(--radius-sm)] border transition-colors lg:hidden"
-          >
-            <Search className="h-5 w-5" aria-hidden="true" />
-          </button>
+            {/* Mobile & Tablet Search icon (< lg) */}
+            <button
+              type="button"
+              onClick={onOpenSearch}
+              aria-label={t('header.searchButtonAria')}
+              className="border-border-subtle bg-canvas text-text-primary hover:border-brand-primary inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-[var(--radius-sm)] border transition-colors lg:hidden"
+            >
+              <Search className="h-5 w-5" aria-hidden="true" />
+            </button>
 
-          {/* Single clearly labeled Mobile Menu button */}
-          <DialogPrimitive.Root open={mobileOpen} onOpenChange={setMobileOpen}>
-            <DialogPrimitive.Trigger asChild>
-              <button
-                type="button"
-                aria-label={t('common.openMenu')}
-                className="border-brand-primary bg-brand-tint text-brand-primary hover:bg-brand-tint-border/50 inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-[var(--radius-sm)] border-[1.5px] px-3 text-sm font-bold transition-colors lg:hidden"
-              >
-                <Menu className="h-5 w-5" aria-hidden="true" />
-                <span>{t('header.menuLabel')}</span>
-              </button>
-            </DialogPrimitive.Trigger>
-
-            <DialogPrimitive.Portal>
-              <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-[#081A14]/65 data-[state=open]:animate-[bdris-overlay-in_180ms_ease-out]" />
-              <DialogPrimitive.Content className="border-border-subtle bg-surface text-text-primary fixed inset-y-0 right-0 z-50 flex w-full max-w-sm flex-col border-l shadow-[var(--shadow-md)] data-[state=open]:animate-[bdris-drawer-in_220ms_cubic-bezier(0.2,0,0,1)]">
-                <div className="border-border-subtle bg-surface-subtle/60 flex items-center justify-between gap-3 border-b px-5 py-4">
-                  <div className="flex min-w-0 items-center gap-2.5">
-                    <Image
-                      src="/brand/bdris-logo.png"
-                      alt=""
-                      aria-hidden="true"
-                      width={36}
-                      height={36}
-                      className="h-9 w-9 shrink-0 rounded-full bg-white object-contain p-0.5"
-                    />
-                    <DialogPrimitive.Title className="text-brand-primary truncate font-serif text-base font-bold [html[data-contrast=high]_&]:text-white">
-                      {t('header.brandTitle')}
-                    </DialogPrimitive.Title>
-                  </div>
-                  <DialogPrimitive.Description className="sr-only">
-                    {t('header.primaryNavAria')}
-                  </DialogPrimitive.Description>
-                  <DialogPrimitive.Close
-                    aria-label={t('common.closeMenu')}
-                    className="border-border-subtle bg-surface text-text-primary hover:bg-surface-subtle flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-sm)] border"
-                  >
-                    <X className="h-5 w-5" aria-hidden="true" />
-                  </DialogPrimitive.Close>
-                </div>
-
-                {/* Drawer Search Trigger */}
-                <div className="border-border-subtle border-b px-4 py-3">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMobileOpen(false);
-                      window.setTimeout(() => onOpenSearch(), 80);
-                    }}
-                    className="border-border-strong bg-canvas text-text-secondary hover:border-brand-primary flex min-h-[44px] w-full cursor-pointer items-center gap-2.5 rounded-[var(--radius-sm)] border px-3.5 text-sm font-medium"
-                  >
-                    <Search className="text-brand-primary h-4 w-4 shrink-0" aria-hidden="true" />
-                    <span className="truncate">{t('header.searchPlaceholder')}</span>
-                  </button>
-                </div>
-
-                <nav
-                  aria-label={t('header.primaryNavAria')}
-                  className="flex-1 overflow-y-auto px-4 py-4"
+            {/* Mobile Navigation Drawer */}
+            <DialogPrimitive.Root open={mobileOpen} onOpenChange={setMobileOpen}>
+              <DialogPrimitive.Trigger asChild>
+                <button
+                  type="button"
+                  aria-label={t('common.openMenu')}
+                  className="border-brand-primary bg-brand-tint text-brand-primary hover:bg-brand-tint-border/50 inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-[var(--radius-sm)] border-[1.5px] px-3 text-sm font-bold transition-colors lg:hidden"
                 >
-                  <ul className="space-y-1">
-                    {PRIMARY_NAV_ITEMS.map((item) => {
-                      if (item.id === 'services') {
+                  <Menu className="h-5 w-5" aria-hidden="true" />
+                  <span>{t('header.menuLabel')}</span>
+                </button>
+              </DialogPrimitive.Trigger>
+
+              {mobilePresence.mounted ? (
+                <DialogPrimitive.Portal forceMount>
+                  <DialogPrimitive.Overlay
+                    ref={mobileOverlayRef}
+                    forceMount
+                    className={cn(
+                      'fixed inset-0 z-50 bg-[#081A14]/60 backdrop-blur-[2px]',
+                      mobilePresence.isExiting && 'pointer-events-none',
+                    )}
+                  />
+                  <DialogPrimitive.Content
+                    ref={mobileDrawerRef}
+                    forceMount
+                    className={cn(
+                      'border-border-subtle bg-surface text-text-primary fixed inset-y-0 right-0 z-50 flex w-full max-w-sm flex-col border-l shadow-[var(--shadow-dock)] outline-none',
+                      mobilePresence.isExiting && 'pointer-events-none',
+                    )}
+                  >
+                  <div className="border-border-subtle bg-surface-subtle/60 flex items-center justify-between gap-3 border-b px-5 py-4">
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <Image
+                        src="/brand/bdris-logo.png"
+                        alt=""
+                        aria-hidden="true"
+                        width={36}
+                        height={36}
+                        className="h-9 w-9 shrink-0 rounded-full bg-white object-contain p-0.5"
+                      />
+                      <DialogPrimitive.Title className="text-brand-primary truncate font-serif text-base font-bold [html[data-contrast=high]_&]:text-white">
+                        {t('header.brandTitle')}
+                      </DialogPrimitive.Title>
+                    </div>
+                    <DialogPrimitive.Description className="sr-only">
+                      {t('header.primaryNavAria')}
+                    </DialogPrimitive.Description>
+                    <DialogPrimitive.Close
+                      aria-label={t('common.closeMenu')}
+                      className="border-border-subtle bg-surface text-text-primary hover:bg-surface-subtle flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-sm)] border"
+                    >
+                      <X className="h-5 w-5" aria-hidden="true" />
+                    </DialogPrimitive.Close>
+                  </div>
+
+                  {/* Drawer Search Trigger */}
+                  <div className="border-border-subtle border-b px-4 py-3">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMobileOpen(false);
+                        window.setTimeout(() => onOpenSearch(), 80);
+                      }}
+                      className="border-border-strong bg-canvas text-text-secondary hover:border-brand-primary flex min-h-[44px] w-full cursor-pointer items-center gap-2.5 rounded-[var(--radius-sm)] border px-3.5 text-sm font-medium"
+                    >
+                      <Search className="text-brand-primary h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span className="truncate">{t('header.searchPlaceholder')}</span>
+                    </button>
+                  </div>
+
+                  <nav
+                    aria-label={t('header.primaryNavAria')}
+                    className="flex-1 overflow-y-auto px-4 py-4"
+                  >
+                    <ul className="space-y-1">
+                      {PRIMARY_NAV_ITEMS.map((item) => {
+                        const ItemIcon = NAV_ICONS[item.iconKey] ?? Compass;
+
+                        if (item.id === 'services') {
+                          return (
+                            <li key={item.id}>
+                              <button
+                                type="button"
+                                aria-expanded={mobileServicesOpen}
+                                onClick={() => setMobileServicesOpen((p) => !p)}
+                                className="text-brand-primary bg-brand-tint/50 hover:bg-brand-tint flex min-h-[48px] w-full cursor-pointer items-center justify-between rounded-[var(--radius-sm)] px-3 py-2 text-base font-bold"
+                              >
+                                <span className="flex items-center gap-2.5">
+                                  <ItemIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                                  <span>{t(item.labelKey)}</span>
+                                </span>
+                                <ChevronDown
+                                  className={cn(
+                                    'h-5 w-5 transition-transform duration-150',
+                                    mobileServicesOpen && 'rotate-180',
+                                  )}
+                                  aria-hidden="true"
+                                />
+                              </button>
+                              {mobileServicesOpen ? (
+                                <div className="border-brand-tint-border mt-1.5 space-y-4 border-l-2 pl-3">
+                                  {SERVICES_MEGA_MENU.map((col) => (
+                                    <div key={col.id} className="space-y-1">
+                                      <p className="text-brand-primary px-2 pt-2 text-xs font-bold tracking-wider uppercase">
+                                        {t(col.titleKey)}
+                                      </p>
+                                      {col.items.map((sub) => {
+                                        const SubIcon = NAV_ICONS[sub.iconKey] ?? Compass;
+                                        return (
+                                          <Link
+                                            key={sub.id}
+                                            href={sub.href}
+                                            onClick={() => setMobileOpen(false)}
+                                            className="text-text-primary hover:bg-brand-tint/50 hover:text-brand-primary flex items-center gap-2.5 rounded-[8px] px-2 py-2 text-sm font-medium transition-colors"
+                                          >
+                                            <span className="bg-brand-tint text-brand-primary flex h-7 w-7 shrink-0 items-center justify-center rounded-[6px]">
+                                              <SubIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                                            </span>
+                                            <span className="min-w-0 flex-1 truncate">
+                                              {t(sub.labelKey)}
+                                            </span>
+                                            {sub.isFree45 ? (
+                                              <span className="bg-brand-tint text-brand-primary shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-bold">
+                                                {t('megaMenu.free45Badge')}
+                                              </span>
+                                            ) : null}
+                                          </Link>
+                                        );
+                                      })}
+                                    </div>
+                                  ))}
+                                </div>
+                              ) : null}
+                            </li>
+                          );
+                        }
+
+                        const active = pathname === item.href;
                         return (
                           <li key={item.id}>
-                            <button
-                              type="button"
-                              aria-expanded={mobileServicesOpen}
-                              onClick={() => setMobileServicesOpen((p) => !p)}
-                              className="text-brand-primary hover:bg-brand-tint flex min-h-[48px] w-full cursor-pointer items-center justify-between rounded-[var(--radius-sm)] px-3 py-2 text-base font-bold"
+                            <Link
+                              href={item.href}
+                              onClick={() => setMobileOpen(false)}
+                              aria-current={active ? 'page' : undefined}
+                              className={cn(
+                                'flex min-h-[48px] items-center gap-2.5 rounded-[var(--radius-sm)] px-3 py-2 text-base font-semibold transition-colors',
+                                active
+                                  ? 'bg-brand-tint text-brand-primary'
+                                  : 'text-text-primary hover:bg-surface-subtle',
+                              )}
                             >
+                              <ItemIcon className="text-brand-primary h-4 w-4 shrink-0" aria-hidden="true" />
                               <span>{t(item.labelKey)}</span>
-                              <ChevronDown
-                                className={cn(
-                                  'h-5 w-5 transition-transform duration-150',
-                                  mobileServicesOpen && 'rotate-180',
-                                )}
-                                aria-hidden="true"
-                              />
-                            </button>
-                            {mobileServicesOpen ? (
-                              <div className="border-brand-tint-border mt-1 space-y-4 border-l-2 pl-3">
-                                {SERVICES_MEGA_MENU.map((col) => (
-                                  <div key={col.id} className="space-y-1">
-                                    <p className="text-text-secondary px-2 pt-2 text-xs font-bold tracking-wider uppercase">
-                                      {t(col.titleKey)}
-                                    </p>
-                                    {col.items.map((sub) => (
-                                      <Link
-                                        key={sub.id}
-                                        href={sub.href}
-                                        onClick={() => setMobileOpen(false)}
-                                        className="text-text-primary hover:bg-surface-subtle hover:text-brand-primary block rounded-[6px] px-2 py-2 text-sm font-medium transition-colors"
-                                      >
-                                        {t(sub.labelKey)}
-                                      </Link>
-                                    ))}
-                                  </div>
-                                ))}
-                              </div>
-                            ) : null}
+                            </Link>
                           </li>
                         );
-                      }
+                      })}
+                    </ul>
+                  </nav>
 
-                      const active = pathname === item.href;
-                      return (
-                        <li key={item.id}>
-                          <Link
-                            href={item.href}
-                            onClick={() => setMobileOpen(false)}
-                            aria-current={active ? 'page' : undefined}
-                            className={cn(
-                              'flex min-h-[48px] items-center rounded-[var(--radius-sm)] px-3 py-2 text-base font-semibold transition-colors',
-                              active
-                                ? 'bg-brand-tint text-brand-primary'
-                                : 'text-text-primary hover:bg-surface-subtle',
-                            )}
-                          >
-                            {t(item.labelKey)}
-                          </Link>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </nav>
-
-                {/* Drawer Footer Account CTA */}
-                <div className="border-border-subtle bg-surface-subtle/60 border-t p-4">
-                  <Link
-                    href={session ? '/dashboard' : '/login'}
-                    onClick={() => setMobileOpen(false)}
-                    className="bg-brand-primary text-on-brand hover:bg-brand-dark flex min-h-[46px] w-full items-center justify-center gap-2 rounded-[var(--radius-sm)] px-4 text-sm font-bold transition-colors"
-                  >
-                    {session ? (
-                      <LayoutDashboard className="h-4 w-4" aria-hidden="true" />
-                    ) : (
-                      <LogIn className="h-4 w-4" aria-hidden="true" />
-                    )}
-                    <span>
-                      {session ? t('utilityBar.myApplications') : t('utilityBar.login')}
-                    </span>
-                  </Link>
-                </div>
-              </DialogPrimitive.Content>
-            </DialogPrimitive.Portal>
-          </DialogPrimitive.Root>
+                  {/* Drawer Footer Account CTA */}
+                  <div className="border-border-subtle bg-surface-subtle/60 border-t p-4">
+                    <Link
+                      href={session ? '/dashboard' : '/login'}
+                      onClick={() => setMobileOpen(false)}
+                      className="bg-brand-primary text-on-brand hover:bg-brand-dark flex min-h-[46px] w-full items-center justify-center gap-2 rounded-[var(--radius-sm)] px-4 text-sm font-bold transition-colors"
+                    >
+                      {session ? (
+                        <LayoutDashboard className="h-4 w-4" aria-hidden="true" />
+                      ) : (
+                        <LogIn className="h-4 w-4" aria-hidden="true" />
+                      )}
+                      <span>
+                        {session ? t('utilityBar.myApplications') : t('utilityBar.login')}
+                      </span>
+                    </Link>
+                  </div>
+                  </DialogPrimitive.Content>
+                </DialogPrimitive.Portal>
+              ) : null}
+            </DialogPrimitive.Root>
+          </div>
         </div>
-      </div>
+        {/* Mobile scroll-progress hairline */}
+        <div className="lg:hidden">
+          <ScrollProgressHairline visible={isMobileScrolled} />
+        </div>
       </header>
 
-      {/* Desktop Sticky Primary Navigation Bar (compact 48px single-row sticky chrome on scroll) */}
+      {/* ========================================================================
+          DESKTOP SOVEREIGN STICKY NAVIGATION BAR + INTERACTIVE SERVICES MEGA MENU
+         ======================================================================== */}
       <nav
         ref={navRef}
         aria-label={t('header.primaryNavAria')}
-        className="no-print border-border-subtle bg-surface sticky top-0 z-40 hidden border-b shadow-[var(--shadow-xs)] lg:block"
+        onMouseLeave={handleMegaAreaMouseLeave}
+        className={cn(
+          'no-print sticky top-0 z-40 hidden border-b transition-[background-color,box-shadow,border-color] duration-300 lg:block',
+          isScrolled
+            ? 'border-brand-primary/25 bg-surface/94 shadow-[0_14px_34px_-14px_rgba(0,48,36,0.22)] backdrop-blur-md [html[data-contrast=high]_&]:bg-[#080D0B] [html[data-contrast=high]_&]:border-white'
+            : megaOpen
+              ? 'border-border-subtle bg-surface shadow-[var(--shadow-sm)]'
+              : 'border-border-subtle bg-surface shadow-[var(--shadow-xs)]',
+        )}
       >
-        <div className="bdris-container relative flex items-center justify-between gap-2">
-          <div className="flex items-center gap-1">
-            {pathname !== '/' ? (
-              <Link
-                href="/"
-                aria-label={t('common.home')}
-                className="border-border-subtle hover:border-brand-primary mr-1.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border bg-white p-0.5 transition-colors"
+        {/* Top 2.5px Sovereign National Civic Hairline that gracefully unfolds once upper Official Strip scrolls past */}
+        <div
+          aria-hidden="true"
+          className={cn(
+            'civic-accent-stripe absolute inset-x-0 top-0 h-[2.5px] origin-left transition-transform duration-300 ease-out',
+            isScrolled ? 'scale-x-100' : 'scale-x-0',
+          )}
+        />
+
+        <div
+          className={cn(
+            'bdris-container relative flex items-center justify-between gap-2 transition-[min-height] duration-300',
+            isScrolled ? 'min-h-[50px]' : 'min-h-[54px]',
+          )}
+        >
+          {/* Left: Smooth GSAP Sliding Scrolled Brand Crest + 6 Icon-Anchored Primary Nav Items */}
+          <div className="flex min-w-0 items-center gap-0.5 xl:gap-1">
+            {crestPresence.mounted ? (
+              <div
+                ref={stickyCrestRef}
+                data-sticky-crest="true"
+                className={cn(
+                  'flex shrink-0 items-center overflow-hidden',
+                  crestPresence.isExiting && 'pointer-events-none',
+                )}
               >
-                <Image
-                  src="/brand/bdris-logo.png"
-                  alt=""
-                  aria-hidden="true"
-                  width={28}
-                  height={28}
-                  className="h-full w-full object-contain"
-                />
-              </Link>
+                <Link
+                  href="/"
+                  aria-label={t('common.home')}
+                  className="border-border-subtle hover:border-brand-primary mr-2 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border bg-white p-0.5 shadow-[var(--shadow-xs)] transition-transform duration-150 hover:scale-105"
+                >
+                  <Image
+                    src="/brand/bdris-logo.png"
+                    alt=""
+                    aria-hidden="true"
+                    width={28}
+                    height={28}
+                    className="h-full w-full object-contain"
+                  />
+                </Link>
+              </div>
             ) : null}
+
             {PRIMARY_NAV_ITEMS.map((item) => {
+              const Icon = NAV_ICONS[item.iconKey] ?? Compass;
               const isServices = item.id === 'services';
               const isActive =
                 pathname === item.href ||
@@ -309,21 +889,44 @@ export function SiteHeader({ onOpenSearch }: SiteHeaderProps) {
                 return (
                   <button
                     key={item.id}
+                    ref={servicesBtnRef}
                     type="button"
                     aria-expanded={megaOpen}
                     aria-controls="services-mega-menu"
-                    onClick={() => setMegaOpen((prev) => !prev)}
+                    onMouseEnter={handleServicesMouseEnter}
+                    onClick={() => {
+                      clearHoverTimers();
+                      setMegaOpen((prev) => !prev);
+                    }}
                     className={cn(
-                      'relative inline-flex min-h-[46px] cursor-pointer items-center gap-1.5 border-b-[3px] px-3.5 py-2 text-sm font-semibold transition-colors xl:px-4 xl:text-base',
-                      megaOpen || isActive
-                        ? 'border-brand-primary bg-brand-tint/65 text-brand-primary'
-                        : 'text-text-primary hover:bg-surface-subtle hover:text-brand-primary border-transparent',
+                      'group relative inline-flex min-h-[54px] shrink-0 cursor-pointer items-center gap-1.5 border-b-[3px] px-3 py-2 text-[14px] font-bold whitespace-nowrap transition-colors xl:gap-2 xl:px-3.5 xl:text-[15px]',
+                      megaOpen
+                        ? 'border-brand-primary bg-brand-primary text-on-brand'
+                        : isActive
+                          ? 'border-brand-primary bg-brand-tint/70 text-brand-primary'
+                          : 'text-text-primary hover:bg-brand-tint/50 hover:text-brand-primary border-transparent',
                     )}
                   >
+                    <Icon
+                      className={cn(
+                        'h-4 w-4 shrink-0 transition-colors',
+                        megaOpen ? 'text-[#E5C77B]' : 'text-brand-primary',
+                      )}
+                      aria-hidden="true"
+                    />
                     <span>{t(item.labelKey)}</span>
+                    {hasAnyDraft ? (
+                      <span
+                        aria-hidden="true"
+                        className={cn(
+                          'h-2 w-2 rounded-full',
+                          megaOpen ? 'bg-[#E5C77B]' : 'bg-brand-secondary',
+                        )}
+                      />
+                    ) : null}
                     <ChevronDown
                       className={cn(
-                        'h-4 w-4 transition-transform duration-150',
+                        'h-4 w-4 shrink-0 transition-transform duration-200',
                         megaOpen && 'rotate-180',
                       )}
                       aria-hidden="true"
@@ -336,30 +939,48 @@ export function SiteHeader({ onOpenSearch }: SiteHeaderProps) {
                 <Link
                   key={item.id}
                   href={item.href}
+                  onMouseEnter={closeMega}
                   aria-current={isActive ? 'page' : undefined}
                   className={cn(
-                    'inline-flex min-h-[46px] items-center border-b-[3px] px-3.5 py-2 text-sm font-semibold transition-colors xl:px-4 xl:text-base',
+                    'group relative inline-flex min-h-[54px] shrink-0 items-center gap-1.5 px-2.5 py-2 text-[13.5px] font-semibold whitespace-nowrap transition-colors xl:px-3 xl:text-[14.5px]',
                     isActive
-                      ? 'border-brand-primary text-brand-primary'
-                      : 'text-text-primary hover:bg-surface-subtle hover:text-brand-primary border-transparent',
+                      ? 'bg-brand-tint/55 text-brand-primary font-bold'
+                      : 'text-text-primary hover:bg-surface-subtle hover:text-brand-primary',
                   )}
                 >
-                  {t(item.labelKey)}
+                  <Icon
+                    className={cn(
+                      'hidden h-3.5 w-3.5 shrink-0 transition-colors xl:inline-block',
+                      isActive
+                        ? 'text-brand-primary'
+                        : 'text-text-muted group-hover:text-brand-primary',
+                    )}
+                    aria-hidden="true"
+                  />
+                  <span>{t(item.labelKey)}</span>
+                  {isActive ? (
+                    <span
+                      aria-hidden="true"
+                      className="bg-brand-primary absolute inset-x-0 bottom-0 h-[3px]"
+                    />
+                  ) : null}
                 </Link>
               );
             })}
           </div>
 
-          {/* Sleek always-accessible Search (Ctrl+K) + Universal Access button in sticky nav bar */}
+          {/* Right: Sleek Command Search Pill (Ctrl+K) + myGov Universal Access Pill */}
           <div className="flex shrink-0 items-center gap-2">
             <button
               type="button"
               onClick={onOpenSearch}
-              className="border-border-subtle bg-canvas text-text-secondary hover:border-brand-primary hover:text-brand-primary inline-flex min-h-[34px] shrink-0 cursor-pointer items-center gap-2 rounded-[6px] border px-2.5 text-xs font-semibold transition-colors"
+              className="border-border-strong/70 bg-canvas text-text-secondary hover:border-brand-primary hover:bg-surface hover:text-brand-primary inline-flex min-h-[36px] min-w-[148px] shrink-0 cursor-pointer items-center justify-between gap-2.5 rounded-full border px-3.5 text-xs font-semibold shadow-[var(--shadow-xs)] transition-all duration-150 xl:min-w-[184px]"
             >
-              <Search className="text-brand-primary h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span>{t('common.search')}</span>
-              <kbd className="border-border-subtle bg-surface text-text-muted rounded border px-1.5 py-0.5 font-mono text-[11px] font-semibold">
+              <span className="flex items-center gap-2">
+                <Search className="text-brand-primary h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>{t('common.search')}</span>
+              </span>
+              <kbd className="border-border-subtle bg-surface text-text-muted rounded-full border px-2 py-0.5 font-mono text-[10.5px] font-bold">
                 {t('header.searchShortcut')}
               </kbd>
             </button>
@@ -372,12 +993,12 @@ export function SiteHeader({ onOpenSearch }: SiteHeaderProps) {
               aria-label={t('utilityBar.accessibilityAria')}
               title={t('utilityBar.accessibilityShort')}
               className={cn(
-                'relative inline-flex h-[34px] shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full border p-1 transition-all duration-150',
+                'relative inline-flex h-[36px] shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full border p-1 transition-all duration-150',
                 a11yPanelOpen
                   ? 'border-brand-primary bg-brand-primary text-on-brand'
                   : activeA11yCount > 0
                     ? 'border-brand-primary bg-brand-tint text-brand-primary pr-2.5'
-                    : 'border-brand-primary/30 bg-surface hover:border-brand-primary hover:bg-brand-tint',
+                    : 'border-brand-primary/35 bg-surface hover:border-brand-primary hover:bg-brand-tint',
                 a11yPanelOpen && activeA11yCount > 0 && 'pr-2.5',
               )}
             >
@@ -394,69 +1015,236 @@ export function SiteHeader({ onOpenSearch }: SiteHeaderProps) {
           </div>
         </div>
 
-        {/* Services Mega Menu Dropdown */}
-        {megaOpen ? (
-          <div
-            id="services-mega-menu"
-            role="region"
-            aria-label={t('megaMenu.panelLabel')}
-            className="border-border-subtle bg-surface absolute inset-x-0 top-full z-50 border-y shadow-[var(--shadow-md)] animate-[bdris-fade-slide-down_180ms_cubic-bezier(0.2,0,0,1)]"
-          >
-              <div className="bdris-container py-6">
-                <div className="grid gap-6 md:grid-cols-3">
-                  {SERVICES_MEGA_MENU.map((col) => {
-                    const ColIcon = MEGA_COLUMN_ICONS[col.id] ?? Compass;
+        {/* Real-time Scroll Reading Progress Hairline along the docked bottom border */}
+        <ScrollProgressHairline visible={isScrolled && !megaOpen} />
+
+        {/* ====================================================================
+            INTERACTIVE SOVEREIGN "সেবাসমূহ" COMMAND MEGA MENU (GSAP Open & Close)
+           ==================================================================== */}
+        {megaPresence.mounted ? (
+          <>
+            {/* Soft GSAP Backdrop Dimmer beneath Mega Menu */}
+            <div
+              ref={megaBackdropRef}
+              aria-hidden="true"
+              onClick={closeMega}
+              className={cn(
+                'absolute inset-x-0 top-full z-40 h-screen bg-[#061A14]/30 backdrop-blur-[1.5px]',
+                megaPresence.isExiting && 'pointer-events-none',
+              )}
+            />
+
+            <div
+              ref={megaPanelRef}
+              id="services-mega-menu"
+              role="region"
+              aria-label={t('megaMenu.panelLabel')}
+              onMouseEnter={clearHoverTimers}
+              className={cn(
+                'border-brand-primary/30 bg-surface absolute inset-x-0 top-full z-50 border-t border-b-2 shadow-[var(--shadow-dock)] [html[data-contrast=high]_&]:border-white',
+                megaPresence.isExiting && 'pointer-events-none',
+              )}
+            >
+              {/* Top Functional Bar: Interactive Category Tabs + Live Service Filter */}
+              <div data-mega-bar="true" className="border-border-subtle bg-surface-subtle/75 border-b">
+              <div className="bdris-container flex flex-wrap items-center justify-between gap-3 py-2.5">
+                {/* Category Filter Tabs */}
+                <div
+                  role="tablist"
+                  aria-label={t('megaMenu.panelLabel')}
+                  className="flex flex-wrap items-center gap-1.5"
+                >
+                  {megaTabs.map((tab) => {
+                    const active = megaTab === tab.id;
                     return (
-                      <div key={col.id} className="space-y-3">
-                        <h2 className="border-border-subtle text-brand-primary flex items-center gap-2 border-b pb-2.5 text-xs font-bold tracking-wider uppercase">
-                          <ColIcon className="text-brand-secondary h-4 w-4" aria-hidden="true" />
-                          <span>{t(col.titleKey)}</span>
-                        </h2>
-                        <ul className="space-y-1">
-                          {col.items.map((sub) => (
-                            <li key={sub.id}>
-                              <Link
-                                href={sub.href}
-                                onClick={() => setMegaOpen(false)}
-                                className="group hover:bg-brand-tint/65 block rounded-[var(--radius-sm)] p-2.5 transition-colors"
-                              >
-                                <div className="flex items-center justify-between gap-2">
-                                  <span className="text-text-primary group-hover:text-brand-primary text-sm font-semibold">
-                                    {t(sub.labelKey)}
-                                  </span>
-                                  {sub.badgeType === 'officeAssisted' ? (
-                                    <span className="border-border-subtle bg-surface-subtle text-text-secondary shrink-0 rounded border px-1.5 py-0.5 text-[11px] font-medium">
-                                      {t('status.officeAssisted')}
-                                    </span>
-                                  ) : null}
-                                </div>
-                                {sub.descriptionKey ? (
-                                  <p className="text-text-secondary mt-0.5 text-xs leading-relaxed">
-                                    {t(sub.descriptionKey)}
-                                  </p>
-                                ) : null}
-                              </Link>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
+                      <button
+                        key={tab.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={active}
+                        onClick={() => setMegaTab(tab.id)}
+                        className={cn(
+                          'inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-full border px-3 text-xs font-bold transition-all duration-150',
+                          active
+                            ? 'border-brand-primary bg-brand-primary text-on-brand shadow-[var(--shadow-xs)]'
+                            : 'border-border-subtle bg-surface text-text-primary hover:border-brand-primary hover:text-brand-primary',
+                        )}
+                      >
+                        <span>{t(`megaMenu.tabs.${tab.id}`)}</span>
+                        <span
+                          className={cn(
+                            'rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums',
+                            active
+                              ? 'bg-white/20 text-white'
+                              : 'bg-surface-subtle text-text-secondary',
+                          )}
+                        >
+                          {formatNumber(tab.count, locale)}
+                        </span>
+                      </button>
                     );
                   })}
                 </div>
 
-                <div className="border-border-subtle mt-6 flex flex-wrap items-center justify-between gap-3 border-t pt-4 text-sm">
-                  <p className="text-text-secondary">{t('megaMenu.footerNote')}</p>
-                  <Link
-                    href="/services"
-                    onClick={() => setMegaOpen(false)}
-                    className="text-brand-primary hover:text-brand-secondary inline-flex items-center gap-1.5 font-semibold hover:underline"
-                  >
-                    <span>{t('megaMenu.viewAllServices')}</span>
-                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                  </Link>
+                {/* Live Instant Service Filter Input */}
+                <div className="relative w-full max-w-xs">
+                  <label htmlFor="mega-service-filter" className="sr-only">
+                    {t('megaMenu.filterLabel')}
+                  </label>
+                  <Search
+                    className="text-brand-primary pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2"
+                    aria-hidden="true"
+                  />
+                  <input
+                    id="mega-service-filter"
+                    name="mega-service-filter"
+                    type="text"
+                    value={megaQuery}
+                    onChange={(e) => setMegaQuery(e.target.value)}
+                    onKeyDown={handleFilterKeyDown}
+                    placeholder={t('megaMenu.filterPlaceholder')}
+                    className="border-border-strong/70 bg-surface text-text-primary placeholder:text-text-muted focus:border-brand-primary min-h-[36px] w-full rounded-full border py-1 pr-8 pl-8.5 text-xs font-medium transition-colors outline-none"
+                  />
+                  {megaQuery ? (
+                    <button
+                      type="button"
+                      onClick={() => setMegaQuery('')}
+                      aria-label={t('megaMenu.clearFilter')}
+                      className="text-text-muted hover:text-text-primary absolute top-1/2 right-2 flex h-6 w-6 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full"
+                    >
+                      <X className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                  ) : null}
                 </div>
               </div>
             </div>
+
+            {/* Main Full-Width 12-Column Categorized Services Grid */}
+            <div className="bdris-container py-5">
+              {normalizedQuery ? (
+                <div className="mb-3 flex items-center justify-between text-xs">
+                  <span className="text-brand-primary font-bold">
+                    {t('megaMenu.matchCount', {
+                      count: formatNumber(matchedServiceCount, locale),
+                    })}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMegaQuery('');
+                      setMegaTab('all');
+                    }}
+                    className="text-text-secondary hover:text-brand-primary inline-flex cursor-pointer items-center gap-1 font-semibold underline-offset-2 hover:underline"
+                  >
+                    <RotateCcw className="h-3 w-3" aria-hidden="true" />
+                    <span>{t('megaMenu.emptyReset')}</span>
+                  </button>
+                </div>
+              ) : null}
+
+              {visibleColumns.length === 0 ? (
+                <div className="border-border-subtle bg-canvas flex flex-col items-center justify-center gap-3 rounded-[var(--radius-lg)] border border-dashed py-10 text-center">
+                  <p className="text-text-secondary text-sm font-medium">
+                    {t('megaMenu.emptyTitle')}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMegaQuery('');
+                      setMegaTab('all');
+                    }}
+                    className="bg-brand-primary text-on-brand hover:bg-brand-dark inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-[var(--radius-sm)] px-4 text-xs font-bold transition-colors"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>{t('megaMenu.emptyReset')}</span>
+                  </button>
+                </div>
+              ) : megaTab === 'all' && !normalizedQuery ? (
+                /* All Services: Spacious Full-Width 3-Column Bento Grid */
+                <FormalMount variant="fade-up" triggerKey={`mega-grid-${megaTab}`} className="grid gap-6 lg:grid-cols-3">
+                  {visibleColumns.map((col) => {
+                    const ColIcon = MEGA_COLUMN_ICONS[col.id] ?? Compass;
+                    return (
+                      <div key={col.id} data-mega-col="true" className="space-y-2">
+                        <div className="border-border-subtle flex items-center justify-between border-b pb-2">
+                          <p className="text-brand-primary flex items-center gap-2 text-xs font-bold tracking-wider uppercase [html[data-contrast=high]_&]:text-white">
+                            <ColIcon
+                              className="text-brand-secondary h-4 w-4"
+                              aria-hidden="true"
+                            />
+                            <span>{t(col.titleKey)}</span>
+                          </p>
+                          <span className="bg-surface-subtle text-text-secondary rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums">
+                            {formatNumber(col.items.length, locale)}
+                          </span>
+                        </div>
+                        <div className="space-y-1">
+                          {col.items.map((sub) => renderServiceCard(sub, true))}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </FormalMount>
+              ) : (
+                /* Focused Category / Search View: Spacious Full-Width 3-Column Rich Cards */
+                <FormalMount variant="fade-up" triggerKey={`mega-focus-${megaTab}-${normalizedQuery}`} className="space-y-4">
+                  {visibleColumns.map((col) => {
+                    const ColIcon = MEGA_COLUMN_ICONS[col.id] ?? Compass;
+                    return (
+                      <div key={col.id} className="space-y-2.5">
+                        <p className="text-brand-primary flex items-center gap-2 text-xs font-bold tracking-wider uppercase [html[data-contrast=high]_&]:text-white">
+                          <ColIcon className="text-brand-secondary h-4 w-4" aria-hidden="true" />
+                          <span>{t(col.titleKey)}</span>
+                        </p>
+                        <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+                          {col.items.map((sub) => renderServiceCard(sub, false))}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </FormalMount>
+              )}
+            </div>
+
+            {/* Bottom Sovereign Status & Saved-Draft Resume Footer Strip */}
+            <div className="border-border-subtle bg-surface-subtle/60 border-t">
+              <div className="bdris-container flex flex-wrap items-center justify-between gap-3 py-3 text-xs">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <p className="text-text-secondary font-medium">{t('megaMenu.footerNote')}</p>
+                  {hasBirthDraft ? (
+                    <Link
+                      href="/services/birth/apply"
+                      onClick={closeMega}
+                      className="inline-flex items-center gap-1 rounded-full border border-[#D97706]/35 bg-[#FEF3C7] px-2.5 py-0.5 font-bold text-[#78350F] hover:bg-[#FDE68A]"
+                    >
+                      <span>{t('megaMenu.resumeBirthDraft')}</span>
+                      <ArrowRight className="h-3 w-3" aria-hidden="true" />
+                    </Link>
+                  ) : null}
+                  {hasDeathDraft ? (
+                    <Link
+                      href="/services/death/apply"
+                      onClick={closeMega}
+                      className="inline-flex items-center gap-1 rounded-full border border-[#D97706]/35 bg-[#FEF3C7] px-2.5 py-0.5 font-bold text-[#78350F] hover:bg-[#FDE68A]"
+                    >
+                      <span>{t('megaMenu.resumeDeathDraft')}</span>
+                      <ArrowRight className="h-3 w-3" aria-hidden="true" />
+                    </Link>
+                  ) : null}
+                </div>
+
+                <Link
+                  href="/services"
+                  onClick={closeMega}
+                  className="text-brand-primary hover:text-brand-secondary inline-flex shrink-0 items-center gap-1.5 text-sm font-bold hover:underline"
+                >
+                  <span>{t('megaMenu.viewAllServices')}</span>
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+              </div>
+            </div>
+            </div>
+          </>
         ) : null}
       </nav>
     </>

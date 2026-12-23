@@ -6,6 +6,7 @@ import { ArrowRight } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { PageHeader } from '@/components/ui/page-header';
+import { FormalStagger, FormalStaggerItem } from '@/components/ui/sovereign-motion';
 import { StatusChip } from '@/components/ui/status-chip';
 import { SERVICES_MEGA_MENU } from '@/lib/navigation';
 
@@ -32,9 +33,10 @@ export function ServicesDirectory() {
             >
               {t(group.titleKey)}
             </h2>
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            <FormalStagger className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3" stagger={0.045}>
               {group.items.map((item) => (
-                <Link key={item.id} href={item.href} className="group block h-full">
+                <FormalStaggerItem key={item.id} className="h-full">
+                  <Link href={item.href} className="group block h-full">
                   <Card interactive accentTop className="flex h-full flex-col justify-between">
                     <CardHeader className="space-y-3">
                       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -63,9 +65,10 @@ export function ServicesDirectory() {
                       </span>
                     </CardContent>
                   </Card>
-                </Link>
+                  </Link>
+                </FormalStaggerItem>
               ))}
-            </div>
+            </FormalStagger>
           </section>
         ))}
       </div>

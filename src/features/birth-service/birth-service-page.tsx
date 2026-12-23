@@ -32,6 +32,7 @@ import {
 import { Breadcrumb } from '@/components/ui/breadcrumb';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { FormalStagger, FormalStaggerItem } from '@/components/ui/sovereign-motion';
 import type { Locale } from '@/i18n/config';
 import { formatFeeBDT, formatNumber } from '@/lib/format';
 import {
@@ -333,25 +334,27 @@ export function BirthServicePage() {
               </div>
 
               {/* Desktop / Tablet Structured 2x3 Cards (>= md) — clean single-line headings without redundant demo badge crowding */}
-              <div className="hidden gap-4 md:grid md:grid-cols-2">
+              <FormalStagger className="hidden gap-4 md:grid md:grid-cols-2" stagger={0.045}>
                 {OVERVIEW_ITEMS.map(({ key, icon: Icon }) => (
-                  <Card key={key} className="flex flex-col">
-                    <CardHeader className="pb-2">
-                      <div className="flex items-center gap-2.5">
-                        <span className="bg-brand-tint text-brand-primary flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--radius-sm)]">
-                          <Icon className="h-4 w-4" aria-hidden="true" />
-                        </span>
-                        <CardTitle className="text-base leading-snug">
-                          {t(`overview.items.${key}.title`)}
-                        </CardTitle>
-                      </div>
-                    </CardHeader>
-                    <CardContent className="text-text-secondary text-sm leading-relaxed">
-                      {t(`overview.items.${key}.body`)}
-                    </CardContent>
-                  </Card>
+                  <FormalStaggerItem key={key} className="h-full">
+                    <Card className="flex h-full flex-col">
+                      <CardHeader className="pb-2">
+                        <div className="flex items-center gap-2.5">
+                          <span className="bg-brand-tint text-brand-primary flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--radius-sm)]">
+                            <Icon className="h-4 w-4" aria-hidden="true" />
+                          </span>
+                          <CardTitle className="text-base leading-snug">
+                            {t(`overview.items.${key}.title`)}
+                          </CardTitle>
+                        </div>
+                      </CardHeader>
+                      <CardContent className="text-text-secondary text-sm leading-relaxed">
+                        {t(`overview.items.${key}.body`)}
+                      </CardContent>
+                    </Card>
+                  </FormalStaggerItem>
                 ))}
-              </div>
+              </FormalStagger>
             </section>
 
             {/* 4. SMART ELIGIBILITY AND DOCUMENT GUIDE */}

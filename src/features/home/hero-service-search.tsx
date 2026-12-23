@@ -3,17 +3,48 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowRight, Search, X } from 'lucide-react';
+import {
+  Activity,
+  ArrowRight,
+  Baby,
+  BookOpen,
+  FileHeart,
+  FilePenLine,
+  FileSearch,
+  FileText,
+  HeartHandshake,
+  HelpCircle,
+  Search,
+  ShieldCheck,
+  Sparkles,
+  X,
+} from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { CLIENT_SEARCH_INDEX } from '@/features/search/search-index';
+import { FormalMount } from '@/components/ui/sovereign-motion';
+import { CLIENT_SEARCH_INDEX, type SearchEntry } from '@/features/search/search-index';
 import { cn } from '@/lib/cn';
+import { normalizeAsciiDigits } from '@/lib/format';
 
-const POPULAR_CHIPS = [
-  { key: 'free45Days', href: '/guides/fees-documents' },
-  { key: 'correction', href: '/services/birth/correction' },
-  { key: 'trackStatus', href: '/track' },
-  { key: 'deathReg', href: '/services/death' },
+const POPULAR_CHIPS: readonly {
+  key: 'free45Days' | 'correction' | 'trackStatus' | 'deathReg';
+  href: string;
+  icon: React.ComponentType<{ className?: string }>;
+}[] = [
+  { key: 'free45Days', href: '/guides/fees-documents', icon: Sparkles },
+  { key: 'correction', href: '/services/birth/correction', icon: FilePenLine },
+  { key: 'trackStatus', href: '/track', icon: Activity },
+  { key: 'deathReg', href: '/services/death', icon: HeartHandshake },
 ] as const;
+
+function getResultIcon(entry: SearchEntry): React.ComponentType<{ className?: string }> {
+  if (entry.id.includes('birth')) return Baby;
+  if (entry.id.includes('death')) return FileHeart;
+  if (entry.id.includes('verify')) return ShieldCheck;
+  if (entry.id.includes('track') || entry.id.includes('search')) return FileSearch;
+  if (entry.group === 'guides') return BookOpen;
+  if (entry.group === 'faq') return HelpCircle;
+  return FileText;
+}
 
 export function HeroServiceSearch() {
   const router = useRouter();
@@ -34,6 +65,12 @@ export function HeroServiceSearch() {
       })),
     [t],
   );
+
+  const normalizedDigits = normalizeAsciiDigits(query).replace(/\D/g, '');
+  const isRegNumberQuery =
+    normalizedDigits.length >= 10 &&
+    normalizedDigits.length <= 17 &&
+    /^[\d০-৯\s-]+$/.test(query.trim());
 
   const results = React.useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -66,6 +103,10 @@ export function HeroServiceSearch() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (isRegNumberQuery) {
+      navigate(`/verify?reg=${normalizedDigits}`);
+      return;
+    }
     const target = results[activeIndex] ?? results[0];
     if (target) {
       navigate(target.href);
@@ -95,23 +136,38 @@ export function HeroServiceSearch() {
   };
 
   return (
-    <div ref={containerRef} className="w-full max-w-2xl">
+    <div
+      ref={containerRef}
+      onBlur={(e) => {
+        if (!containerRef.current?.contains(e.relatedTarget as Node | null)) {
+          setOpen(false);
+        }
+      }}
+      className="w-full max-w-[630px]"
+    >
       <div className="relative">
         <form onSubmit={handleSubmit} role="search" aria-label={t('home.hero.searchAria')}>
           <label htmlFor="hero-service-search" className="sr-only">
             {t('home.hero.searchLabel')}
           </label>
-          <div className="border-border-subtle bg-surface flex items-center gap-1.5 rounded-[var(--radius-md)] border p-1.5 shadow-[var(--shadow-md)] focus-within:ring-2 focus-within:ring-[var(--color-focus-halo)] [html[data-contrast=high]_&]:border-2 [html[data-contrast=high]_&]:border-white">
+
+          {/* Elevated Sovereign Search Container */}
+          <div className="bg-surface flex items-center gap-1 rounded-[14px] border border-white/30 p-1.5 shadow-[0_14px_34px_-10px_rgba(0,22,16,0.58),0_2px_6px_rgba(0,0,0,0.16)] ring-1 ring-[#E5C77B]/20 transition-all duration-200 focus-within:border-[#E5C77B] focus-within:ring-2 focus-within:ring-[#E5C77B]/45 sm:gap-1.5 [html[data-contrast=high]_&]:border-2 [html[data-contrast=high]_&]:border-white">
+            {/* Refined Left Search Icon Tile */}
+            <span
+              aria-hidden="true"
+              className="bg-brand-tint text-brand-primary ml-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] sm:h-10 sm:w-10 sm:rounded-[10px]"
+            >
+              <Search className="h-4 w-4 sm:h-[18px] sm:w-[18px]" />
+            </span>
+
             <div className="relative flex min-w-0 flex-1 items-center">
-              <Search
-                className="text-brand-primary pointer-events-none absolute left-3 h-5 w-5 shrink-0"
-                aria-hidden="true"
-              />
               <input
                 id="hero-service-search"
                 name="q"
                 type="text"
                 role="combobox"
+                data-focus-ring="parent"
                 aria-expanded={open}
                 aria-controls={listId}
                 aria-autocomplete="list"
@@ -125,7 +181,10 @@ export function HeroServiceSearch() {
                 }}
                 onKeyDown={handleKeyDown}
                 placeholder={t('home.hero.searchPlaceholder')}
-                className="text-text-primary placeholder:text-text-secondary min-h-[44px] w-full bg-transparent py-2 pr-9 pl-10 text-sm outline-none focus-visible:shadow-none focus-visible:outline-none sm:text-base"
+                className={cn(
+                  'text-text-primary placeholder:text-text-secondary min-h-[44px] w-full bg-transparent py-2 pl-1.5 text-[13.5px] font-medium outline-none sm:min-h-[46px] sm:pl-2 sm:text-[15.5px]',
+                  query ? 'pr-9' : 'pr-1.5 sm:pr-2',
+                )}
               />
               {query ? (
                 <button
@@ -135,80 +194,133 @@ export function HeroServiceSearch() {
                     setActiveIndex(0);
                   }}
                   aria-label={t('common.clear')}
-                  className="text-text-secondary hover:bg-surface-subtle hover:text-text-primary absolute right-1.5 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full"
+                  className="text-text-secondary hover:bg-surface-subtle hover:text-text-primary absolute right-1 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full transition-colors"
                 >
                   <X className="h-4 w-4" aria-hidden="true" />
                 </button>
               ) : null}
             </div>
 
+            {/* Impressive Elevated Sovereign Search Submit Button */}
             <button
               type="submit"
-              className="bg-brand-primary text-on-brand hover:bg-brand-dark inline-flex min-h-[44px] shrink-0 cursor-pointer items-center gap-1.5 rounded-[var(--radius-sm)] px-4 text-sm font-bold transition-colors sm:px-5"
+              className="group inline-flex min-h-[44px] shrink-0 cursor-pointer items-center gap-1.5 rounded-[10px] bg-gradient-to-b from-[#08745B] to-[#004A38] px-3.5 text-[13.5px] font-bold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_4px_12px_-2px_rgba(0,46,35,0.45)] transition-all duration-150 hover:from-[#098266] hover:to-[#003E30] active:translate-y-px sm:min-h-[46px] sm:gap-2 sm:px-5 sm:text-[15px] [html[data-contrast=high]_&]:bg-brand-primary [html[data-contrast=high]_&]:bg-none [html[data-contrast=high]_&]:text-[#080D0B]"
             >
               <span>{t('common.search')}</span>
+              <ArrowRight
+                className="h-4 w-4 shrink-0 transition-transform duration-150 group-hover:translate-x-0.5"
+                aria-hidden="true"
+              />
             </button>
           </div>
         </form>
 
-        {/* Instant Autocomplete Results Dropdown — anchored flush below the search input */}
+        {/* GSAP Animated Instant Autocomplete Results Dropdown */}
         {open ? (
           <div
             id={listId}
-            role="listbox"
-            aria-label={t('home.hero.searchResultsAria')}
-            className="border-border-subtle bg-surface text-text-primary absolute inset-x-0 top-full z-30 mt-1.5 overflow-hidden rounded-[var(--radius-md)] border shadow-[var(--shadow-md)]"
+            data-lenis-prevent
+            className="border-border-subtle bg-surface text-text-primary absolute inset-x-0 top-full z-30 mt-2 overflow-hidden rounded-[12px] border shadow-[var(--shadow-dock)]"
           >
-            {results.length === 0 ? (
-              <div className="px-4 py-5 text-center text-sm">
-                <p className="text-text-primary font-semibold">{t('searchPalette.emptyTitle')}</p>
-                <p className="text-text-secondary mt-0.5 text-xs">{t('searchPalette.emptyBody')}</p>
-              </div>
-            ) : (
-              <ul className="divide-border-subtle max-h-72 divide-y overflow-y-auto p-1.5">
-                {results.map((item, idx) => {
-                  const isActive = idx === activeIndex;
-                  return (
-                    <li key={item.id}>
-                      <button
-                        type="button"
-                        role="option"
-                        aria-selected={isActive}
-                        onMouseEnter={() => setActiveIndex(idx)}
-                        onClick={() => navigate(item.href)}
-                        className={cn(
-                          'flex w-full cursor-pointer items-center justify-between gap-3 rounded-[6px] px-3 py-2.5 text-left transition-colors',
-                          isActive ? 'bg-brand-tint text-brand-primary' : 'hover:bg-surface-subtle',
-                        )}
-                      >
-                        <div className="min-w-0 flex-1">
-                          <p className="text-text-primary text-sm font-semibold">{item.title}</p>
-                          <p className="text-text-secondary truncate text-xs">{item.desc}</p>
-                        </div>
-                        <ArrowRight
-                          className="text-brand-primary h-4 w-4 shrink-0"
-                          aria-hidden="true"
-                        />
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
+            <FormalMount variant="fade-down" triggerKey="hero-dropdown">
+              {isRegNumberQuery ? (
+                <div className="p-2">
+                  <button
+                    type="button"
+                    onClick={() => navigate(`/verify?reg=${normalizedDigits}`)}
+                    className="bg-brand-tint/80 hover:bg-brand-tint flex w-full cursor-pointer items-center justify-between gap-3 rounded-[8px] px-3 py-2.5 text-left transition-colors"
+                  >
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <span className="bg-brand-primary text-on-brand flex h-8 w-8 shrink-0 items-center justify-center rounded-[7px]">
+                        <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+                      </span>
+                      <div className="min-w-0">
+                        <p className="text-brand-primary text-sm font-bold">
+                          {t('searchPalette.smartVerifyTitle')}
+                        </p>
+                        <p className="text-text-secondary truncate font-mono text-xs">
+                          {query.trim()}
+                        </p>
+                      </div>
+                    </div>
+                    <ArrowRight className="text-brand-primary h-4 w-4 shrink-0" aria-hidden="true" />
+                  </button>
+                </div>
+              ) : results.length === 0 ? (
+                <div className="px-4 py-5 text-center text-sm">
+                  <p className="text-text-primary font-semibold">{t('searchPalette.emptyTitle')}</p>
+                  <p className="text-text-secondary mt-0.5 text-xs">{t('searchPalette.emptyBody')}</p>
+                </div>
+              ) : (
+                <ul
+                  role="listbox"
+                  aria-label={t('home.hero.searchResultsAria')}
+                  className="divide-border-subtle max-h-72 divide-y overflow-y-auto p-1.5"
+                >
+                  {results.map((item, idx) => {
+                    const isActive = idx === activeIndex;
+                    const ItemIcon = getResultIcon(item);
+                    return (
+                      <li key={item.id} role="presentation">
+                        <button
+                          type="button"
+                          role="option"
+                          aria-selected={isActive}
+                          onMouseEnter={() => setActiveIndex(idx)}
+                          onClick={() => navigate(item.href)}
+                          className={cn(
+                            'flex w-full cursor-pointer items-center gap-3 rounded-[8px] px-3 py-2.5 text-left transition-colors',
+                            isActive ? 'bg-brand-tint text-brand-primary' : 'hover:bg-surface-subtle',
+                          )}
+                        >
+                          <span
+                            className={cn(
+                              'flex h-8 w-8 shrink-0 items-center justify-center rounded-[7px] transition-colors',
+                              isActive
+                                ? 'bg-brand-primary text-on-brand'
+                                : 'bg-canvas text-brand-primary border-border-subtle border',
+                            )}
+                          >
+                            <ItemIcon className="h-4 w-4" aria-hidden="true" />
+                          </span>
+                          <div className="min-w-0 flex-1">
+                            <p className="text-text-primary truncate text-sm font-semibold">
+                              {item.title}
+                            </p>
+                            <p className="text-text-secondary truncate text-xs">{item.desc}</p>
+                          </div>
+                          <ArrowRight
+                            className="text-brand-primary h-4 w-4 shrink-0"
+                            aria-hidden="true"
+                          />
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </FormalMount>
           </div>
         ) : null}
       </div>
 
-      {/* Quick Popular Searches */}
-      <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-white/90">
-        <span className="font-semibold text-white/80">{t('home.hero.popularLabel')}:</span>
-        {POPULAR_CHIPS.map((chip) => (
+      {/* Modern Icon-Backed Popular Search Pills (Clean Single-Row Desktop Rhythm in bn & en) */}
+      <div className="mt-3.5 flex flex-wrap items-center gap-1.5 text-xs sm:gap-2">
+        <span className="mr-0.5 text-[11.5px] font-bold tracking-wide text-[#E5C77B] uppercase [html[data-contrast=high]_&]:text-white">
+          {t('home.hero.popularLabel')}:
+        </span>
+        {POPULAR_CHIPS.map(({ key, href, icon: ChipIcon }) => (
           <Link
-            key={chip.key}
-            href={chip.href}
-            className="inline-flex min-h-[38px] items-center rounded border border-white/30 bg-white/10 px-3 py-1 font-medium text-white transition-colors hover:border-white hover:bg-white/20 [html[data-contrast=high]_&]:border-white/80"
+            key={key}
+            href={href}
+            data-popular-chip="true"
+            className="group inline-flex min-h-[34px] items-center gap-1.5 rounded-full border border-white/25 bg-[#004A38]/85 px-2.5 py-1 text-[12px] font-semibold whitespace-nowrap text-white shadow-[0_2px_8px_rgba(0,18,13,0.28),inset_0_1px_0_rgba(255,255,255,0.1)] transition-all duration-150 hover:-translate-y-0.5 hover:border-[#E5C77B]/85 hover:bg-[#086750] hover:text-[#F3DFA2] [html[data-contrast=high]_&]:border-white [html[data-contrast=high]_&]:bg-[#080D0B]"
           >
-            {t(`home.hero.popular.${chip.key}`)}
+            <ChipIcon
+              className="h-3.5 w-3.5 shrink-0 text-[#E5C77B] transition-transform duration-150 group-hover:scale-110"
+              aria-hidden="true"
+            />
+            <span>{t(`home.hero.popular.${key}`)}</span>
           </Link>
         ))}
       </div>

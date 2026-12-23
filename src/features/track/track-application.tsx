@@ -12,6 +12,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
+import { FormalMount } from '@/components/ui/sovereign-motion';
 import { StatusBadge, type StatusBadgeVariant } from '@/components/ui/status-badge';
 import { Timeline, type TimelineEntry } from '@/components/ui/timeline';
 import type { Locale } from '@/i18n/config';
@@ -423,51 +424,61 @@ export function TrackApplication() {
             className="space-y-6 rounded-[var(--radius-lg)] focus:shadow-none focus:outline-none focus-visible:shadow-none focus-visible:outline-none lg:col-span-7"
           >
             {isTracking ? (
-              <Card accentTop>
-                <CardHeader className="space-y-2">
-                  <Skeleton variant="text" className="w-1/3" />
-                  <Skeleton variant="text" className="h-6 w-1/2" />
-                </CardHeader>
-                <CardContent className="space-y-5">
-                  <Skeleton className="h-24 w-full" />
-                  <div className="space-y-3">
-                    <Skeleton className="h-12 w-full" />
-                    <Skeleton className="h-12 w-full" />
-                    <Skeleton className="h-12 w-5/6" />
-                  </div>
-                </CardContent>
-              </Card>
+              <FormalMount variant="fade-up" triggerKey="track-loading">
+                <Card accentTop>
+                  <CardHeader className="space-y-2">
+                    <Skeleton variant="text" className="w-1/3" />
+                    <Skeleton variant="text" className="h-6 w-1/2" />
+                  </CardHeader>
+                  <CardContent className="space-y-5">
+                    <Skeleton className="h-24 w-full" />
+                    <div className="space-y-3">
+                      <Skeleton className="h-12 w-full" />
+                      <Skeleton className="h-12 w-full" />
+                      <Skeleton className="h-12 w-5/6" />
+                    </div>
+                  </CardContent>
+                </Card>
+              </FormalMount>
             ) : !result ? (
-              <Card className="bg-surface border-dashed">
-                <CardContent className="space-y-3 p-8">
-                  <div className="bg-brand-tint text-brand-primary flex h-11 w-11 items-center justify-center rounded-[var(--radius-sm)]">
-                    <FileSearch className="h-5 w-5" aria-hidden="true" />
-                  </div>
-                  <h2 className="text-text-primary font-serif text-xl font-bold">
-                    {t('result.timelineHeading')}
-                  </h2>
-                  <p className="text-text-secondary max-w-[60ch] text-sm sm:text-base">
-                    {t('demoBoxHint')}
-                  </p>
-                </CardContent>
-              </Card>
+              <FormalMount variant="fade-up" triggerKey="track-empty">
+                <Card className="bg-surface border-dashed">
+                  <CardContent className="space-y-3 p-8">
+                    <div className="bg-brand-tint text-brand-primary flex h-11 w-11 items-center justify-center rounded-[var(--radius-sm)]">
+                      <FileSearch className="h-5 w-5" aria-hidden="true" />
+                    </div>
+                    <h2 className="text-text-primary font-serif text-xl font-bold">
+                      {t('result.timelineHeading')}
+                    </h2>
+                    <p className="text-text-secondary max-w-[60ch] text-sm sm:text-base">
+                      {t('demoBoxHint')}
+                    </p>
+                  </CardContent>
+                </Card>
+              </FormalMount>
             ) : result.outcome === 'notFound' ? (
-              <Card className="border-error/60">
-                <CardContent className="space-y-5 p-6">
-                  <Alert
-                    variant="error"
-                    title={t('result.notFoundTitle')}
-                    description={t('result.notFoundBody')}
-                  />
-                  <ul className="text-text-secondary list-disc space-y-2 pl-5 text-sm sm:text-base">
-                    <li>{t('result.notFoundTip1')}</li>
-                    <li>{t('result.notFoundTip2')}</li>
-                    <li>{t('result.notFoundTip3')}</li>
-                  </ul>
-                </CardContent>
-              </Card>
+              <FormalMount variant="fade-up" triggerKey={`track-nf-${result.applicationId}`}>
+                <Card className="border-error/60">
+                  <CardContent className="space-y-5 p-6">
+                    <Alert
+                      variant="error"
+                      title={t('result.notFoundTitle')}
+                      description={t('result.notFoundBody')}
+                    />
+                    <ul className="text-text-secondary list-disc space-y-2 pl-5 text-sm sm:text-base">
+                      <li>{t('result.notFoundTip1')}</li>
+                      <li>{t('result.notFoundTip2')}</li>
+                      <li>{t('result.notFoundTip3')}</li>
+                    </ul>
+                  </CardContent>
+                </Card>
+              </FormalMount>
             ) : (
-              <div className="space-y-6">
+              <FormalMount
+                variant="fade-up"
+                triggerKey={`track-ok-${result.applicationId}-${result.outcome}`}
+                className="space-y-6"
+              >
                 {result.outcome === 'ready' ? (
                   <Alert
                     variant="success"
@@ -565,7 +576,7 @@ export function TrackApplication() {
                     </div>
                   </CardContent>
                 </Card>
-              </div>
+              </FormalMount>
             )}
           </div>
         </div>

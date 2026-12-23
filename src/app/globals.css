@@ -323,10 +323,25 @@ html[lang='bn'] body {
   }
 }
 
+html[lang='en'] {
+  --font-sans:
+    var(--font-inter), var(--font-noto-sans-bengali), system-ui, -apple-system, 'Segoe UI',
+    sans-serif;
+  --font-serif: var(--font-source-serif-4), var(--font-noto-serif-bengali), Georgia, serif;
+}
+
 html[lang='en'] body,
 [lang='en'] {
   font-family: var(--font-inter), var(--font-noto-sans-bengali), system-ui, sans-serif;
   line-height: 1.58;
+}
+
+html[lang='en'] .font-serif,
+[lang='en'] .font-serif,
+html[lang='en'] .heading-hero,
+html[lang='en'] .heading-display,
+html[lang='en'] .heading-section {
+  font-family: var(--font-source-serif-4), var(--font-noto-serif-bengali), Georgia, serif;
 }
 
 /* Responsive Editorial Serif Hierarchy (generous line-height prevents Bengali kar/matra clipping) */
@@ -413,11 +428,50 @@ html[lang='en'] .heading-card,
   font-variant-numeric: tabular-nums;
 }
 
-/* Universal WCAG 2.2 dual-layer keyboard focus indicator */
+/* Refined WCAG 2.2 AA keyboard focus indicator (crisp, non-bulky) */
 :focus-visible {
-  outline: 3px solid var(--color-focus-ring);
+  outline: 2px solid var(--color-brand-primary);
   outline-offset: 2px;
-  box-shadow: 0 0 0 5px var(--color-focus-halo);
+}
+
+/* Modern sleek focus styling for text/select form fields (replaces chunky double outer outline) */
+input:not([type='checkbox']):not([type='radio']):not([type='range']):not([data-focus-ring='parent']):focus,
+input:not([type='checkbox']):not([type='radio']):not([type='range']):not([data-focus-ring='parent']):focus-visible,
+textarea:not([data-focus-ring='parent']):focus,
+textarea:not([data-focus-ring='parent']):focus-visible,
+select:not([data-focus-ring='parent']):focus,
+select:not([data-focus-ring='parent']):focus-visible {
+  outline: none;
+  border-color: var(--color-brand-primary);
+  box-shadow: 0 0 0 3px rgba(0, 88, 68, 0.14);
+}
+
+input[aria-invalid='true']:focus,
+input[aria-invalid='true']:focus-visible,
+textarea[aria-invalid='true']:focus,
+textarea[aria-invalid='true']:focus-visible,
+select[aria-invalid='true']:focus,
+select[aria-invalid='true']:focus-visible {
+  outline: none;
+  border-color: var(--color-error);
+  box-shadow: 0 0 0 3px rgba(180, 35, 24, 0.14);
+}
+
+/* Borderless inputs nested inside custom search bars delegate focus ring to their wrapper */
+[data-focus-ring='parent']:focus,
+[data-focus-ring='parent']:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+/* Preserve crisp high-visibility outline under High Contrast mode */
+[data-contrast='high'] :focus-visible,
+[data-contrast='high'] input:focus,
+[data-contrast='high'] textarea:focus,
+[data-contrast='high'] select:focus {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+  box-shadow: none;
 }
 
 /* Programmatic landmark focus targets (step top, result panel) stay ring-free */
@@ -539,11 +593,22 @@ html[lang='en'] .heading-card,
 @keyframes bdris-drawer-in {
   from {
     opacity: 0;
-    transform: translateX(18px);
+    transform: translateX(24px);
   }
   to {
     opacity: 1;
     transform: translateX(0);
+  }
+}
+
+@keyframes bdris-drawer-out {
+  from {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateX(24px);
   }
 }
 
@@ -553,6 +618,15 @@ html[lang='en'] .heading-card,
   }
   to {
     opacity: 1;
+  }
+}
+
+@keyframes bdris-overlay-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
   }
 }
 
@@ -589,6 +663,24 @@ html[lang='en'] .heading-card,
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* Lenis smooth scroll integration */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+
+.lenis.lenis-smooth [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+
+.lenis.lenis-stopped {
+  overflow: clip;
 }
 
 /* Print stylesheet for A4 official-concept application sheets */

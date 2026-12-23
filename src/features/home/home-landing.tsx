@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 import {
   ArrowRight,
@@ -33,10 +34,17 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { CivicIllustration, type CivicIllustrationName } from '@/components/ui/civic-illustration';
 import { CountUpStat } from '@/components/ui/count-up-stat';
 import { FeeDocumentFinder } from '@/components/ui/fee-document-finder';
+import {
+  FormalMount,
+  FormalProgressBar,
+  FormalReveal,
+  FormalStagger,
+  FormalStaggerItem,
+} from '@/components/ui/sovereign-motion';
 import type { Locale } from '@/i18n/config';
 import { cn } from '@/lib/cn';
 import { formatDate, formatNumber } from '@/lib/format';
-import { HeroBangladeshIllustration } from './hero-bangladesh-illustration';
+import { GSAP_EASE, gsap, isFormalMotionReduced, useGSAP } from '@/lib/gsap';
 import { HeroServiceSearch } from './hero-service-search';
 import { QuickVerifyWidget } from './quick-verify-widget';
 
@@ -143,6 +151,65 @@ export function HomeLanding() {
   const locale = useLocale() as Locale;
   const t = useTranslations('home');
   const [noticeFilter, setNoticeFilter] = React.useState<NoticeFilter>('all');
+  const heroRef = React.useRef<HTMLElement>(null);
+
+  // Formal GSAP Hero entrance timeline (keeps H1 visible for instant LCP, settles watermark & pillars)
+  useGSAP(
+    () => {
+      const heroEl = heroRef.current;
+      if (!heroEl || isFormalMotionReduced()) return;
+
+      const illustration = heroEl.querySelector('[data-hero-illustration="true"]');
+      const leftItems = heroEl.querySelectorAll('[data-hero-item="true"]');
+      const pillars = heroEl.querySelectorAll('[data-hero-pillar="true"]');
+
+      const tl = gsap.timeline({ defaults: { ease: GSAP_EASE } });
+      if (leftItems.length > 0) {
+        tl.fromTo(
+          leftItems,
+          { opacity: 0.94, y: 8 },
+          {
+            opacity: 1,
+            y: 0,
+            duration: 0.4,
+            stagger: 0.055,
+            clearProps: 'transform,opacity',
+          },
+          0,
+        );
+      }
+      if (illustration) {
+        tl.fromTo(
+          illustration,
+          { opacity: 0.85, y: 10, scale: 0.985 },
+          {
+            opacity: 0.96,
+            y: 0,
+            scale: 1,
+            duration: 0.65,
+            ease: 'power3.out',
+            clearProps: 'transform,opacity',
+          },
+          0.04,
+        );
+      }
+      if (pillars.length > 0) {
+        tl.fromTo(
+          pillars,
+          { opacity: 0.85, y: 10 },
+          {
+            opacity: 1,
+            y: 0,
+            duration: 0.42,
+            stagger: 0.06,
+            clearProps: 'transform,opacity',
+          },
+          0.12,
+        );
+      }
+    },
+    { scope: heroRef, dependencies: [locale] },
+  );
 
   const visibleNotices = React.useMemo(
     () =>
@@ -152,119 +219,184 @@ export function HomeLanding() {
 
   return (
     <div className="pb-12">
-      {/* 1. SOVEREIGN BANGLADESHI HERO SECTION — Immediate SSR Paint */}
-      <section className="nakshi-pattern-dark bg-brand-dark relative border-b-4 border-[#B8892B]/55 text-white [html[data-contrast=high]_&]:border-white">
-        <div className="bdris-container py-7 md:py-11 lg:py-13">
-          <div className="grid items-center gap-8 lg:grid-cols-12 lg:gap-12">
-            {/* Left 7 Cols: Headline, Intelligent Search, Primary & Secondary CTAs */}
-            <div className="space-y-4 lg:col-span-7">
-              {/* Refined institutional civic kicker (zero generic SaaS pill-box wrap on mobile) */}
-              <p className="flex items-center gap-2.5 text-xs font-semibold tracking-wide text-[#E5C77B] sm:text-sm [html[data-contrast=high]_&]:text-white">
-                <span aria-hidden="true" className="bg-accent-red h-4 w-1 shrink-0 rounded-full" />
-                <span>{t('hero.badge')}</span>
-              </p>
+      {/* 1. SPACIOUS SOVEREIGN BANGLADESHI HERO BANNER — Preserved Jamdani Dark-Emerald Background + Transparent Foreground Illustration */}
+      <section
+        ref={heroRef}
+        className="nakshi-pattern-dark bg-brand-dark relative border-b-4 border-[#B8892B]/60 text-white [html[data-contrast=high]_&]:border-white"
+      >
+        <div className="bdris-container relative py-9 sm:py-13 lg:py-15">
+          <div className="grid items-center gap-7 md:grid-cols-[minmax(0,1.22fr)_minmax(0,0.78fr)] md:gap-6 lg:grid-cols-[minmax(0,1.14fr)_minmax(0,0.86fr)] lg:gap-8 xl:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)] xl:gap-10">
+            {/* Left Side: Modern Sovereign Editorial Stack (Balanced across Bangla & English) */}
+            <div className="relative z-20 space-y-5 sm:space-y-6">
+              {/* Elevated Sovereign Institutional Kicker Pill */}
+              <div data-hero-item="true">
+                <p className="inline-flex max-w-full items-center gap-2 rounded-full border border-[#E5C77B]/35 bg-[#002D22]/75 py-1 pr-3 pl-1.5 text-[11px] font-semibold tracking-wide text-[#F3DFA2] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] sm:gap-2.5 sm:py-1.5 sm:pr-4 sm:pl-2 sm:text-[13px] [html[data-contrast=high]_&]:border-white [html[data-contrast=high]_&]:text-white">
+                  <span
+                    aria-hidden="true"
+                    className="flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-full bg-[#C82035]/20 ring-1 ring-[#C82035]/65 sm:h-5 sm:w-5"
+                  >
+                    <span className="bg-accent-red h-1.5 w-1.5 rounded-full sm:h-2 sm:w-2" />
+                  </span>
+                  <span className="truncate">{t('hero.badge')}</span>
+                </p>
+              </div>
 
-              <div className="space-y-2.5">
-                <h1 className="heading-hero text-white">{t('hero.title')}</h1>
-                <p className="max-w-[58ch] text-base leading-relaxed text-white/90 sm:text-lg">
+              {/* Commanding Editorial Headline & Calm Subtitle */}
+              <div data-hero-item="true" className="space-y-3">
+                <h1 className="font-serif text-[2rem] leading-[1.3] font-bold tracking-tight text-balance text-white sm:text-[2.625rem] lg:text-[2.9rem] xl:text-[3.05rem] [html[lang=en]_&]:text-[1.95rem] [html[lang=en]_&]:leading-[1.15] [html[lang=en]_&]:tracking-[-0.02em] sm:[html[lang=en]_&]:text-[2.5rem] lg:[html[lang=en]_&]:text-[2.75rem]">
+                  {t('hero.title')}
+                </h1>
+                <p className="max-w-[60ch] text-[15.5px] leading-relaxed text-pretty text-white/90 sm:text-[17px]">
                   {t('hero.subtitle')}
                 </p>
               </div>
 
-              {/* Prominent Intelligent Service Search */}
-              <HeroServiceSearch />
+              {/* Modern Flagship Intelligent Service Search + Popular Pills */}
+              <div data-hero-item="true" className="pt-0.5">
+                <HeroServiceSearch />
+              </div>
 
-              {/* Primary & Secondary Calls-to-Action */}
-              <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:flex-wrap sm:items-center">
+              {/* Refined Primary & Secondary Action Row + Inline Track Action */}
+              <div
+                data-hero-item="true"
+                className="flex flex-col gap-2.5 pt-1 sm:flex-row sm:flex-wrap sm:items-center sm:gap-2.5"
+              >
                 <Link
                   href="/services/birth/apply"
-                  className="inline-flex min-h-[50px] items-center justify-center gap-2 rounded-[var(--radius-sm)] bg-white px-6 py-3 text-base font-bold text-[#003E30] shadow-[var(--shadow-sm)] transition-colors hover:bg-[#EAF4F0] [html[data-contrast=high]_&]:bg-brand-primary [html[data-contrast=high]_&]:text-[#080D0B]"
+                  className="group inline-flex min-h-[52px] items-center justify-center gap-2 rounded-[10px] bg-white px-4 py-2.5 text-[14.5px] font-bold whitespace-nowrap text-[#003E30] shadow-[0_10px_24px_-8px_rgba(0,20,14,0.58)] ring-1 ring-white/80 transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#EFF7F4] sm:px-4.5 sm:text-[15px] [html[data-contrast=high]_&]:bg-brand-primary [html[data-contrast=high]_&]:text-[#080D0B]"
                 >
-                  <Baby className="h-5 w-5 shrink-0" aria-hidden="true" />
+                  <span className="bg-brand-tint text-brand-primary flex h-7 w-7 shrink-0 items-center justify-center rounded-full">
+                    <Baby className="h-4 w-4" aria-hidden="true" />
+                  </span>
                   <span>{t('hero.primaryCta')}</span>
-                  <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <ArrowRight
+                    className="h-4 w-4 shrink-0 transition-transform duration-150 group-hover:translate-x-0.5"
+                    aria-hidden="true"
+                  />
                 </Link>
 
                 <Link
                   href="/verify"
-                  className="inline-flex min-h-[50px] items-center justify-center gap-2 rounded-[var(--radius-sm)] border-[1.5px] border-white/65 bg-white/5 px-6 py-3 text-base font-semibold text-white transition-colors hover:border-white hover:bg-white/15"
+                  className="group inline-flex min-h-[52px] items-center justify-center gap-2 rounded-[10px] border border-[#E5C77B]/55 bg-[#002D22]/75 px-4 py-2.5 text-[14.5px] font-semibold whitespace-nowrap text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#E5C77B] hover:bg-[#00281E] sm:px-4.5 sm:text-[15px]"
                 >
-                  <ShieldCheck className="h-5 w-5 shrink-0" aria-hidden="true" />
+                  <ShieldCheck className="h-[18px] w-[18px] shrink-0 text-[#E5C77B]" aria-hidden="true" />
                   <span>{t('hero.secondaryCta')}</span>
                 </Link>
+
+                <Link
+                  href="/track"
+                  className="group inline-flex min-h-[44px] items-center justify-center gap-1.5 px-1.5 text-sm font-semibold whitespace-nowrap text-[#F3DFA2] underline-offset-4 transition-colors hover:text-white hover:underline [html[data-contrast=high]_&]:text-white"
+                >
+                  <span>{t('hero.tertiaryCta')}</span>
+                  <ArrowRight
+                    className="h-4 w-4 shrink-0 transition-transform duration-150 group-hover:translate-x-0.5"
+                    aria-hidden="true"
+                  />
+                </Link>
               </div>
-
-              {/* Statutory Trust Line */}
-              <p className="flex items-start gap-2 pt-1 text-xs leading-relaxed text-white/80 sm:items-center sm:text-sm">
-                <FileCheck2 className="mt-0.5 h-4 w-4 shrink-0 text-[#E5C77B] sm:mt-0" aria-hidden="true" />
-                <span>{t('hero.trustNote')}</span>
-              </p>
             </div>
 
-            {/* Right 5 Cols: Original Bangladesh-Inspired SVG + Live Bilingual Certificate Visual */}
-            <div className="hidden lg:col-span-5 lg:block">
-              <HeroBangladeshIllustration />
+            {/* Right Center (Desktop/Tablet) / Below Actions & Above Pillars (Mobile): Integrated Transparent Foreground Illustration */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none relative z-10 flex items-center justify-center select-none md:justify-end"
+            >
+              <Image
+                data-hero-illustration="true"
+                src="/brand/hero-civic-illustration.webp"
+                alt=""
+                width={1360}
+                height={680}
+                priority
+                sizes="(min-width: 1280px) 600px, (min-width: 1024px) 46vw, (min-width: 768px) 38vw, 310px"
+                className="h-auto w-full max-w-[310px] object-contain opacity-[0.96] sm:max-w-[360px] md:max-w-[680px]"
+              />
             </div>
+          </div>
+
+          {/* Airy Sovereign Statutory Pillars Strip (Calm, Uncramped, GSAP Staggered) */}
+          <div className="mt-9 grid grid-cols-2 gap-x-6 gap-y-4 border-t border-white/15 pt-6 lg:mt-11 lg:grid-cols-4">
+            {[
+              { key: 'free45', icon: Receipt },
+              { key: 'legal19', icon: FileCheck2 },
+              { key: 'instantVerify', icon: ShieldCheck },
+              { key: 'helpline333', icon: Phone },
+            ].map(({ key, icon: PillarIcon }) => (
+              <div key={key} data-hero-pillar="true" className="flex items-start gap-2.5">
+                <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/10 text-[#E5C77B]">
+                  <PillarIcon className="h-4 w-4" aria-hidden="true" />
+                </span>
+                <div className="min-w-0 leading-snug">
+                  <p className="text-xs font-bold text-white sm:text-sm">
+                    {t(`hero.pillars.${key}.title`)}
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-white/75 sm:text-xs">
+                    {t(`hero.pillars.${key}.sub`)}
+                  </p>
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       </section>
 
       {/* 2. QUICK SERVICE ACTIONS — Compact 2-Col Mobile Grid + 3x2 Desktop Cards */}
       <section aria-labelledby="quick-actions-heading" className="bdris-container pt-8 pb-3 md:pt-10">
-        <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+        <FormalReveal className="mb-5 flex flex-wrap items-end justify-between gap-3">
           <div className="space-y-1">
             <h2 id="quick-actions-heading" className="heading-section text-text-primary">
               {t('hero.taskHeading')}
             </h2>
             <p className="text-text-secondary text-sm sm:text-base">{t('hero.taskSubtitle')}</p>
           </div>
-        </div>
+        </FormalReveal>
 
-        <div className="grid grid-cols-2 gap-3 sm:gap-3.5 lg:grid-cols-3 lg:gap-4">
+        <FormalStagger className="grid grid-cols-2 gap-3 sm:gap-3.5 lg:grid-cols-3 lg:gap-4">
           {QUICK_TASKS.map(({ key, href, icon: Icon, featured }) => (
-            <Link
-              key={key}
-              href={href}
-              className={cn(
-                'group border-border-subtle bg-surface hover:border-brand-primary flex flex-col gap-3 rounded-[var(--radius-lg)] border p-3.5 shadow-[var(--shadow-xs)] transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:shadow-[var(--shadow-sm)] sm:p-5',
-                featured && 'border-t-brand-primary border-t-[3px]',
-              )}
-            >
-              <div className="flex w-full items-center justify-between gap-2">
-                <div
-                  className={cn(
-                    'flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--radius-sm)] transition-colors duration-150 sm:h-11 sm:w-11',
-                    featured
-                      ? 'bg-brand-primary text-on-brand group-hover:bg-brand-dark'
-                      : 'bg-brand-tint text-brand-primary group-hover:bg-brand-primary group-hover:text-on-brand',
-                  )}
-                >
-                  <Icon className="h-5 w-5" aria-hidden="true" />
-                </div>
-                <span className="text-brand-secondary hidden text-xs font-semibold sm:inline">
-                  {t(`hero.tasks.${key}.meta`)}
-                </span>
-                <ArrowRight
-                  className="text-brand-primary h-4 w-4 shrink-0 transition-transform duration-150 group-hover:translate-x-0.5 sm:hidden"
-                  aria-hidden="true"
-                />
-              </div>
-
-              <div className="min-w-0 flex-1 space-y-1">
-                <h3 className="text-text-primary group-hover:text-brand-primary flex items-center justify-between gap-2 text-sm leading-snug font-bold sm:text-lg">
-                  <span>{t(`hero.tasks.${key}.title`)}</span>
+            <FormalStaggerItem key={key} className="h-full">
+              <Link
+                href={href}
+                className={cn(
+                  'group border-border-subtle bg-surface hover:border-brand-primary flex h-full flex-col gap-3 rounded-[var(--radius-lg)] border p-3.5 shadow-[var(--shadow-xs)] transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:shadow-[var(--shadow-sm)] sm:p-5',
+                  featured && 'border-t-brand-primary border-t-[3px]',
+                )}
+              >
+                <div className="flex w-full items-center justify-between gap-2">
+                  <div
+                    className={cn(
+                      'flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--radius-sm)] transition-colors duration-150 sm:h-11 sm:w-11',
+                      featured
+                        ? 'bg-brand-primary text-on-brand group-hover:bg-brand-dark'
+                        : 'bg-brand-tint text-brand-primary group-hover:bg-brand-primary group-hover:text-on-brand',
+                    )}
+                  >
+                    <Icon className="h-5 w-5" aria-hidden="true" />
+                  </div>
+                  <span className="text-brand-secondary hidden text-xs font-semibold sm:inline">
+                    {t(`hero.tasks.${key}.meta`)}
+                  </span>
                   <ArrowRight
-                    className="text-brand-primary hidden h-4 w-4 shrink-0 transition-transform duration-150 group-hover:translate-x-0.5 sm:inline-block"
+                    className="text-brand-primary h-4 w-4 shrink-0 transition-transform duration-150 group-hover:translate-x-0.5 sm:hidden"
                     aria-hidden="true"
                   />
-                </h3>
-                <p className="text-text-secondary line-clamp-2 text-xs leading-relaxed sm:line-clamp-none sm:text-sm">
-                  {t(`hero.tasks.${key}.desc`)}
-                </p>
-              </div>
-            </Link>
+                </div>
+
+                <div className="min-w-0 flex-1 space-y-1">
+                  <h3 className="text-text-primary group-hover:text-brand-primary flex items-center justify-between gap-2 text-sm leading-snug font-bold sm:text-lg">
+                    <span>{t(`hero.tasks.${key}.title`)}</span>
+                    <ArrowRight
+                      className="text-brand-primary hidden h-4 w-4 shrink-0 transition-transform duration-150 group-hover:translate-x-0.5 sm:inline-block"
+                      aria-hidden="true"
+                    />
+                  </h3>
+                  <p className="text-text-secondary line-clamp-2 text-xs leading-relaxed sm:line-clamp-none sm:text-sm">
+                    {t(`hero.tasks.${key}.desc`)}
+                  </p>
+                </div>
+              </Link>
+            </FormalStaggerItem>
           ))}
-        </div>
+        </FormalStagger>
       </section>
 
       {/* INLINE QUICK-VERIFY WIDGET */}
@@ -332,45 +464,44 @@ export function HomeLanding() {
           </div>
 
           {/* Desktop 2x2 Structured Directory */}
-          <div className="hidden gap-5 md:grid md:grid-cols-2">
+          <FormalStagger className="hidden gap-5 md:grid md:grid-cols-2" stagger={0.055}>
             {SERVICE_CATEGORIES.map(({ key, icon: Icon, links }) => (
-              <div
-                key={key}
-                className="border-border-subtle bg-canvas flex flex-col rounded-[var(--radius-lg)] border p-5 lg:p-6"
-              >
-                <div className="mb-4 flex items-start gap-3.5">
-                  <div className="bg-brand-tint text-brand-primary border-brand-tint-border flex h-11 w-11 shrink-0 items-center justify-center rounded-[var(--radius-sm)] border">
-                    <Icon className="h-5 w-5" aria-hidden="true" />
+              <FormalStaggerItem key={key} className="h-full">
+                <div className="border-border-subtle bg-canvas flex h-full flex-col rounded-[var(--radius-lg)] border p-5 lg:p-6">
+                  <div className="mb-4 flex items-start gap-3.5">
+                    <div className="bg-brand-tint text-brand-primary border-brand-tint-border flex h-11 w-11 shrink-0 items-center justify-center rounded-[var(--radius-sm)] border">
+                      <Icon className="h-5 w-5" aria-hidden="true" />
+                    </div>
+                    <div className="space-y-1">
+                      <h3 className="heading-card text-text-primary">
+                        {t(`allServices.categories.${key}.title`)}
+                      </h3>
+                      <p className="text-text-secondary text-sm">
+                        {t(`allServices.categories.${key}.desc`)}
+                      </p>
+                    </div>
                   </div>
-                  <div className="space-y-1">
-                    <h3 className="heading-card text-text-primary">
-                      {t(`allServices.categories.${key}.title`)}
-                    </h3>
-                    <p className="text-text-secondary text-sm">
-                      {t(`allServices.categories.${key}.desc`)}
-                    </p>
-                  </div>
-                </div>
 
-                <ul className="border-border-subtle bg-surface divide-border-subtle divide-y rounded-[var(--radius-md)] border">
-                  {links.map((item) => (
-                    <li key={item.key}>
-                      <Link
-                        href={item.href}
-                        className="group text-text-primary hover:bg-brand-tint/45 hover:text-brand-primary flex min-h-[46px] items-center justify-between gap-3 px-4 py-2.5 text-sm font-semibold transition-colors sm:text-base"
-                      >
-                        <span>{t(`allServices.categories.${key}.items.${item.key}`)}</span>
-                        <ArrowRight
-                          className="text-brand-primary h-4 w-4 shrink-0 transition-transform duration-150 group-hover:translate-x-0.5"
-                          aria-hidden="true"
-                        />
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </div>
+                  <ul className="border-border-subtle bg-surface divide-border-subtle divide-y rounded-[var(--radius-md)] border">
+                    {links.map((item) => (
+                      <li key={item.key}>
+                        <Link
+                          href={item.href}
+                          className="group text-text-primary hover:bg-brand-tint/45 hover:text-brand-primary flex min-h-[46px] items-center justify-between gap-3 px-4 py-2.5 text-sm font-semibold transition-colors sm:text-base"
+                        >
+                          <span>{t(`allServices.categories.${key}.items.${item.key}`)}</span>
+                          <ArrowRight
+                            className="text-brand-primary h-4 w-4 shrink-0 transition-transform duration-150 group-hover:translate-x-0.5"
+                            aria-hidden="true"
+                          />
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </FormalStaggerItem>
             ))}
-          </div>
+          </FormalStagger>
         </div>
       </section>
 
@@ -392,12 +523,14 @@ export function HomeLanding() {
           </Link>
         </div>
 
-        <ol className="relative grid gap-3.5 md:grid-cols-3 md:gap-5">
-          {HOW_STEPS.map(({ key, illustration }, index) => (
-            <li
-              key={key}
-              className="border-border-subtle bg-surface relative flex items-start gap-3.5 rounded-[var(--radius-lg)] border p-4 shadow-[var(--shadow-xs)] md:flex-col md:gap-0 md:p-5"
-            >
+        <FormalStagger stagger={0.085}>
+          <ol className="relative grid gap-3.5 md:grid-cols-3 md:gap-5">
+            {HOW_STEPS.map(({ key, illustration }, index) => (
+              <li
+                key={key}
+                data-gsap-stagger-item="true"
+                className="border-border-subtle bg-surface relative flex items-start gap-3.5 rounded-[var(--radius-lg)] border p-4 shadow-[var(--shadow-xs)] md:flex-col md:gap-0 md:p-5"
+              >
               <div className="flex shrink-0 items-center gap-3 md:mb-4 md:w-full">
                 <span className="bg-brand-primary text-on-brand flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-bold tabular-nums">
                   {formatNumber(index + 1, locale)}
@@ -431,6 +564,7 @@ export function HomeLanding() {
             </li>
           ))}
         </ol>
+        </FormalStagger>
       </section>
 
       {/* 5. IMPORTANT NOTICES — Accessible Category Filter + Interactive Detail Cue */}
@@ -465,33 +599,42 @@ export function HomeLanding() {
             aria-label={t('notices.title')}
             className="flex flex-wrap items-center gap-2"
           >
-            {(['all', 'policy', 'correction', 'advisory'] as const).map((cat) => (
-              <button
-                key={cat}
-                type="button"
-                aria-pressed={noticeFilter === cat}
-                onClick={() => setNoticeFilter(cat)}
-                className={cn(
-                  'min-h-[38px] cursor-pointer rounded-[var(--radius-sm)] border px-3.5 py-1.5 text-sm font-semibold transition-colors',
-                  noticeFilter === cat
-                    ? 'border-brand-primary bg-brand-primary text-on-brand'
-                    : 'border-border-subtle bg-canvas text-text-primary hover:border-brand-primary',
-                )}
-              >
-                {t(`notices.filters.${cat}`)}
-              </button>
-            ))}
+            {(['all', 'policy', 'correction', 'advisory'] as const).map((cat) => {
+              const active = noticeFilter === cat;
+              return (
+                <button
+                  key={cat}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setNoticeFilter(cat)}
+                  className={cn(
+                    'min-h-[38px] cursor-pointer rounded-[var(--radius-sm)] border px-3.5 py-1.5 text-sm font-semibold transition-all duration-150',
+                    active
+                      ? 'border-brand-primary bg-brand-primary text-on-brand shadow-[var(--shadow-xs)]'
+                      : 'border-border-subtle bg-canvas text-text-primary hover:border-brand-primary',
+                  )}
+                >
+                  {t(`notices.filters.${cat}`)}
+                </button>
+              );
+            })}
           </div>
 
-          <div className="grid gap-3.5 md:grid-cols-2 md:gap-4">
+          <FormalMount
+            variant="fade-up"
+            triggerKey={noticeFilter}
+            staggerSelector="[data-notice-card='true']"
+            className="grid gap-3.5 md:grid-cols-2 md:gap-4"
+          >
             {visibleNotices.map(({ key, iso, href }) => {
-              const [y, m, d] = iso.split('-').map(Number);
-              const dateObj = new Date(y ?? 2026, (m ?? 1) - 1, d ?? 1);
+              const [y, mMonth, d] = iso.split('-').map(Number);
+              const dateObj = new Date(y ?? 2026, (mMonth ?? 1) - 1, d ?? 1);
               return (
                 <Link
                   key={key}
                   href={href}
-                  className="group border-border-subtle border-l-brand-primary bg-canvas hover:border-brand-primary flex flex-col justify-between gap-3 rounded-[var(--radius-md)] border border-l-4 p-4 transition-all duration-150 hover:shadow-[var(--shadow-xs)] sm:p-5"
+                  data-notice-card="true"
+                  className="group border-border-subtle border-l-brand-primary bg-canvas hover:border-brand-primary flex flex-col justify-between gap-3 rounded-[var(--radius-md)] border border-l-4 p-4 transition-all duration-150 hover:-translate-y-0.5 hover:shadow-[var(--shadow-xs)] sm:p-5"
                 >
                   <div>
                     <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
@@ -522,7 +665,7 @@ export function HomeLanding() {
                 </Link>
               );
             })}
-          </div>
+          </FormalMount>
         </div>
       </section>
 
@@ -601,9 +744,10 @@ export function HomeLanding() {
                     aria-valuemin={0}
                     aria-valuemax={100}
                   >
-                    <div
-                      className="bg-brand-primary h-full rounded-full"
-                      style={{ width: `${pct}%` }}
+                    <FormalProgressBar
+                      percent={pct}
+                      scrollTriggered
+                      className="bg-brand-primary"
                     />
                   </div>
                 </div>

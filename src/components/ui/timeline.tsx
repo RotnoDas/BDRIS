@@ -3,6 +3,7 @@
 import * as React from 'react';
 import { AlertTriangle, Check, Clock, CircleDot } from 'lucide-react';
 import { cn } from '@/lib/cn';
+import { GSAP_EASE, gsap, isFormalMotionReduced, useGSAP } from '@/lib/gsap';
 
 export type TimelineItemState = 'completed' | 'current' | 'pending' | 'warning';
 
@@ -22,12 +23,42 @@ export interface TimelineProps {
 
 export function Timeline({ items, headingAs = 'h4', className }: TimelineProps) {
   const Heading = headingAs;
+  const listRef = React.useRef<HTMLOListElement>(null);
+
+  useGSAP(
+    () => {
+      const el = listRef.current;
+      if (!el || isFormalMotionReduced()) return;
+      const rows = el.querySelectorAll('[data-timeline-row="true"]');
+      if (rows.length === 0) return;
+
+      gsap.fromTo(
+        rows,
+        { opacity: 0, y: 12 },
+        {
+          opacity: 1,
+          y: 0,
+          duration: 0.36,
+          stagger: 0.07,
+          ease: GSAP_EASE,
+          clearProps: 'transform,opacity',
+          scrollTrigger: {
+            trigger: el,
+            start: 'top 92%',
+            once: true,
+          },
+        },
+      );
+    },
+    { scope: listRef, dependencies: [items.length] },
+  );
+
   return (
-    <ol className={cn('relative space-y-6', className)}>
+    <ol ref={listRef} className={cn('relative space-y-6', className)}>
       {items.map((item, idx) => {
         const isLast = idx === items.length - 1;
         return (
-          <li key={item.id} className="relative flex gap-4">
+          <li key={item.id} data-timeline-row="true" className="relative flex gap-4">
             {!isLast ? (
               <span
                 aria-hidden="true"

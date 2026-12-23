@@ -4,6 +4,7 @@ import * as React from 'react';
 import * as ToastPrimitive from '@radix-ui/react-toast';
 import { AlertCircle, AlertTriangle, CheckCircle2, Info, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { FormalMount } from './sovereign-motion';
 import { cn } from '@/lib/cn';
 
 export type ToastVariant = 'info' | 'success' | 'warning' | 'error';
@@ -75,31 +76,39 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
               onOpenChange={(open) => {
                 if (!open) remove(item.id);
               }}
-              className={cn(
-                'flex items-start gap-3 rounded-[var(--radius-md)] border border-l-4 p-4 shadow-[var(--shadow-md)]',
-                VARIANT_STYLE[variant],
-              )}
+              asChild
             >
-              <Icon
-                className={cn('mt-0.5 h-5 w-5 shrink-0', ICON_COLOR[variant])}
-                aria-hidden="true"
-              />
-              <div className="min-w-0 flex-1 space-y-0.5">
-                <ToastPrimitive.Title className="text-text-primary text-sm font-semibold">
-                  {item.title}
-                </ToastPrimitive.Title>
-                {item.description ? (
-                  <ToastPrimitive.Description className="text-text-secondary text-sm">
-                    {item.description}
-                  </ToastPrimitive.Description>
-                ) : null}
+              <div>
+                <FormalMount
+                  variant="mini-bar"
+                  triggerKey={item.id}
+                  className={cn(
+                    'flex items-start gap-3 rounded-[var(--radius-md)] border border-l-4 p-4 shadow-[var(--shadow-md)]',
+                    VARIANT_STYLE[variant],
+                  )}
+                >
+                  <Icon
+                    className={cn('mt-0.5 h-5 w-5 shrink-0', ICON_COLOR[variant])}
+                    aria-hidden="true"
+                  />
+                  <div className="min-w-0 flex-1 space-y-0.5">
+                    <ToastPrimitive.Title className="text-text-primary text-sm font-semibold">
+                      {item.title}
+                    </ToastPrimitive.Title>
+                    {item.description ? (
+                      <ToastPrimitive.Description className="text-text-secondary text-sm">
+                        {item.description}
+                      </ToastPrimitive.Description>
+                    ) : null}
+                  </div>
+                  <ToastPrimitive.Close
+                    aria-label={t('dismiss')}
+                    className="text-text-muted hover:bg-surface-subtle hover:text-text-primary flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-[6px]"
+                  >
+                    <X className="h-4 w-4" aria-hidden="true" />
+                  </ToastPrimitive.Close>
+                </FormalMount>
               </div>
-              <ToastPrimitive.Close
-                aria-label={t('dismiss')}
-                className="text-text-muted hover:bg-surface-subtle hover:text-text-primary flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-[6px]"
-              >
-                <X className="h-4 w-4" aria-hidden="true" />
-              </ToastPrimitive.Close>
             </ToastPrimitive.Root>
           );
         })}

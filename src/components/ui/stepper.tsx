@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import type { Locale } from '@/i18n/config';
 import { cn } from '@/lib/cn';
 import { formatNumber } from '@/lib/format';
+import { FormalMount, FormalProgressBar } from './sovereign-motion';
 
 export type StepStatus = 'completed' | 'current' | 'upcoming' | 'error';
 
@@ -70,17 +71,15 @@ export function Stepper({ steps, onStepClick, className }: StepperProps) {
           aria-valuemin={0}
           aria-valuemax={100}
         >
-          <div
-            className={cn(
-              'h-full rounded-full transition-all duration-200',
-              isCurrentError ? 'bg-error' : 'bg-brand-primary',
-            )}
-            style={{ width: `${progressPct}%` }}
+          <FormalProgressBar
+            percent={progressPct}
+            className={isCurrentError ? 'bg-error' : 'bg-brand-primary'}
           />
         </div>
 
         {mobileListOpen ? (
-          <ol className="border-border-subtle mt-3 space-y-1.5 border-t pt-3">
+          <FormalMount variant="fade-down" triggerKey="stepper-mobile-list">
+            <ol className="border-border-subtle mt-3 space-y-1.5 border-t pt-3">
             {steps.map((step, index) => {
               const isCompleted = step.status === 'completed';
               const isCurrent = step.status === 'current';
@@ -142,6 +141,7 @@ export function Stepper({ steps, onStepClick, className }: StepperProps) {
               );
             })}
           </ol>
+          </FormalMount>
         ) : null}
       </div>
 

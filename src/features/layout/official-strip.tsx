@@ -6,11 +6,112 @@ import { Globe } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { usePreferences } from '@/features/accessibility/preferences-provider';
 import { cn } from '@/lib/cn';
+import { GSAP_EASE, gsap, isFormalMotionReduced } from '@/lib/gsap';
 
 export function OfficialStrip() {
   const t = useTranslations('officialStrip');
   const tUtility = useTranslations('utilityBar');
-  const { locale, setLocale } = usePreferences();
+  const { locale, setLocale, reduceMotion, textScale } = usePreferences();
+
+  const trackRef = React.useRef<HTMLDivElement>(null);
+  const thumbRef = React.useRef<HTMLSpanElement>(null);
+  const bnBtnRef = React.useRef<HTMLButtonElement>(null);
+  const enBtnRef = React.useRef<HTMLButtonElement>(null);
+  const globeRef = React.useRef<SVGSVGElement>(null);
+  const titleRef = React.useRef<HTMLDivElement>(null);
+  const prevGeomRef = React.useRef<{ x: number; width: number } | null>(null);
+  const prevLocaleRef = React.useRef(locale);
+  const localeRef = React.useRef(locale);
+
+  // Smooth GSAP sliding pill + rotating globe + gentle official title cross-fade on language change
+  React.useLayoutEffect(() => {
+    localeRef.current = locale;
+    const track = trackRef.current;
+    const thumb = thumbRef.current;
+    const targetBtn = locale === 'bn' ? bnBtnRef.current : enBtnRef.current;
+    if (!track || !thumb || !targetBtn) return;
+
+    const nextX = targetBtn.offsetLeft;
+    const nextW = targetBtn.offsetWidth;
+    track.dataset.thumbReady = 'true';
+
+    const localeChanged = prevLocaleRef.current !== locale;
+    const prev = prevGeomRef.current;
+    prevLocaleRef.current = locale;
+    prevGeomRef.current = { x: nextX, width: nextW };
+
+    gsap.killTweensOf(thumb);
+
+    if (localeChanged && prev && !reduceMotion && !isFormalMotionReduced()) {
+      // Pin thumb at previous button immediately, then launch GSAP glide on the next paint frame
+      // so the full 380ms slide plays visibly after the full-page i18n text commit finishes.
+      gsap.set(thumb, { x: prev.x, width: prev.width, opacity: 1 });
+      const raf = window.requestAnimationFrame(() => {
+        const liveTarget = localeRef.current === 'bn' ? bnBtnRef.current : enBtnRef.current;
+        const targetX = liveTarget ? liveTarget.offsetLeft : nextX;
+        const targetW = liveTarget ? liveTarget.offsetWidth : nextW;
+        prevGeomRef.current = { x: targetX, width: targetW };
+
+        gsap.to(thumb, {
+          x: targetX,
+          width: targetW,
+          opacity: 1,
+          duration: 0.38,
+          ease: GSAP_EASE,
+        });
+
+        if (globeRef.current) {
+          gsap.killTweensOf(globeRef.current);
+          gsap.fromTo(
+            globeRef.current,
+            { rotate: 0, scale: 0.86 },
+            {
+              rotate: locale === 'en' ? 180 : -180,
+              scale: 1,
+              duration: 0.45,
+              ease: GSAP_EASE,
+              clearProps: 'transform',
+            },
+          );
+        }
+
+        if (titleRef.current) {
+          gsap.killTweensOf(titleRef.current);
+          gsap.fromTo(
+            titleRef.current,
+            { opacity: 0.45, y: 3 },
+            {
+              opacity: 1,
+              y: 0,
+              duration: 0.28,
+              ease: GSAP_EASE,
+              clearProps: 'transform,opacity',
+            },
+          );
+        }
+      });
+      return () => window.cancelAnimationFrame(raf);
+    } else {
+      gsap.set(thumb, { x: nextX, width: nextW, opacity: 1 });
+    }
+    return undefined;
+  }, [locale, reduceMotion, textScale]);
+
+  // Keep sliding pill aligned cleanly on viewport resizes (EN vs English responsive label width)
+  React.useEffect(() => {
+    const onResize = () => {
+      const thumb = thumbRef.current;
+      const targetBtn = localeRef.current === 'bn' ? bnBtnRef.current : enBtnRef.current;
+      if (!thumb || !targetBtn) return;
+      const x = targetBtn.offsetLeft;
+      const width = targetBtn.offsetWidth;
+      prevGeomRef.current = { x, width };
+      gsap.killTweensOf(thumb);
+      gsap.set(thumb, { x, width, opacity: 1 });
+    };
+    window.addEventListener('resize', onResize, { passive: true });
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
 
   return (
     <div
@@ -37,56 +138,71 @@ export function OfficialStrip() {
               />
             </span>
 
-            {/* Mobile (< md): concise primary government title */}
-            <span className="truncate text-xs leading-snug font-semibold text-white md:hidden">
-              {t('mobileText')}
-            </span>
-
-            {/* Desktop (>= md): Government · Office & Division */}
-            <p className="hidden min-w-0 items-center gap-2 text-xs leading-snug text-white md:flex lg:text-[13px]">
-              <span className="shrink-0 font-semibold text-white">{t('govName')}</span>
-              <span aria-hidden="true" className="shrink-0 text-white/55">
-                ·
+            <div ref={titleRef} className="min-w-0">
+              {/* Mobile (< md): concise primary government title */}
+              <span className="block truncate text-xs leading-snug font-semibold text-white md:hidden">
+                {t('mobileText')}
               </span>
-              <span className="truncate font-normal text-white/90">{t('agencyName')}</span>
-            </p>
+
+              {/* Desktop (>= md): Government · Office & Division */}
+              <p className="hidden min-w-0 items-center gap-2 text-xs leading-snug text-white md:flex lg:text-[13px]">
+                <span className="shrink-0 font-semibold text-white">{t('govName')}</span>
+                <span aria-hidden="true" className="shrink-0 text-white/55">
+                  ·
+                </span>
+                <span className="truncate font-normal text-white/90">{t('agencyName')}</span>
+              </p>
+            </div>
           </div>
 
-          {/* Right: Refined Segmented Bilingual Switcher (বাংলা | English) */}
+          {/* Right: GSAP Animated Sliding Segmented Bilingual Switcher (বাংলা | English) */}
           <div className="flex shrink-0 items-center">
             <div
+              ref={trackRef}
+              data-thumb-ready="false"
               role="group"
               aria-label={tUtility('languageLabel')}
-              className="inline-flex items-center gap-0.5 rounded-full border border-white/25 bg-[#00281F]/85 p-0.5 shadow-inner [html[data-contrast=high]_&]:border-white [html[data-contrast=high]_&]:bg-black"
+              className="group/lang relative inline-flex items-center gap-0.5 rounded-full border border-white/25 bg-[#00281F]/85 p-0.5 shadow-inner [html[data-contrast=high]_&]:border-white [html[data-contrast=high]_&]:bg-black"
             >
+              {/* GSAP Sliding Active Pill Indicator */}
+              <span
+                ref={thumbRef}
+                data-lang-thumb="true"
+                aria-hidden="true"
+                className="pointer-events-none absolute top-0.5 bottom-0.5 left-0 z-0 rounded-full bg-white opacity-0 shadow-[0_2px_8px_rgba(0,0,0,0.28)] will-change-transform [html[data-contrast=high]_&]:bg-brand-primary"
+              />
+
               <Globe
-                className="ml-2 mr-1 hidden h-3.5 w-3.5 shrink-0 text-[#E5C77B] sm:block [html[data-contrast=high]_&]:text-white"
+                ref={globeRef}
+                className="relative z-10 mr-1 ml-2 hidden h-3.5 w-3.5 shrink-0 text-[#E5C77B] sm:block [html[data-contrast=high]_&]:text-white"
                 aria-hidden="true"
               />
               <button
+                ref={bnBtnRef}
                 type="button"
                 lang="bn"
                 aria-pressed={locale === 'bn'}
                 onClick={() => setLocale('bn')}
                 className={cn(
-                  'inline-flex min-h-[28px] cursor-pointer items-center justify-center rounded-full px-2.5 text-xs transition-all duration-150 sm:min-h-[30px] sm:px-3',
+                  'relative z-10 inline-flex min-h-[28px] cursor-pointer items-center justify-center rounded-full px-2.5 text-xs transition-colors duration-200 sm:min-h-[30px] sm:px-3',
                   locale === 'bn'
-                    ? 'bg-white font-bold text-[#003E30] shadow-[0_1px_2px_rgba(0,0,0,0.2)] [html[data-contrast=high]_&]:bg-brand-primary [html[data-contrast=high]_&]:text-[#080D0B]'
-                    : 'font-medium text-white/85 hover:bg-white/10 hover:text-white',
+                    ? 'font-bold text-[#003E30] group-data-[thumb-ready=false]/lang:bg-white [html[data-contrast=high]_&]:text-[#080D0B] [html[data-contrast=high]_&]:group-data-[thumb-ready=false]/lang:bg-brand-primary'
+                    : 'font-medium text-white/85 hover:text-white',
                 )}
               >
                 {tUtility('switchToBangla')}
               </button>
               <button
+                ref={enBtnRef}
                 type="button"
                 lang="en"
                 aria-pressed={locale === 'en'}
                 onClick={() => setLocale('en')}
                 className={cn(
-                  'inline-flex min-h-[28px] cursor-pointer items-center justify-center rounded-full px-2.5 text-xs transition-all duration-150 sm:min-h-[30px] sm:px-3',
+                  'relative z-10 inline-flex min-h-[28px] cursor-pointer items-center justify-center rounded-full px-2.5 text-xs transition-colors duration-200 sm:min-h-[30px] sm:px-3',
                   locale === 'en'
-                    ? 'bg-white font-bold text-[#003E30] shadow-[0_1px_2px_rgba(0,0,0,0.2)] [html[data-contrast=high]_&]:bg-brand-primary [html[data-contrast=high]_&]:text-[#080D0B]'
-                    : 'font-medium text-white/85 hover:bg-white/10 hover:text-white',
+                    ? 'font-bold text-[#003E30] group-data-[thumb-ready=false]/lang:bg-white [html[data-contrast=high]_&]:text-[#080D0B] [html[data-contrast=high]_&]:group-data-[thumb-ready=false]/lang:bg-brand-primary'
+                    : 'font-medium text-white/85 hover:text-white',
                 )}
               >
                 <span className="sm:hidden" aria-hidden="true">
