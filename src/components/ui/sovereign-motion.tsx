@@ -470,9 +470,9 @@ export function MastheadUpperVeil({
         el,
         { opacity: 1, y: 0, scale: 1 },
         {
-          opacity: 0.28,
-          y: 14,
-          scale: 0.994,
+          opacity: 0.92,
+          y: 10,
+          scale: 0.996,
           ease: 'none',
           scrollTrigger: {
             trigger: document.documentElement,

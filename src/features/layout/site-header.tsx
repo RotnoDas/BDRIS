@@ -182,9 +182,9 @@ export function SiteHeader({ onOpenSearch }: SiteHeaderProps) {
           el,
           { opacity: 1, y: 0, scale: 1 },
           {
-            opacity: 0.28,
-            y: 12,
-            scale: 0.995,
+            opacity: 0.92,
+            y: 10,
+            scale: 0.996,
             ease: 'none',
             scrollTrigger: {
               trigger: document.documentElement,

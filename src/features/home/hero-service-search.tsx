@@ -22,8 +22,8 @@ import {
 import { useTranslations } from 'next-intl';
 import { FormalMount } from '@/components/ui/sovereign-motion';
 import { CLIENT_SEARCH_INDEX, type SearchEntry } from '@/features/search/search-index';
+import { runSmartSearch } from '@/features/search/smart-search';
 import { cn } from '@/lib/cn';
-import { normalizeAsciiDigits } from '@/lib/format';
 
 const POPULAR_CHIPS: readonly {
   key: 'free45Days' | 'correction' | 'trackStatus' | 'deathReg';
@@ -66,24 +66,10 @@ export function HeroServiceSearch() {
     [t],
   );
 
-  const normalizedDigits = normalizeAsciiDigits(query).replace(/\D/g, '');
-  const isRegNumberQuery =
-    normalizedDigits.length >= 10 &&
-    normalizedDigits.length <= 17 &&
-    /^[\d০-৯\s-]+$/.test(query.trim());
-
-  const results = React.useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return resolvedItems.slice(0, 6);
-    return resolvedItems
-      .filter(
-        (item) =>
-          item.title.toLowerCase().includes(q) ||
-          item.desc.toLowerCase().includes(q) ||
-          item.keywords.toLowerCase().includes(q),
-      )
-      .slice(0, 6);
-  }, [resolvedItems, query]);
+  const { results, detectedIntent } = React.useMemo(
+    () => runSmartSearch(query, resolvedItems, 5),
+    [query, resolvedItems],
+  );
 
   React.useEffect(() => {
     if (!open) return undefined;
@@ -103,8 +89,12 @@ export function HeroServiceSearch() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (isRegNumberQuery) {
-      navigate(`/verify?reg=${normalizedDigits}`);
+    if (detectedIntent === 'verify') {
+      navigate('/verify');
+      return;
+    }
+    if (detectedIntent === 'track') {
+      navigate('/track');
       return;
     }
     const target = results[activeIndex] ?? results[0];
@@ -170,6 +160,11 @@ export function HeroServiceSearch() {
                 data-focus-ring="parent"
                 aria-expanded={open}
                 aria-controls={listId}
+                aria-activedescendant={
+                  open && !detectedIntent && results[activeIndex]
+                    ? `${listId}-opt-${activeIndex}`
+                    : undefined
+                }
                 aria-autocomplete="list"
                 autoComplete="off"
                 value={query}
@@ -223,23 +218,31 @@ export function HeroServiceSearch() {
             className="border-border-subtle bg-surface text-text-primary absolute inset-x-0 top-full z-30 mt-2 overflow-hidden rounded-[12px] border shadow-[var(--shadow-dock)]"
           >
             <FormalMount variant="fade-down" triggerKey="hero-dropdown">
-              {isRegNumberQuery ? (
+              {detectedIntent === 'verify' || detectedIntent === 'track' ? (
                 <div className="p-2">
                   <button
                     type="button"
-                    onClick={() => navigate(`/verify?reg=${normalizedDigits}`)}
+                    onClick={() => navigate(detectedIntent === 'verify' ? '/verify' : '/track')}
                     className="bg-brand-tint/80 hover:bg-brand-tint flex w-full cursor-pointer items-center justify-between gap-3 rounded-[8px] px-3 py-2.5 text-left transition-colors"
                   >
                     <div className="flex min-w-0 items-center gap-2.5">
                       <span className="bg-brand-primary text-on-brand flex h-8 w-8 shrink-0 items-center justify-center rounded-[7px]">
-                        <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+                        {detectedIntent === 'verify' ? (
+                          <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+                        ) : (
+                          <FileSearch className="h-4 w-4" aria-hidden="true" />
+                        )}
                       </span>
                       <div className="min-w-0">
                         <p className="text-brand-primary text-sm font-bold">
-                          {t('searchPalette.smartVerifyTitle')}
+                          {detectedIntent === 'verify'
+                            ? t('searchPalette.smartVerifyTitle')
+                            : t('searchPalette.smartTrackTitle')}
                         </p>
-                        <p className="text-text-secondary truncate font-mono text-xs">
-                          {query.trim()}
+                        <p className="text-text-secondary truncate text-xs">
+                          {detectedIntent === 'verify'
+                            ? t('searchPalette.items.verify.desc')
+                            : t('searchPalette.smartTrackDesc')}
                         </p>
                       </div>
                     </div>
@@ -263,6 +266,7 @@ export function HeroServiceSearch() {
                     return (
                       <li key={item.id} role="presentation">
                         <button
+                          id={`${listId}-opt-${idx}`}
                           type="button"
                           role="option"
                           aria-selected={isActive}

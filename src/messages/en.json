@@ -422,8 +422,13 @@
     }
   },
   "footer": {
+    "institutionName": "Office of the Registrar General, Birth and Death Registration, Local Government Division",
     "aboutTitle": "Birth & Death Registration Portal (Concept)",
-    "aboutBody": "A calm, bilingual, accessible concept redesign unifying Bangladesh's vital registration services, verification and guidance.",
+    "aboutBody": "A calm, bilingual, accessible redesign prototype unifying Bangladesh's vital registration services, verification, and guidance.",
+    "prototypeBadge": "Redesign Prototype · Sample Data",
+    "citizenServicesTitle": "Citizen Services",
+    "infoGuidesTitle": "Information & Guides",
+    "contactSupportTitle": "Contact & Support",
     "servicesTitle": "Core Services",
     "relatedTitle": "Related Government Links (Placeholder)",
     "relatedLinks": {
@@ -432,21 +437,37 @@
       "orgbdr": "Office of the Registrar General (Placeholder)",
       "bdlaws": "Laws of Bangladesh Portal (Placeholder)"
     },
+    "infoLinks": {
+      "process": "Application Guidelines",
+      "fees": "Registration Fees & Documents",
+      "laws": "Laws & Rules",
+      "faq": "Frequently Asked Questions",
+      "statistics": "Registration Info (Sample)"
+    },
+    "supportLinks": {
+      "contact": "Contact & Support",
+      "contactDesc": "Citizen help center & guidance",
+      "offices": "Registration Office Information",
+      "officesDesc": "Union Parishad, Pourashava, City Corp & Missions"
+    },
     "contactTitle": "Contact & Helpline",
     "addressLabel": "Office Address (Placeholder)",
     "addressValue": "Transport Pool Building (9th Floor), Secretariat Link Road, Dhaka-1000 (Sample)",
     "helplineLabel": "Citizen Helpline (333 Call Center)",
+    "helplineShort": "333 · +880 9666789333 (24/7)",
     "helplineValue": "333 (Any Mobile) · 09666789333 (Telephone & Abroad) · 24/7",
     "emailLabel": "Support Email (Placeholder)",
     "emailValue": "help-demo@example.invalid",
+    "legalNavAria": "Legal and accessibility links",
     "legalLinks": {
       "sitemap": "Sitemap",
       "privacy": "Privacy Policy",
-      "accessibility": "Accessibility Statement",
+      "accessibility": "Accessibility",
+      "terms": "Terms of Use",
       "designSystem": "Design System"
     },
-    "conceptDisclaimer": "Concept redesign, sample data — this is an unofficial competition prototype; no live government endpoints are called and no real citizen data is collected.",
-    "copyright": "© 2026 BDRIS Concept Redesign · Civic Innovation Prototype"
+    "conceptDisclaimer": "Redesign prototype — built for a national government website design competition. No live government APIs are connected and no real personal data is collected.",
+    "copyright": "© 2026 BDRIS Redesign Prototype"
   },
   "status": {
     "verified": "Verified",
@@ -666,8 +687,9 @@
       }
     },
     "allServices": {
-      "title": "All Registration Services",
-      "subtitle": "Browse organized service categories to reach the right citizen workflow in minimal clicks.",
+      "title": "All Citizen Services",
+      "subtitle": "Choose the right service according to your need.",
+      "tabsAria": "Citizen service categories",
       "viewAllBtn": "View full services directory",
       "categories": {
         "birth": {
@@ -678,6 +700,12 @@
             "apply": "Apply for New Birth Registration",
             "correction": "Birth Record Correction Application",
             "fees": "Required Documents & Fee Finder"
+          },
+          "itemDescs": {
+            "overview": "Check eligibility, age-based document checklists, and registration rules.",
+            "apply": "Step-by-step online birth registration for newborns, minors, and adults.",
+            "correction": "Submit an application to correct name, date of birth, parent, or address info.",
+            "fees": "Sample government fee schedule under Rules 2018 and required documents."
           }
         },
         "death": {
@@ -688,6 +716,12 @@
             "apply": "Apply for New Death Registration",
             "correction": "Death Record Correction Application",
             "reprint": "Death Certificate Reprint Request"
+          },
+          "itemDescs": {
+            "overview": "Review death registration rules, required proofs, and timelines.",
+            "apply": "Online death registration linked to the deceased's 17-digit birth record.",
+            "correction": "Guided request to update or amend details on a death record.",
+            "reprint": "Request a duplicate or replacement copy of a lost death certificate."
           }
         },
         "certificate": {
@@ -698,6 +732,12 @@
             "search": "Registration Record Search",
             "reprint": "Birth Certificate Reprint Request",
             "cancel": "Duplicate Certificate Cancellation Guide"
+          },
+          "itemDescs": {
+            "verify": "Verify certificate authenticity using a 17-digit number and date.",
+            "search": "Search digitized registration records by number or name and date.",
+            "reprint": "Apply for a duplicate or bilingual replacement birth certificate.",
+            "cancel": "Official guidance and request flow to cancel duplicate certificates."
           }
         },
         "management": {
@@ -708,48 +748,90 @@
             "print": "Print Application Center (A4)",
             "pay": "Online Fee Payment (Demo Receipt)",
             "dashboard": "My Applications & Saved Drafts"
+          },
+          "itemDescs": {
+            "track": "Check every stage of your application without signing in.",
+            "print": "Print an A4 application sheet for local registrar office submission.",
+            "pay": "Simulate applicable government fee payment and view a demo receipt.",
+            "dashboard": "Manage your submitted applications, saved drafts, and history."
           }
         }
       }
     },
     "quickVerify": {
-      "eyebrow": "Instant check",
-      "title": "Quick-verify a birth or death certificate",
-      "subtitle": "Verify any 17-digit registration number right here — no separate subdomain required.",
+      "eyebrow": "Online verification & tracking",
+      "title": "Certificate Verification & Application Status",
+      "subtitle": "Verify a birth or death certificate or check the current stage of your online application.",
+      "tabsAria": "Certificate verification and application tracking tabs",
+      "tabBirth": "Verify Birth Certificate",
+      "tabDeath": "Verify Death Certificate",
+      "tabTrack": "Application Status",
       "recordTypeLabel": "Certificate type",
       "birthOption": "Birth (UBRN)",
       "deathOption": "Death (UDRN)",
-      "numberLabel": "17-digit registration number",
+      "numberLabel": "17-digit Birth Registration Number (UBRN)",
+      "numberLabelDeath": "17-digit Death Registration Number (UDRN)",
       "numberPlaceholder": "e.g. 20012691043201181",
+      "numberPlaceholderDeath": "e.g. 20262691088412031",
+      "digitCount": "{count}/17 digits",
       "dateLabelBirth": "Date of birth (YYYY-MM-DD)",
       "dateLabelDeath": "Date of death (YYYY-MM-DD)",
-      "submitBtn": "Verify now",
+      "appTypeLabel": "Application type",
+      "appIdLabel": "Application ID",
+      "appIdPlaceholder": "e.g. BDR-2026-0041",
+      "submitBtn": "Verify certificate",
+      "trackSubmitBtn": "Check status",
+      "loadingLabel": "Checking simulated record...",
       "fullVerifyLink": "Open full verification page",
-      "fillDemoBtn": "Fill sample verified ID (...1)",
+      "fullTrackLink": "Open full tracking page",
+      "fillDemoBtn": "Fill sample ID",
+      "demoSamplesLabel": "Demo samples:",
+      "demoReadyChip": "Ready (...1)",
+      "demoReviewChip": "Review (...2)",
+      "demoFeeChip": "Fee due (...3)",
+      "demoBadge": "Demo Data",
+      "guideTitleBirth": "Birth certificate verification guide",
+      "guideDescBirth": "Enter the 17-digit registration number (UBRN) printed on the certificate along with the date of birth to test verification.",
+      "guideTitleDeath": "Death certificate verification guide",
+      "guideDescDeath": "Enter the 17-digit death registration number (UDRN) and date of death to check a simulated record.",
+      "guideTitleTrack": "Application tracking guide",
+      "guideDescTrack": "Check your application stage without signing in using the application type, application ID, and date of birth.",
+      "privacyTitle": "Privacy & simulated demo notice",
+      "privacyBody": "Sensitive inputs are cleared when switching tabs, never saved locally, and never exposed in URLs. All results shown here are simulated demo data — not live government records.",
       "errorNumber": "Enter a valid 17-digit registration number.",
+      "errorAppId": "Enter a valid application ID (at least 5 characters).",
       "errorDate": "Enter a valid date in YYYY-MM-DD format.",
       "verifiedTitle": "Sample certificate verified",
       "verifiedBody": "Registered Name: {name} · Office: {office}",
       "notFoundTitle": "No matching certificate found",
-      "notFoundBody": "No sample record matched that 17-digit number and date. Try the full verification page."
+      "notFoundBody": "No simulated record matched that 17-digit number and date.",
+      "trackNotFoundTitle": "No matching application found",
+      "trackNotFoundBody": "No simulated application matched that ID. Try a sample ID ending in 1, 2, or 3.",
+      "trackSteps": {
+        "submitted": "Submitted",
+        "review": "Review",
+        "fee": "Fee",
+        "approved": "Approved",
+        "ready": "Ready"
+      }
     },
     "howItWorks": {
-      "title": "How It Works",
-      "subtitle": "Three clear steps from submitting your online form to collecting your signed bilingual certificate.",
+      "title": "How to Complete Registration",
+      "subtitle": "Three clear steps from choosing your service to collecting your signed certificate.",
       "stepPrefix": "Step",
       "guideLink": "Read detailed application guidelines",
       "steps": {
-        "apply": {
-          "title": "Apply Online",
-          "desc": "Choose your birthplace, permanent address, or Bangladesh mission abroad, complete the bilingual form, and confirm via mobile OTP to receive your Application ID."
+        "select": {
+          "title": "Select a Service",
+          "desc": "Choose the service you need and review applicable guidelines."
         },
-        "verify": {
-          "title": "Verify Information",
-          "desc": "Submit your printed confirmation sheet, original supporting documents, and applicable fee at your local registrar office for official verification."
+        "apply": {
+          "title": "Complete Your Application",
+          "desc": "Submit your application with accurate information and required documents."
         },
         "collect": {
-          "title": "Collect Certificate",
-          "desc": "Track approval online without logging in, then collect your official signed bilingual Birth or Death Certificate."
+          "title": "Collect Your Certificate",
+          "desc": "After verification and approval, collect your certificate as instructed."
         }
       }
     },
@@ -760,8 +842,11 @@
     "notices": {
       "eyebrow": "Policy Updates & Advisories",
       "title": "Important Notices & Circulars",
+      "latestTitle": "Latest Notices",
+      "sampleBadge": "Sample Data",
       "subtitle": "Recent policy guidance and citizen advisories (illustrative sample data).",
       "viewAll": "View all notices & laws",
+      "viewAllShort": "View all notices",
       "filters": {
         "all": "All",
         "policy": "Policy",
@@ -799,6 +884,82 @@
         }
       },
       "readDetails": "View details"
+    },
+    "importantResources": {
+      "eyebrow": "Essential Guides",
+      "title": "Important Information & Guides",
+      "items": {
+        "fees": {
+          "title": "Registration Fees",
+          "desc": "Review reference fee schedules under Rules 2018."
+        },
+        "documents": {
+          "title": "Required Documents",
+          "desc": "Check document checklists by age and place of birth."
+        },
+        "laws": {
+          "title": "Laws & Rules",
+          "desc": "Act 2004, Rules 2018, and Guidelines 2021 overview."
+        },
+        "process": {
+          "title": "Application Guidelines",
+          "desc": "Step-by-step instructions from online form to collection."
+        },
+        "offices": {
+          "title": "Registration Office Information",
+          "desc": "Union Parishad, Pourashava, City Corp & Mission support."
+        }
+      }
+    },
+    "faq5": {
+      "eyebrow": "Citizen Questions",
+      "title": "Frequently Asked Questions",
+      "moreHelpLink": "View all FAQs & help",
+      "items": {
+        "q1": {
+          "q": "What documents are required for birth registration?",
+          "a": "Required documents vary by age group, place of birth, and registration office (such as vaccination card, hospital certificate, academic proof, and parents' registration records). Review the Birth Registration Service guide for a tailored checklist.",
+          "linkLabel": "Open document checklist guide"
+        },
+        "q2": {
+          "q": "What is the registration fee?",
+          "a": "Applicable government fees depend on the age bracket, service type (new registration, correction, reprint), and whether applying domestically or via a Bangladesh mission abroad. See the fee reference page for details.",
+          "linkLabel": "View registration fee guide"
+        },
+        "q3": {
+          "q": "How do I correct wrong information?",
+          "a": "Submit the online correction application with supporting documents and bring the printed application copy to your designated registrar office for verification and approval.",
+          "linkLabel": "Go to correction service"
+        },
+        "q4": {
+          "q": "What should I do if my certificate is lost?",
+          "a": "You can submit a certificate reprint request online using your 17-digit registration number and date, then collect the duplicate copy from the relevant registration office.",
+          "linkLabel": "Open reprint request service"
+        },
+        "q5": {
+          "q": "How can I check my application status?",
+          "a": "Use the Application Status tab above or the dedicated tracking page with your application type, application ID, and date of birth — no login required.",
+          "linkLabel": "Open application tracking page"
+        }
+      }
+    },
+    "supportBanner": {
+      "title": "Need Assistance?",
+      "subtitle": "Use our verified citizen assistance channels for guidance on applications, corrections, or verification.",
+      "options": {
+        "helpline": {
+          "title": "Citizen Helpline",
+          "meta": "National Call Center 333 (24/7)"
+        },
+        "contact": {
+          "title": "Contact",
+          "meta": "Help & support directory"
+        },
+        "offices": {
+          "title": "Find Registration Office",
+          "meta": "Local office & mission guidance"
+        }
+      }
     },
     "stats": {
       "title": "Information & National Registration Snapshot",
