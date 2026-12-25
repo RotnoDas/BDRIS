@@ -11,7 +11,7 @@ import { GSAP_EASE, gsap, isFormalMotionReduced } from '@/lib/gsap';
 export function OfficialStrip() {
   const t = useTranslations('officialStrip');
   const tUtility = useTranslations('utilityBar');
-  const { locale, setLocale, reduceMotion, textScale } = usePreferences();
+  const { locale, setLocale, reduceMotion, fontSizePx } = usePreferences();
 
   const trackRef = React.useRef<HTMLDivElement>(null);
   const thumbRef = React.useRef<HTMLSpanElement>(null);
@@ -95,11 +95,11 @@ export function OfficialStrip() {
       gsap.set(thumb, { x: nextX, width: nextW, opacity: 1 });
     }
     return undefined;
-  }, [locale, reduceMotion, textScale]);
+  }, [locale, reduceMotion, fontSizePx]);
 
-  // Keep sliding pill aligned cleanly on viewport resizes (EN vs English responsive label width)
+  // Keep sliding pill aligned cleanly on viewport resizes, font loads, or 13-step font size changes
   React.useEffect(() => {
-    const onResize = () => {
+    const syncThumb = () => {
       const thumb = thumbRef.current;
       const targetBtn = localeRef.current === 'bn' ? bnBtnRef.current : enBtnRef.current;
       if (!thumb || !targetBtn) return;
@@ -109,8 +109,19 @@ export function OfficialStrip() {
       gsap.killTweensOf(thumb);
       gsap.set(thumb, { x, width, opacity: 1 });
     };
-    window.addEventListener('resize', onResize, { passive: true });
-    return () => window.removeEventListener('resize', onResize);
+
+    window.addEventListener('resize', syncThumb, { passive: true });
+    let ro: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined' && trackRef.current) {
+      ro = new ResizeObserver(syncThumb);
+      ro.observe(trackRef.current);
+      if (bnBtnRef.current) ro.observe(bnBtnRef.current);
+      if (enBtnRef.current) ro.observe(enBtnRef.current);
+    }
+    return () => {
+      window.removeEventListener('resize', syncThumb);
+      ro?.disconnect();
+    };
   }, []);
 
   return (
@@ -119,13 +130,16 @@ export function OfficialStrip() {
       aria-label={t('text')}
       className="no-print bg-brand-dark border-b border-white/15 text-white [html[data-contrast=high]_&]:border-white"
     >
-      {/* Subtle 3px national civic hairline */}
-      <div className="civic-accent-stripe h-[3px] w-full" aria-hidden="true" />
+      {/* Crisp full-width emerald top hairline; red accent bar anchors directly over the language switcher */}
+      <div
+        className="h-[3px] w-full bg-gradient-to-r from-[#005844] via-[#087A60] to-[#005844] [html[data-contrast=high]_&]:bg-white [html[data-contrast=high]_&]:bg-none"
+        aria-hidden="true"
+      />
 
       <div className="bdris-container">
-        <div className="flex min-h-[42px] items-center justify-between gap-2 py-1 text-xs sm:min-h-[46px] sm:gap-3 sm:py-1.5">
+        <div className="flex min-h-[42px] items-stretch justify-between gap-2 text-xs sm:min-h-[46px] sm:gap-3">
           {/* Left: Official Government Seal + Republic & Office Title (challenge.gov.bd style) */}
-          <div className="flex min-w-0 items-center gap-2 sm:gap-2.5">
+          <div className="flex min-w-0 items-center gap-2 py-1 sm:gap-2.5 sm:py-1.5">
             <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white p-[1px] shadow-[var(--shadow-xs)] sm:h-7 sm:w-7">
               <Image
                 src="/brand/bd-gov-seal.webp"
@@ -156,7 +170,13 @@ export function OfficialStrip() {
           </div>
 
           {/* Right: GSAP Animated Sliding Segmented Bilingual Switcher (বাংলা | English) */}
-          <div className="flex shrink-0 items-center">
+          <div className="relative flex shrink-0 items-center py-1 sm:py-1.5">
+            {/* Red National Marking locked pixel-for-pixel directly over the language switcher across all viewports & font sizes */}
+            <span
+              aria-hidden="true"
+              data-lang-red-bar="true"
+              className="pointer-events-none absolute -top-[3px] inset-x-0 z-20 h-[3px] bg-[var(--color-accent-red)] [html[data-contrast=high]_&]:bg-[#FF6B6B]"
+            />
             <div
               ref={trackRef}
               data-thumb-ready="false"

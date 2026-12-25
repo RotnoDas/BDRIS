@@ -62,14 +62,31 @@ export async function generateMetadata(): Promise<Metadata> {
 const PREFS_INIT_SCRIPT = `
 (function() {
   try {
-    var raw = window.localStorage.getItem('bdris.prefs.v1');
+    var raw = window.localStorage.getItem('bdris.prefs.v2') || window.localStorage.getItem('bdris.prefs.v1');
     if (!raw) return;
     var prefs = JSON.parse(raw);
+    var root = document.documentElement;
     if (prefs.contrast === 'high' || prefs.contrast === 'light') {
-      document.documentElement.dataset.contrast = prefs.contrast;
+      root.dataset.contrast = prefs.contrast;
     }
-    if (prefs.textScale === 'md' || prefs.textScale === 'lg' || prefs.textScale === 'xl') {
-      document.documentElement.dataset.textScale = prefs.textScale;
+    if (prefs.colorFilter === 'monochrome') {
+      root.dataset.a11yMonochrome = 'true';
+    } else if (prefs.colorFilter === 'invert') {
+      root.dataset.a11yInvert = 'true';
+    }
+    if (prefs.bigCursor) root.dataset.a11yBigCursor = 'true';
+    if (prefs.highlightLinks) root.dataset.a11yHighlightLinks = 'true';
+    if (prefs.showHeadings) root.dataset.a11yShowHeadings = 'true';
+    if (prefs.textSpacing) root.dataset.a11yTextSpacing = 'true';
+    if (prefs.reduceMotion) root.dataset.a11yReduceMotion = 'true';
+    if (typeof prefs.fontSizePx === 'number' && prefs.fontSizePx >= 8 && prefs.fontSizePx <= 32) {
+      if (prefs.fontSizePx !== 16) {
+        root.style.fontSize = prefs.fontSizePx + 'px';
+      }
+      root.dataset.textScale =
+        prefs.fontSizePx < 16 ? 'sm' : prefs.fontSizePx === 16 ? 'md' : prefs.fontSizePx <= 18 ? 'lg' : 'xl';
+    } else if (prefs.textScale === 'sm' || prefs.textScale === 'md' || prefs.textScale === 'lg' || prefs.textScale === 'xl') {
+      root.dataset.textScale = prefs.textScale;
     }
   } catch (e) {}
 })();

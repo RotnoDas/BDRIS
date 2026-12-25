@@ -12,18 +12,55 @@ export type VisualColorMode = 'default' | 'high' | 'monochrome' | 'invert';
 export type AccessibilityPreset = 'senior' | 'lowVision' | 'easyRead';
 export type TextScale = 'sm' | 'md' | 'lg' | 'xl';
 
+export const MIN_FONT_PX = 8;
+export const MAX_FONT_PX = 32;
+export const DEFAULT_FONT_PX = 16;
+export const FONT_STEP_PX = 2;
+
+/** 13 granular font size variants from 8px (50%) to 32px (200%) in 2px steps (matching shed.gov.bd) */
+export const FONT_SIZE_STEPS: readonly number[] = [
+  8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32,
+] as const;
+
+/** Quick-select preset font sizes inside the Accessibility Ribbon */
+export const FONT_SIZE_QUICK_PRESETS: readonly number[] = [12, 16, 20, 24, 28, 32] as const;
+
 export const TEXT_SCALE_ORDER: readonly TextScale[] = ['sm', 'md', 'lg', 'xl'] as const;
 export const TEXT_SCALE_PERCENT: Record<TextScale, string> = {
-  sm: '90%',
+  sm: '88%',
   md: '100%',
-  lg: '112%',
+  lg: '113%',
   xl: '125%',
 };
+
+export function clampFontSizePx(px: number): number {
+  const rounded = Math.round(px / FONT_STEP_PX) * FONT_STEP_PX;
+  return Math.max(MIN_FONT_PX, Math.min(MAX_FONT_PX, rounded));
+}
+
+export function fontPxToPercentLabel(px: number): string {
+  const pct = Math.round((px / DEFAULT_FONT_PX) * 100);
+  return `${pct}%`;
+}
+
+function fontPxToLegacyScale(px: number): TextScale {
+  if (px < DEFAULT_FONT_PX) return 'sm';
+  if (px === DEFAULT_FONT_PX) return 'md';
+  if (px <= 18) return 'lg';
+  return 'xl';
+}
+
+function legacyScaleToFontPx(scale: TextScale): number {
+  if (scale === 'sm') return 14;
+  if (scale === 'lg') return 18;
+  if (scale === 'xl') return 20;
+  return DEFAULT_FONT_PX;
+}
 
 interface StoredPreferences {
   contrast: ContrastMode;
   colorFilter: ColorFilterMode;
-  textScale: TextScale;
+  fontSizePx: number;
   bigCursor: boolean;
   highlightLinks: boolean;
   showHeadings: boolean;
@@ -32,11 +69,11 @@ interface StoredPreferences {
   reduceMotion: boolean;
 }
 
-const STORAGE_KEY = 'bdris.prefs.v1';
+const STORAGE_KEY = 'bdris.prefs.v2';
 const DEFAULT_PREFS: StoredPreferences = {
   contrast: 'light',
   colorFilter: 'none',
-  textScale: 'md',
+  fontSizePx: DEFAULT_FONT_PX,
   bigCursor: false,
   highlightLinks: false,
   showHeadings: false,
@@ -52,13 +89,18 @@ let cachedPrefs: StoredPreferences = DEFAULT_PREFS;
 function parsePrefs(raw: string | null): StoredPreferences {
   if (!raw) return DEFAULT_PREFS;
   try {
-    const p = JSON.parse(raw) as Partial<StoredPreferences>;
+    const p = JSON.parse(raw) as Partial<StoredPreferences> & { textScale?: TextScale };
+    const resolvedFontPx =
+      typeof p.fontSizePx === 'number' && Number.isFinite(p.fontSizePx)
+        ? clampFontSizePx(p.fontSizePx)
+        : p.textScale
+          ? legacyScaleToFontPx(p.textScale)
+          : DEFAULT_FONT_PX;
     return {
       contrast: p.contrast === 'high' ? 'high' : 'light',
       colorFilter:
         p.colorFilter === 'monochrome' || p.colorFilter === 'invert' ? p.colorFilter : 'none',
-      textScale:
-        p.textScale === 'sm' || p.textScale === 'lg' || p.textScale === 'xl' ? p.textScale : 'md',
+      fontSizePx: resolvedFontPx,
       bigCursor: Boolean(p.bigCursor),
       highlightLinks: Boolean(p.highlightLinks),
       showHeadings: Boolean(p.showHeadings),
@@ -108,7 +150,13 @@ function applyPrefsToDom(prefs: StoredPreferences): void {
   if (typeof document === 'undefined') return;
   const el = document.documentElement;
   el.dataset.contrast = prefs.contrast;
-  el.dataset.textScale = prefs.textScale;
+  el.dataset.textScale = fontPxToLegacyScale(prefs.fontSizePx);
+  el.dataset.fontSizePx = String(prefs.fontSizePx);
+  if (prefs.fontSizePx === DEFAULT_FONT_PX) {
+    el.style.removeProperty('font-size');
+  } else {
+    el.style.fontSize = `${prefs.fontSizePx}px`;
+  }
 
   const setToggleAttr = (attr: string, active: boolean) => {
     if (active) el.setAttribute(attr, 'true');
@@ -144,6 +192,8 @@ interface PreferencesContextValue {
   colorFilter: ColorFilterMode;
   visualColorMode: VisualColorMode;
   textScale: TextScale;
+  fontSizePx: number;
+  fontSizePercent: string;
   bigCursor: boolean;
   highlightLinks: boolean;
   showHeadings: boolean;
@@ -162,6 +212,7 @@ interface PreferencesContextValue {
   setVisualColorMode: (mode: VisualColorMode) => void;
   applyPreset: (preset: AccessibilityPreset) => void;
   setTextScale: (scale: TextScale) => void;
+  setFontSizePx: (px: number) => void;
   decreaseTextScale: () => void;
   resetTextScale: () => void;
   increaseTextScale: () => void;
@@ -277,27 +328,35 @@ export function PreferencesProvider({
     }
   }, []);
 
+  const setFontSizePx = React.useCallback((px: number) => {
+    const current = getClientSnapshot();
+    updateStoredPrefs({ ...current, fontSizePx: clampFontSizePx(px) });
+  }, []);
+
   const setTextScale = React.useCallback((scale: TextScale) => {
     const current = getClientSnapshot();
-    updateStoredPrefs({ ...current, textScale: scale });
+    updateStoredPrefs({ ...current, fontSizePx: legacyScaleToFontPx(scale) });
   }, []);
 
   const decreaseTextScale = React.useCallback(() => {
     const current = getClientSnapshot();
-    const idx = TEXT_SCALE_ORDER.indexOf(current.textScale);
-    const next = TEXT_SCALE_ORDER[Math.max(0, idx - 1)] ?? 'sm';
-    updateStoredPrefs({ ...current, textScale: next });
+    updateStoredPrefs({
+      ...current,
+      fontSizePx: clampFontSizePx(current.fontSizePx - FONT_STEP_PX),
+    });
   }, []);
 
   const resetTextScale = React.useCallback(() => {
-    setTextScale('md');
-  }, [setTextScale]);
+    const current = getClientSnapshot();
+    updateStoredPrefs({ ...current, fontSizePx: DEFAULT_FONT_PX });
+  }, []);
 
   const increaseTextScale = React.useCallback(() => {
     const current = getClientSnapshot();
-    const idx = TEXT_SCALE_ORDER.indexOf(current.textScale);
-    const next = TEXT_SCALE_ORDER[Math.min(TEXT_SCALE_ORDER.length - 1, idx + 1)] ?? 'xl';
-    updateStoredPrefs({ ...current, textScale: next });
+    updateStoredPrefs({
+      ...current,
+      fontSizePx: clampFontSizePx(current.fontSizePx + FONT_STEP_PX),
+    });
   }, []);
 
   const toggleFlag = React.useCallback(
@@ -331,14 +390,14 @@ export function PreferencesProvider({
     const current = getClientSnapshot();
     const isSame =
       (preset === 'senior' &&
-        current.textScale === 'lg' &&
+        current.fontSizePx === 20 &&
         current.textSpacing &&
         current.highlightLinks &&
         current.bigCursor &&
         current.contrast === 'light' &&
         current.colorFilter === 'none') ||
       (preset === 'lowVision' &&
-        current.textScale === 'xl' &&
+        current.fontSizePx === 24 &&
         current.contrast === 'high' &&
         current.highlightLinks) ||
       (preset === 'easyRead' &&
@@ -356,7 +415,7 @@ export function PreferencesProvider({
     if (preset === 'senior') {
       updateStoredPrefs({
         ...DEFAULT_PREFS,
-        textScale: 'lg',
+        fontSizePx: 20,
         textSpacing: true,
         highlightLinks: true,
         bigCursor: true,
@@ -364,7 +423,7 @@ export function PreferencesProvider({
     } else if (preset === 'lowVision') {
       updateStoredPrefs({
         ...DEFAULT_PREFS,
-        textScale: 'xl',
+        fontSizePx: 24,
         contrast: 'high',
         highlightLinks: true,
       });
@@ -403,8 +462,11 @@ export function PreferencesProvider({
           ? 'invert'
           : 'default';
 
+  const textScale = fontPxToLegacyScale(prefs.fontSizePx);
+  const fontSizePercent = fontPxToPercentLabel(prefs.fontSizePx);
+
   const activeA11yCount =
-    (prefs.textScale !== 'md' ? 1 : 0) +
+    (prefs.fontSizePx !== DEFAULT_FONT_PX ? 1 : 0) +
     (visualColorMode !== 'default' ? 1 : 0) +
     (prefs.bigCursor ? 1 : 0) +
     (prefs.highlightLinks ? 1 : 0) +
@@ -414,14 +476,14 @@ export function PreferencesProvider({
     (prefs.reduceMotion ? 1 : 0);
 
   const activePreset: AccessibilityPreset | null =
-    prefs.textScale === 'lg' &&
+    prefs.fontSizePx === 20 &&
     prefs.textSpacing &&
     prefs.highlightLinks &&
     prefs.bigCursor &&
     prefs.contrast === 'light' &&
     prefs.colorFilter === 'none'
       ? 'senior'
-      : prefs.textScale === 'xl' && prefs.contrast === 'high' && prefs.highlightLinks
+      : prefs.fontSizePx === 24 && prefs.contrast === 'high' && prefs.highlightLinks
         ? 'lowVision'
         : prefs.textSpacing &&
             prefs.readingGuide &&
@@ -436,7 +498,9 @@ export function PreferencesProvider({
       contrast: prefs.contrast,
       colorFilter: prefs.colorFilter,
       visualColorMode,
-      textScale: prefs.textScale,
+      textScale,
+      fontSizePx: prefs.fontSizePx,
+      fontSizePercent,
       bigCursor: prefs.bigCursor,
       highlightLinks: prefs.highlightLinks,
       showHeadings: prefs.showHeadings,
@@ -455,6 +519,7 @@ export function PreferencesProvider({
       setVisualColorMode,
       applyPreset,
       setTextScale,
+      setFontSizePx,
       decreaseTextScale,
       resetTextScale,
       increaseTextScale,
@@ -472,7 +537,9 @@ export function PreferencesProvider({
       prefs.contrast,
       prefs.colorFilter,
       visualColorMode,
-      prefs.textScale,
+      textScale,
+      prefs.fontSizePx,
+      fontSizePercent,
       prefs.bigCursor,
       prefs.highlightLinks,
       prefs.showHeadings,
@@ -489,6 +556,7 @@ export function PreferencesProvider({
       setVisualColorMode,
       applyPreset,
       setTextScale,
+      setFontSizePx,
       decreaseTextScale,
       resetTextScale,
       increaseTextScale,

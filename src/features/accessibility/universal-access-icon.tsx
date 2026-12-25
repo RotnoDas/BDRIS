@@ -5,77 +5,127 @@ import { cn } from '@/lib/cn';
 
 export interface UniversalAccessIconProps {
   className?: string;
-  /** 'filled' renders myGov-style emerald circle with crisp white human figure; 'inverted' works on dark green headers */
-  variant?: 'filled' | 'inverted';
+  /**
+   * - 'filled': High-visibility Bangladesh emerald (#006A4E) medallion with crisp white inner ring & bold active accessibility emblem
+   * - 'inverted': Deep emerald/gold-trimmed medallion for dark headers
+   * - 'glyph': Pure crisp currentColor emblem (used inside the vibrant solid green floating FAB)
+   */
+  variant?: 'filled' | 'inverted' | 'glyph';
 }
 
 /**
- * Iconic Universal Accessibility Emblem (matching myGov.bd's circular outstretched-human symbol).
- * High-Contrast AAA adaptive, crisp at 18px–44px, zero external icon-font dependencies.
+ * High-Visibility Official Accessibility Emblem (Dynamic Active Mobility / Universal Access).
+ * Bold, unmistakable white silhouette on vibrant Bangladesh emerald (#006A4E),
+ * immediately recognizable at 20px–48px and WCAG AAA high-contrast adaptive.
  */
 export function UniversalAccessIcon({
   className,
   variant = 'filled',
 }: UniversalAccessIconProps) {
   const isInverted = variant === 'inverted';
+  const isGlyph = variant === 'glyph';
+
+  if (isGlyph) {
+    return (
+      <svg
+        viewBox="0 0 28 28"
+        fill="none"
+        aria-hidden="true"
+        className={cn('shrink-0', className)}
+      >
+        {/* Head */}
+        <circle cx="15.2" cy="6.2" r="2.35" fill="currentColor" />
+        {/* Dynamic forward torso, reaching arm & bent knee */}
+        <path
+          d="M14.2 10.1L12.6 15.1H18.1L20.6 20.5"
+          stroke="currentColor"
+          strokeWidth="2.45"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        {/* Active outstretched forward arm */}
+        <path
+          d="M13.6 11.4L18.4 10.6"
+          stroke="currentColor"
+          strokeWidth="2.2"
+          strokeLinecap="round"
+        />
+        {/* Crisp motion wheel arc */}
+        <path
+          d="M10.1 13.3C7.7 14.3 6.3 16.9 6.9 19.6C7.5 22.4 10.2 24.1 13 23.6C15.1 23.2 16.7 21.7 17.3 19.8"
+          stroke="currentColor"
+          strokeWidth="2.35"
+          strokeLinecap="round"
+        />
+      </svg>
+    );
+  }
 
   return (
     <svg
-      viewBox="0 0 24 24"
+      viewBox="0 0 32 32"
       fill="none"
       aria-hidden="true"
       className={cn('shrink-0', className)}
     >
-      {/* Outer solid medallion circle */}
+      {/* Vibrant high-visibility Bangladesh emerald circular badge */}
       <circle
-        cx="12"
-        cy="12"
-        r="11"
+        cx="16"
+        cy="16"
+        r="15"
         className={
           isInverted
-            ? 'fill-white/15 stroke-[#E5C77B]'
-            : 'fill-[var(--color-brand-primary)] [html[data-contrast=high]_&]:fill-[#7CFFB2]'
+            ? 'fill-[#006A4E] stroke-[#E5C77B]'
+            : 'fill-[#006A4E] [html[data-contrast=high]_&]:fill-[#7CFFB2]'
         }
-        strokeWidth={isInverted ? 1.4 : 0}
+        strokeWidth={isInverted ? 1.75 : 0}
       />
-      {/* Crisp white inner ring (signature myGov badge look) */}
+      {/* Crisp inner halo ring for instant silhouette separation */}
       <circle
-        cx="12"
-        cy="12"
-        r="9.25"
+        cx="16"
+        cy="16"
+        r="12.8"
         stroke="currentColor"
-        strokeWidth="1.2"
+        strokeWidth="1.35"
         className={
           isInverted
-            ? 'text-white/75'
-            : 'text-white/90 [html[data-contrast=high]_&]:text-[#080D0B]/75'
+            ? 'text-white/85'
+            : 'text-white/90 [html[data-contrast=high]_&]:text-[#080D0B]/80'
         }
       />
-      {/* Centered human head */}
+      {/* Bold Dynamic Accessibility Emblem (high-visibility active wheelchair-in-motion silhouette) */}
       <circle
-        cx="12"
-        cy="6.7"
-        r="1.55"
+        cx="17.1"
+        cy="8.6"
+        r="2.15"
         className={
           isInverted ? 'fill-white' : 'fill-white [html[data-contrast=high]_&]:fill-[#080D0B]'
         }
       />
-      {/* Outstretched arms + torso + standing legs */}
       <path
-        d="M6.4 9.75C8.35 10.2 10.1 10.4 12 10.4C13.9 10.4 15.65 10.2 17.6 9.75"
+        d="M16.2 12.1L14.8 16.6H19.7L22 21.5"
         stroke="currentColor"
-        strokeWidth="1.75"
+        strokeWidth="2.25"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className={
+          isInverted ? 'text-white' : 'text-white [html[data-contrast=high]_&]:text-[#080D0B]'
+        }
+      />
+      <path
+        d="M15.7 13.2L19.9 12.5"
+        stroke="currentColor"
+        strokeWidth="2"
         strokeLinecap="round"
         className={
           isInverted ? 'text-white' : 'text-white [html[data-contrast=high]_&]:text-[#080D0B]'
         }
       />
       <path
-        d="M12 10.4V14.1M12 14.1L9.2 18.4M12 14.1L14.8 18.4"
+        d="M12.5 14.9C10.3 15.8 9.1 18.2 9.7 20.6C10.3 23.1 12.7 24.6 15.2 24.1C17 23.8 18.4 22.4 19 20.8"
         stroke="currentColor"
-        strokeWidth="1.8"
+        strokeWidth="2.15"
         strokeLinecap="round"
-        strokeLinejoin="round"
         className={
           isInverted ? 'text-white' : 'text-white [html[data-contrast=high]_&]:text-[#080D0B]'
         }

@@ -174,9 +174,10 @@
   --shadow-dock: 0 0 0 2px #ffffff;
 }
 
-/* Text size scaling persisted via Utility Bar & Accessibility Suite (90% / 100% / 112.5% / 125%) */
+/* Text size scaling persisted via Utility Bar & Accessibility Suite (13 granular variants: 8px/50% to 32px/200% in 2px steps via html.style.fontSize) */
+/* Fallback attribute rules when inline style is not set */
 html[data-text-scale='sm'] {
-  font-size: 90%;
+  font-size: 87.5%;
 }
 
 html[data-text-scale='md'] {
@@ -193,7 +194,7 @@ html[data-text-scale='xl'] {
 
 /* Monochrome & Invert Color Accessibility Filters (preserves WCAG contrast & keeps emblems natural) */
 html[data-a11y-monochrome='true'] {
-  filter: grayscale(100%) contrast(1.06);
+  filter: grayscale(100%) contrast(1.15);
 }
 
 html[data-a11y-invert='true'] {

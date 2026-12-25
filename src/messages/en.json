@@ -38,6 +38,7 @@
   },
   "common": {
     "skipToContent": "Skip to main content",
+    "skipToAccessibility": "Go to accessibility menu",
     "home": "Home",
     "close": "Close",
     "cancel": "Cancel",
@@ -3058,7 +3059,12 @@
       "larger": "Larger",
       "decreaseAria": "Decrease text size",
       "resetAria": "Reset text size to 100%",
-      "increaseAria": "Increase text size"
+      "increaseAria": "Increase text size",
+      "fontIncrease": "Increase Font",
+      "fontDecrease": "Decrease Font",
+      "fontReset": "Default",
+      "sliderAria": "Adjust text size (50% to 200%, 13 steps)",
+      "variantsHint": "13 steps (50% – 200%)"
     },
     "colorModes": {
       "default": "Default Colors",
@@ -3087,7 +3093,8 @@
         "talkback": "Android TalkBack (Built-in)",
         "voiceover": "Apple VoiceOver (Built-in)"
       },
-      "statementLink": "Read full Accessibility Statement"
+      "statementLink": "Read full Accessibility Statement",
+      "downloadNvda": "Download Screen Reader (NVDA)"
     },
     "shortcutsModal": {
       "title": "Keyboard Shortcuts",
@@ -3118,7 +3125,7 @@
       },
       "lowVision": {
         "title": "Low Vision",
-        "desc": "High contrast & 125%"
+        "desc": "High contrast & 150%"
       },
       "easyRead": {
         "title": "Easy Read",
@@ -3158,6 +3165,9 @@
       "liveEnHint": "Reads the current page content aloud in English — close the bar anytime to keep listening in the floating mini player."
     },
     "ribbonRegion": "Accessibility control panel",
-    "resetShort": "Reset"
+    "resetShort": "Reset",
+    "fabAria": "Toggle Accessibility menu (Alt+Shift+A). Drag to reposition anywhere on screen.",
+    "fabLabel": "Accessibility",
+    "fabDragHint": "Drag to move"
   }
 }

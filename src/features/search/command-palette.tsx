@@ -83,6 +83,145 @@ const QUICK_LAUNCH_CARDS = [
   },
 ] as const;
 
+interface CommandPalettePortalBodyProps {
+  open: boolean;
+  isExiting: boolean;
+  finishExit: () => void;
+  children: React.ReactNode;
+}
+
+/**
+ * Rendered INSIDE Radix DialogPrimitive.Portal so its useGSAP effect ALWAYS executes
+ * after Radix Portal mounts overlayRef & panelRef into document.body (fixing the
+ * skipped opening animation caused by Radix Portal's deferred mount).
+ */
+function CommandPalettePortalBody({
+  open,
+  isExiting,
+  finishExit,
+  children,
+}: CommandPalettePortalBodyProps) {
+  const overlayRef = React.useRef<HTMLDivElement>(null);
+  const panelRef = React.useRef<HTMLDivElement>(null);
+  const accentRef = React.useRef<HTMLDivElement>(null);
+
+  useGSAP(
+    () => {
+      const panel = panelRef.current;
+      const overlay = overlayRef.current;
+      const accent = accentRef.current;
+      if (!panel) return;
+
+      gsap.killTweensOf([panel, overlay, accent].filter(Boolean));
+      const quickCards = panel.querySelectorAll('[data-cmd-quick="true"]');
+      gsap.killTweensOf(quickCards);
+
+      if (open) {
+        if (isFormalMotionReduced()) {
+          gsap.set(panel, { opacity: 1, y: 0, scale: 1 });
+          if (overlay) gsap.set(overlay, { opacity: 1 });
+          if (accent) gsap.set(accent, { scaleX: 1 });
+          if (quickCards.length > 0) gsap.set(quickCards, { opacity: 1, y: 0 });
+          return;
+        }
+        const tl = gsap.timeline();
+        if (overlay) {
+          tl.fromTo(overlay, { opacity: 0 }, { opacity: 1, duration: 0.26, ease: 'power2.out' }, 0);
+        }
+        tl.fromTo(
+          panel,
+          { opacity: 0, y: -26, scale: 0.955 },
+          {
+            opacity: 1,
+            y: 0,
+            scale: 1,
+            duration: 0.34,
+            ease: GSAP_EASE,
+            clearProps: 'transform',
+          },
+          0.02,
+        );
+        if (accent) {
+          tl.fromTo(
+            accent,
+            { scaleX: 0 },
+            { scaleX: 1, duration: 0.38, ease: GSAP_EASE, clearProps: 'transform' },
+            0.06,
+          );
+        }
+        if (quickCards.length > 0) {
+          tl.fromTo(
+            quickCards,
+            { opacity: 0, y: 10 },
+            {
+              opacity: 1,
+              y: 0,
+              duration: 0.28,
+              stagger: 0.04,
+              ease: GSAP_EASE,
+              clearProps: 'transform,opacity',
+            },
+            0.09,
+          );
+        }
+      } else if (isExiting) {
+        const tl = gsap.timeline({ onComplete: finishExit });
+        tl.to(
+          panel,
+          {
+            opacity: 0,
+            y: -18,
+            scale: 0.96,
+            duration: 0.24,
+            ease: 'power2.in',
+          },
+          0,
+        );
+        if (overlay) {
+          tl.to(overlay, { opacity: 0, duration: 0.22, ease: 'power2.in' }, 0.02);
+        }
+      }
+    },
+    { dependencies: [open, isExiting] },
+  );
+
+  return (
+    <>
+      <DialogPrimitive.Overlay
+        ref={overlayRef}
+        forceMount
+        style={{ opacity: 0 }}
+        className={cn(
+          'no-print fixed inset-0 z-50 bg-[#071A14]/60 backdrop-blur-[3px]',
+          isExiting && 'pointer-events-none',
+        )}
+      />
+
+      <DialogPrimitive.Content
+        forceMount
+        className={cn(
+          'no-print fixed top-[8vh] left-1/2 z-50 w-[calc(100%-1.5rem)] max-w-2xl -translate-x-1/2 outline-none',
+          isExiting && 'pointer-events-none',
+        )}
+      >
+        <div
+          ref={panelRef}
+          style={{ opacity: 0 }}
+          className="border-border-subtle bg-surface text-text-primary flex max-h-[82vh] flex-col overflow-hidden rounded-[var(--radius-xl)] border shadow-[var(--shadow-dock)] will-change-transform [html[data-contrast=high]_&]:border-2 [html[data-contrast=high]_&]:border-white"
+        >
+          {/* Sovereign National Top Accent Bar */}
+          <div
+            ref={accentRef}
+            aria-hidden="true"
+            className="civic-accent-stripe h-1 w-full shrink-0 origin-left"
+          />
+          {children}
+        </div>
+      </DialogPrimitive.Content>
+    </>
+  );
+}
+
 export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
   const router = useRouter();
   const locale = useLocale() as Locale;
@@ -91,79 +230,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
   const [groupFilter, setGroupFilter] = React.useState<FilterGroup>('all');
   const [activeIndex, setActiveIndex] = React.useState(0);
   const inputRef = React.useRef<HTMLInputElement>(null);
-  const overlayRef = React.useRef<HTMLDivElement>(null);
-  const panelRef = React.useRef<HTMLDivElement>(null);
   const palettePresence = useAnimatedPresence(open);
-
-  useGSAP(
-    () => {
-      const panel = panelRef.current;
-      const overlay = overlayRef.current;
-      if (!panel || !palettePresence.mounted) return;
-
-      gsap.killTweensOf([panel, overlay].filter(Boolean));
-      const quickCards = panel.querySelectorAll('[data-cmd-quick="true"]');
-      gsap.killTweensOf(quickCards);
-
-      if (open) {
-        if (isFormalMotionReduced()) {
-          gsap.set(panel, { opacity: 1, y: 0, scale: 1 });
-          if (overlay) gsap.set(overlay, { opacity: 1 });
-          if (quickCards.length > 0) gsap.set(quickCards, { opacity: 1, y: 0 });
-          return;
-        }
-        const tl = gsap.timeline();
-        if (overlay) {
-          tl.fromTo(overlay, { opacity: 0 }, { opacity: 1, duration: 0.22, ease: 'power2.out' }, 0);
-        }
-        tl.fromTo(
-          panel,
-          { opacity: 0, y: -20, scale: 0.96 },
-          {
-            opacity: 1,
-            y: 0,
-            scale: 1,
-            duration: 0.28,
-            ease: GSAP_EASE,
-            clearProps: 'transform',
-          },
-          0,
-        );
-        if (quickCards.length > 0) {
-          tl.fromTo(
-            quickCards,
-            { opacity: 0, y: 8 },
-            {
-              opacity: 1,
-              y: 0,
-              duration: 0.24,
-              stagger: 0.035,
-              ease: GSAP_EASE,
-              clearProps: 'transform,opacity',
-            },
-            0.06,
-          );
-        }
-      } else if (palettePresence.isExiting) {
-        const tl = gsap.timeline({ onComplete: palettePresence.finishExit });
-        tl.to(
-          panel,
-          {
-            opacity: 0,
-            y: -14,
-            scale: 0.965,
-            duration: 0.2,
-            ease: 'power2.in',
-          },
-          0,
-        );
-        if (overlay) {
-          tl.to(overlay, { opacity: 0, duration: 0.19, ease: 'power2.in' }, 0);
-        }
-      }
-    },
-    { dependencies: [open, palettePresence.mounted, palettePresence.isExiting] },
-  );
 
   const handleDialogOpenChange = React.useCallback(
     (nextOpen: boolean) => {
@@ -286,29 +353,11 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
     <DialogPrimitive.Root open={open} onOpenChange={handleDialogOpenChange}>
       {palettePresence.mounted ? (
         <DialogPrimitive.Portal forceMount>
-          <DialogPrimitive.Overlay
-            ref={overlayRef}
-            forceMount
-            className={cn(
-              'no-print fixed inset-0 z-50 bg-[#071A14]/60 backdrop-blur-[3px]',
-              palettePresence.isExiting && 'pointer-events-none',
-            )}
-          />
-
-          <DialogPrimitive.Content
-            forceMount
-            className={cn(
-              'no-print fixed top-[8vh] left-1/2 z-50 w-[calc(100%-1.5rem)] max-w-2xl -translate-x-1/2 outline-none',
-              palettePresence.isExiting && 'pointer-events-none',
-            )}
+          <CommandPalettePortalBody
+            open={open}
+            isExiting={palettePresence.isExiting}
+            finishExit={palettePresence.finishExit}
           >
-            <div
-              ref={panelRef}
-              className="border-border-subtle bg-surface text-text-primary flex max-h-[82vh] flex-col overflow-hidden rounded-[var(--radius-xl)] border shadow-[var(--shadow-dock)] [html[data-contrast=high]_&]:border-2 [html[data-contrast=high]_&]:border-white"
-            >
-          {/* Sovereign National Top Accent Bar */}
-          <div aria-hidden="true" className="civic-accent-stripe h-1 w-full shrink-0" />
-
           {/* Screen-reader Dialog Title & Description */}
           <DialogPrimitive.Title className="sr-only">{t('searchPalette.title')}</DialogPrimitive.Title>
           <DialogPrimitive.Description className="sr-only">
@@ -581,8 +630,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
               <span>{t('searchPalette.helplineFooter')}</span>
             </span>
           </div>
-            </div>
-          </DialogPrimitive.Content>
+          </CommandPalettePortalBody>
         </DialogPrimitive.Portal>
       ) : null}
     </DialogPrimitive.Root>

@@ -5,7 +5,9 @@ import Link from 'next/link';
 import { LayoutDashboard, LogIn } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import {
-  TEXT_SCALE_PERCENT,
+  DEFAULT_FONT_PX,
+  MAX_FONT_PX,
+  MIN_FONT_PX,
   usePreferences,
 } from '@/features/accessibility/preferences-provider';
 import { UniversalAccessIcon } from '@/features/accessibility/universal-access-icon';
@@ -18,7 +20,8 @@ export function UtilityBar() {
   const session = useDemoSession();
   const {
     locale,
-    textScale,
+    fontSizePx,
+    fontSizePercent,
     decreaseTextScale,
     resetTextScale,
     increaseTextScale,
@@ -47,47 +50,43 @@ export function UtilityBar() {
             <button
               type="button"
               onClick={decreaseTextScale}
-              disabled={textScale === 'sm'}
+              disabled={fontSizePx <= MIN_FONT_PX}
               className="border-border-subtle bg-surface text-text-primary hover:border-brand-primary inline-flex min-h-[34px] min-w-[34px] cursor-pointer items-center justify-center rounded-[6px] border px-2 text-xs font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-50 [html[data-contrast=high]_&]:border-white/60 [html[data-contrast=high]_&]:disabled:opacity-65"
             >
-              <span aria-hidden="true">
-                {t('textDecrease')}
-                {textScale === 'sm' ? ` · ${formatDigits('90%', locale)}` : ''}
-              </span>
+              <span aria-hidden="true">{t('textDecrease')}</span>
               <span className="sr-only">{t('textDecreaseAria')}</span>
             </button>
             <button
               type="button"
               onClick={resetTextScale}
-              aria-pressed={textScale === 'md'}
+              aria-pressed={fontSizePx === DEFAULT_FONT_PX}
               className={cn(
-                'inline-flex min-h-[34px] min-w-[34px] cursor-pointer items-center justify-center rounded-[6px] border px-2 text-xs font-bold transition-colors',
-                textScale === 'md'
+                'inline-flex min-h-[34px] min-w-[44px] cursor-pointer items-center justify-center gap-1 rounded-[6px] border px-2 text-xs font-bold tabular-nums transition-colors',
+                fontSizePx === DEFAULT_FONT_PX
                   ? 'border-brand-primary bg-brand-tint text-brand-primary'
-                  : 'border-border-subtle bg-surface text-text-primary hover:border-brand-primary',
+                  : 'border-brand-primary/45 bg-brand-tint/60 text-brand-primary hover:border-brand-primary',
               )}
             >
-              <span aria-hidden="true">{t('textReset')}</span>
+              <span aria-hidden="true">
+                {fontSizePx === DEFAULT_FONT_PX
+                  ? t('textReset')
+                  : formatDigits(fontSizePercent, locale)}
+              </span>
               <span className="sr-only">{t('textResetAria')}</span>
             </button>
             <button
               type="button"
               onClick={increaseTextScale}
-              disabled={textScale === 'xl'}
-              aria-pressed={textScale === 'lg' || textScale === 'xl'}
+              disabled={fontSizePx >= MAX_FONT_PX}
+              aria-pressed={fontSizePx > DEFAULT_FONT_PX}
               className={cn(
-                'inline-flex min-h-[34px] min-w-[34px] cursor-pointer items-center justify-center gap-1 rounded-[6px] border px-2 text-xs font-bold transition-colors disabled:cursor-not-allowed',
-                textScale === 'lg' || textScale === 'xl'
-                  ? 'border-brand-primary bg-brand-tint text-brand-primary disabled:opacity-90'
+                'inline-flex min-h-[34px] min-w-[34px] cursor-pointer items-center justify-center gap-1 rounded-[6px] border px-2 text-xs font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-50',
+                fontSizePx > DEFAULT_FONT_PX
+                  ? 'border-brand-primary bg-brand-tint text-brand-primary'
                   : 'border-border-subtle bg-surface text-text-primary hover:border-brand-primary',
               )}
             >
-              <span aria-hidden="true">
-                {t('textIncrease')}
-                {textScale === 'lg' || textScale === 'xl'
-                  ? ` · ${formatDigits(TEXT_SCALE_PERCENT[textScale], locale)}`
-                  : ''}
-              </span>
+              <span aria-hidden="true">{t('textIncrease')}</span>
               <span className="sr-only">{t('textIncreaseAria')}</span>
             </button>
           </div>
@@ -110,7 +109,7 @@ export function UtilityBar() {
           >
             <UniversalAccessIcon
               variant={a11yPanelOpen ? 'inverted' : 'filled'}
-              className="h-5 w-5"
+              className="h-6 w-6"
             />
             <span>{t('accessibilityShort')}</span>
             {activeA11yCount > 0 ? (
@@ -146,7 +145,7 @@ export function UtilityBar() {
           >
             <UniversalAccessIcon
               variant={a11yPanelOpen ? 'inverted' : 'filled'}
-              className="h-5 w-5"
+              className="h-6 w-6"
             />
             <span>{t('accessibilityShort')}</span>
             {activeA11yCount > 0 ? (

@@ -40,7 +40,6 @@ import {
   useAnimatedPresence,
 } from '@/components/ui/sovereign-motion';
 import { usePreferences } from '@/features/accessibility/preferences-provider';
-import { UniversalAccessIcon } from '@/features/accessibility/universal-access-icon';
 import { cn } from '@/lib/cn';
 import { useDemoSession } from '@/lib/demo-auth';
 import { formatNumber } from '@/lib/format';
@@ -119,7 +118,7 @@ export function SiteHeader({ onOpenSearch }: SiteHeaderProps) {
   const router = useRouter();
   const t = useTranslations();
   const session = useDemoSession();
-  const { locale, activeA11yCount, a11yPanelOpen, setA11yPanelOpen, reduceMotion } = usePreferences();
+  const { locale, reduceMotion, fontSizePx } = usePreferences();
 
   const [megaOpen, setMegaOpen] = React.useState(false);
   const [megaTab, setMegaTab] = React.useState<MegaCategoryTab>('all');
@@ -132,6 +131,11 @@ export function SiteHeader({ onOpenSearch }: SiteHeaderProps) {
 
   const headerRef = React.useRef<HTMLElement>(null);
   const navRef = React.useRef<HTMLElement>(null);
+  const navTrackRef = React.useRef<HTMLDivElement>(null);
+  const activePillRef = React.useRef<HTMLSpanElement>(null);
+  const hoverPillRef = React.useRef<HTMLSpanElement>(null);
+  const navItemRefs = React.useRef<Record<string, HTMLElement | null>>({});
+  const prevActiveNavIdRef = React.useRef<string | null>(null);
   const servicesBtnRef = React.useRef<HTMLButtonElement>(null);
   const stickyCrestRef = React.useRef<HTMLDivElement>(null);
   const megaPanelRef = React.useRef<HTMLDivElement>(null);
@@ -145,6 +149,148 @@ export function SiteHeader({ onOpenSearch }: SiteHeaderProps) {
   const crestPresence = useAnimatedPresence(showStickyCrest);
   const megaPresence = useAnimatedPresence(megaOpen);
   const mobilePresence = useAnimatedPresence(mobileOpen);
+
+  // Determine which primary nav item currently owns the Sovereign Emerald Capsule
+  const activeNavId = React.useMemo(() => {
+    if (megaOpen) return 'services';
+    const matched = PRIMARY_NAV_ITEMS.find(
+      (item) =>
+        pathname === item.href || (item.href !== '/' && pathname.startsWith(`${item.href}/`)),
+    );
+    return matched?.id ?? null;
+  }, [megaOpen, pathname]);
+
+  const activeNavIdRef = React.useRef<string | null>(activeNavId);
+
+  // GSAP Liquid-Gliding Active Capsule Pill across Desktop Primary Nav items
+  React.useLayoutEffect(() => {
+    activeNavIdRef.current = activeNavId;
+    const track = navTrackRef.current;
+    const pill = activePillRef.current;
+    if (!track || !pill) return;
+
+    const targetEl = activeNavId ? navItemRefs.current[activeNavId] : null;
+    const prevId = prevActiveNavIdRef.current;
+    prevActiveNavIdRef.current = activeNavId;
+
+    gsap.killTweensOf(pill);
+
+    if (!targetEl) {
+      if (prevId && !reduceMotion && !isFormalMotionReduced()) {
+        gsap.to(pill, { opacity: 0, scale: 0.92, duration: 0.2, ease: 'power2.in' });
+      } else {
+        gsap.set(pill, { opacity: 0 });
+      }
+      return;
+    }
+
+    track.dataset.pillReady = 'true';
+    const x = targetEl.offsetLeft;
+    const width = targetEl.offsetWidth;
+    const height = targetEl.offsetHeight;
+    const top = targetEl.offsetTop;
+
+    if (prevId && prevId !== activeNavId && !reduceMotion && !isFormalMotionReduced()) {
+      gsap.to(pill, {
+        x,
+        y: top,
+        width,
+        height,
+        opacity: 1,
+        scale: 1,
+        duration: 0.34,
+        ease: GSAP_EASE,
+      });
+    } else if (!prevId && !reduceMotion && !isFormalMotionReduced()) {
+      gsap.fromTo(
+        pill,
+        { x, y: top, width, height, opacity: 0, scale: 0.92 },
+        { x, y: top, width, height, opacity: 1, scale: 1, duration: 0.28, ease: GSAP_EASE },
+      );
+    } else {
+      gsap.set(pill, { x, y: top, width, height, opacity: 1, scale: 1 });
+    }
+  }, [activeNavId, locale, fontSizePx, reduceMotion]);
+
+  // Keep active capsule pill mathematically synced on resize or font size change
+  React.useEffect(() => {
+    const syncActivePill = () => {
+      const pill = activePillRef.current;
+      const id = activeNavIdRef.current;
+      const targetEl = id ? navItemRefs.current[id] : null;
+      if (!pill || !targetEl) return;
+      gsap.killTweensOf(pill);
+      gsap.set(pill, {
+        x: targetEl.offsetLeft,
+        y: targetEl.offsetTop,
+        width: targetEl.offsetWidth,
+        height: targetEl.offsetHeight,
+        opacity: 1,
+        scale: 1,
+      });
+    };
+
+    window.addEventListener('resize', syncActivePill, { passive: true });
+    let ro: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined' && navTrackRef.current) {
+      ro = new ResizeObserver(syncActivePill);
+      ro.observe(navTrackRef.current);
+    }
+    return () => {
+      window.removeEventListener('resize', syncActivePill);
+      ro?.disconnect();
+    };
+  }, []);
+
+  const moveHoverPillTo = React.useCallback(
+    (id: string) => {
+      const pill = hoverPillRef.current;
+      const targetEl = navItemRefs.current[id];
+      if (!pill || !targetEl || id === activeNavIdRef.current) {
+        if (pill) {
+          gsap.to(pill, { opacity: 0, duration: 0.16, ease: 'power2.out', overwrite: 'auto' });
+        }
+        return;
+      }
+      const x = targetEl.offsetLeft;
+      const y = targetEl.offsetTop;
+      const width = targetEl.offsetWidth;
+      const height = targetEl.offsetHeight;
+
+      if (reduceMotion || isFormalMotionReduced()) {
+        gsap.set(pill, { x, y, width, height, opacity: 1 });
+        return;
+      }
+
+      const currentOpacity = Number(gsap.getProperty(pill, 'opacity'));
+      if (currentOpacity < 0.05) {
+        gsap.fromTo(
+          pill,
+          { x, y, width, height, opacity: 0, scale: 0.96 },
+          { x, y, width, height, opacity: 1, scale: 1, duration: 0.2, ease: GSAP_EASE, overwrite: 'auto' },
+        );
+      } else {
+        gsap.to(pill, {
+          x,
+          y,
+          width,
+          height,
+          opacity: 1,
+          scale: 1,
+          duration: 0.24,
+          ease: GSAP_EASE,
+          overwrite: 'auto',
+        });
+      }
+    },
+    [reduceMotion],
+  );
+
+  const clearHoverPill = React.useCallback(() => {
+    const pill = hoverPillRef.current;
+    if (!pill) return;
+    gsap.to(pill, { opacity: 0, duration: 0.18, ease: 'power2.out', overwrite: 'auto' });
+  }, []);
 
   const draftSnapshot = React.useSyncExternalStore(
     subscribeDraftPresence,
@@ -850,8 +996,8 @@ export function SiteHeader({ onOpenSearch }: SiteHeaderProps) {
             isScrolled ? 'min-h-[50px]' : 'min-h-[54px]',
           )}
         >
-          {/* Left: Smooth GSAP Sliding Scrolled Brand Crest + 6 Icon-Anchored Primary Nav Items */}
-          <div className="flex min-w-0 items-center gap-0.5 xl:gap-1">
+          {/* Left: Smooth GSAP Sliding Scrolled Brand Crest + Modern Sovereign Capsule Primary Nav */}
+          <div className="flex min-w-0 items-center gap-1">
             {crestPresence.mounted ? (
               <div
                 ref={stickyCrestRef}
@@ -878,103 +1024,136 @@ export function SiteHeader({ onOpenSearch }: SiteHeaderProps) {
               </div>
             ) : null}
 
-            {PRIMARY_NAV_ITEMS.map((item) => {
-              const Icon = NAV_ICONS[item.iconKey] ?? Compass;
-              const isServices = item.id === 'services';
-              const isActive =
-                pathname === item.href ||
-                (item.href !== '/' && pathname.startsWith(`${item.href}/`));
+            <div
+              ref={navTrackRef}
+              data-pill-ready="false"
+              onMouseLeave={clearHoverPill}
+              className="group/nav relative flex min-w-0 items-center gap-1 py-1.5"
+            >
+              {/* Soft Mint Floating Hover-Tracking Capsule */}
+              <span
+                ref={hoverPillRef}
+                data-nav-hover-pill="true"
+                aria-hidden="true"
+                style={{ opacity: 0 }}
+                className="pointer-events-none absolute top-0 left-0 z-0 rounded-full border border-[#005844]/15 bg-[#EAF5F0] will-change-transform [html[data-contrast=high]_&]:border-white/50 [html[data-contrast=high]_&]:bg-white/15"
+              />
 
-              if (isServices) {
+              {/* Sovereign Deep Emerald Liquid-Gliding Active Capsule */}
+              <span
+                ref={activePillRef}
+                data-nav-active-pill="true"
+                aria-hidden="true"
+                style={{ opacity: 0 }}
+                className="pointer-events-none absolute top-0 left-0 z-[1] rounded-full bg-[#005844] ring-1 ring-[#E5C77B]/45 shadow-[0_6px_16px_-6px_rgba(0,69,53,0.52)] will-change-transform [html[data-contrast=high]_&]:bg-brand-primary [html[data-contrast=high]_&]:ring-white"
+              />
+
+              {PRIMARY_NAV_ITEMS.map((item) => {
+                const Icon = NAV_ICONS[item.iconKey] ?? Compass;
+                const isServices = item.id === 'services';
+                const isSelected = activeNavId === item.id;
+
+                if (isServices) {
+                  return (
+                    <button
+                      key={item.id}
+                      ref={(node) => {
+                        servicesBtnRef.current = node;
+                        navItemRefs.current[item.id] = node;
+                      }}
+                      type="button"
+                      aria-expanded={megaOpen}
+                      aria-controls="services-mega-menu"
+                      onMouseEnter={() => {
+                        moveHoverPillTo(item.id);
+                        handleServicesMouseEnter();
+                      }}
+                      onClick={() => {
+                        clearHoverTimers();
+                        setMegaOpen((prev) => !prev);
+                      }}
+                      className={cn(
+                        'group relative z-10 inline-flex min-h-[38px] shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-[13.5px] font-bold whitespace-nowrap transition-colors duration-200 xl:gap-2 xl:px-4 xl:text-[14.5px]',
+                        isSelected
+                          ? 'border-transparent text-white group-data-[pill-ready=false]/nav:bg-[#005844] [html[data-contrast=high]_&]:text-[#080D0B] [html[data-contrast=high]_&]:group-data-[pill-ready=false]/nav:bg-brand-primary'
+                          : 'border-brand-primary/20 bg-brand-tint/55 text-brand-primary hover:border-brand-primary/40 hover:bg-transparent',
+                      )}
+                    >
+                      <Icon
+                        className={cn(
+                          'h-4 w-4 shrink-0 transition-colors duration-200',
+                          isSelected
+                            ? 'text-[#E5C77B] [html[data-contrast=high]_&]:text-[#080D0B]'
+                            : 'text-brand-primary',
+                        )}
+                        aria-hidden="true"
+                      />
+                      <span>{t(item.labelKey)}</span>
+                      {hasAnyDraft ? (
+                        <span
+                          aria-hidden="true"
+                          className={cn(
+                            'h-1.5 w-1.5 rounded-full',
+                            isSelected ? 'bg-[#E5C77B]' : 'bg-brand-secondary',
+                          )}
+                        />
+                      ) : null}
+                      <ChevronDown
+                        className={cn(
+                          'h-4 w-4 shrink-0 transition-transform duration-200',
+                          megaOpen && 'rotate-180',
+                        )}
+                        aria-hidden="true"
+                      />
+                    </button>
+                  );
+                }
+
+                const isRouteActive =
+                  pathname === item.href ||
+                  (item.href !== '/' && pathname.startsWith(`${item.href}/`));
+
                 return (
-                  <button
+                  <Link
                     key={item.id}
-                    ref={servicesBtnRef}
-                    type="button"
-                    aria-expanded={megaOpen}
-                    aria-controls="services-mega-menu"
-                    onMouseEnter={handleServicesMouseEnter}
-                    onClick={() => {
-                      clearHoverTimers();
-                      setMegaOpen((prev) => !prev);
+                    ref={(node) => {
+                      navItemRefs.current[item.id] = node;
                     }}
+                    href={item.href}
+                    onMouseEnter={() => {
+                      closeMega();
+                      moveHoverPillTo(item.id);
+                    }}
+                    aria-current={isRouteActive ? 'page' : undefined}
                     className={cn(
-                      'group relative inline-flex min-h-[54px] shrink-0 cursor-pointer items-center gap-1.5 border-b-[3px] px-3 py-2 text-[14px] font-bold whitespace-nowrap transition-colors xl:gap-2 xl:px-3.5 xl:text-[15px]',
-                      megaOpen
-                        ? 'border-brand-primary bg-brand-primary text-on-brand'
-                        : isActive
-                          ? 'border-brand-primary bg-brand-tint/70 text-brand-primary'
-                          : 'text-text-primary hover:bg-brand-tint/50 hover:text-brand-primary border-transparent',
+                      'group relative z-10 inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[13.5px] whitespace-nowrap transition-colors duration-200 xl:px-3.5 xl:text-[14.5px]',
+                      isSelected
+                        ? 'font-bold text-white group-data-[pill-ready=false]/nav:bg-[#005844] [html[data-contrast=high]_&]:text-[#080D0B] [html[data-contrast=high]_&]:group-data-[pill-ready=false]/nav:bg-brand-primary'
+                        : 'text-text-primary hover:text-brand-primary font-semibold',
                     )}
                   >
                     <Icon
                       className={cn(
-                        'h-4 w-4 shrink-0 transition-colors',
-                        megaOpen ? 'text-[#E5C77B]' : 'text-brand-primary',
+                        'hidden h-3.5 w-3.5 shrink-0 transition-colors duration-200 xl:inline-block',
+                        isSelected
+                          ? 'text-[#E5C77B] [html[data-contrast=high]_&]:text-[#080D0B]'
+                          : 'text-text-muted group-hover:text-brand-primary',
                       )}
                       aria-hidden="true"
                     />
                     <span>{t(item.labelKey)}</span>
-                    {hasAnyDraft ? (
-                      <span
-                        aria-hidden="true"
-                        className={cn(
-                          'h-2 w-2 rounded-full',
-                          megaOpen ? 'bg-[#E5C77B]' : 'bg-brand-secondary',
-                        )}
-                      />
-                    ) : null}
-                    <ChevronDown
-                      className={cn(
-                        'h-4 w-4 shrink-0 transition-transform duration-200',
-                        megaOpen && 'rotate-180',
-                      )}
-                      aria-hidden="true"
-                    />
-                  </button>
+                  </Link>
                 );
-              }
-
-              return (
-                <Link
-                  key={item.id}
-                  href={item.href}
-                  onMouseEnter={closeMega}
-                  aria-current={isActive ? 'page' : undefined}
-                  className={cn(
-                    'group relative inline-flex min-h-[54px] shrink-0 items-center gap-1.5 px-2.5 py-2 text-[13.5px] font-semibold whitespace-nowrap transition-colors xl:px-3 xl:text-[14.5px]',
-                    isActive
-                      ? 'bg-brand-tint/55 text-brand-primary font-bold'
-                      : 'text-text-primary hover:bg-surface-subtle hover:text-brand-primary',
-                  )}
-                >
-                  <Icon
-                    className={cn(
-                      'hidden h-3.5 w-3.5 shrink-0 transition-colors xl:inline-block',
-                      isActive
-                        ? 'text-brand-primary'
-                        : 'text-text-muted group-hover:text-brand-primary',
-                    )}
-                    aria-hidden="true"
-                  />
-                  <span>{t(item.labelKey)}</span>
-                  {isActive ? (
-                    <span
-                      aria-hidden="true"
-                      className="bg-brand-primary absolute inset-x-0 bottom-0 h-[3px]"
-                    />
-                  ) : null}
-                </Link>
-              );
-            })}
+              })}
+            </div>
           </div>
 
-          {/* Right: Sleek Command Search Pill (Ctrl+K) + myGov Universal Access Pill */}
-          <div className="flex shrink-0 items-center gap-2">
+          {/* Right: Sleek Command Search Pill (Ctrl+K) */}
+          <div className="flex shrink-0 items-center">
             <button
               type="button"
               onClick={onOpenSearch}
-              className="border-border-strong/70 bg-canvas text-text-secondary hover:border-brand-primary hover:bg-surface hover:text-brand-primary inline-flex min-h-[36px] min-w-[148px] shrink-0 cursor-pointer items-center justify-between gap-2.5 rounded-full border px-3.5 text-xs font-semibold shadow-[var(--shadow-xs)] transition-all duration-150 xl:min-w-[184px]"
+              className="border-border-strong/70 bg-canvas text-text-secondary hover:border-brand-primary hover:bg-surface hover:text-brand-primary inline-flex min-h-[38px] min-w-[156px] shrink-0 cursor-pointer items-center justify-between gap-2.5 rounded-full border px-3.5 text-xs font-semibold shadow-[var(--shadow-xs)] transition-all duration-150 xl:min-w-[196px]"
             >
               <span className="flex items-center gap-2">
                 <Search className="text-brand-primary h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -983,34 +1162,6 @@ export function SiteHeader({ onOpenSearch }: SiteHeaderProps) {
               <kbd className="border-border-subtle bg-surface text-text-muted rounded-full border px-2 py-0.5 font-mono text-[10.5px] font-bold">
                 {t('header.searchShortcut')}
               </kbd>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setA11yPanelOpen(!a11yPanelOpen)}
-              aria-expanded={a11yPanelOpen}
-              aria-controls="bdris-a11y-ribbon"
-              aria-label={t('utilityBar.accessibilityAria')}
-              title={t('utilityBar.accessibilityShort')}
-              className={cn(
-                'relative inline-flex h-[36px] shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full border p-1 transition-all duration-150',
-                a11yPanelOpen
-                  ? 'border-brand-primary bg-brand-primary text-on-brand'
-                  : activeA11yCount > 0
-                    ? 'border-brand-primary bg-brand-tint text-brand-primary pr-2.5'
-                    : 'border-brand-primary/35 bg-surface hover:border-brand-primary hover:bg-brand-tint',
-                a11yPanelOpen && activeA11yCount > 0 && 'pr-2.5',
-              )}
-            >
-              <UniversalAccessIcon
-                variant={a11yPanelOpen ? 'inverted' : 'filled'}
-                className="h-6 w-6"
-              />
-              {activeA11yCount > 0 ? (
-                <span aria-hidden="true" className="text-[11px] font-bold tabular-nums">
-                  {formatNumber(activeA11yCount, locale)}
-                </span>
-              ) : null}
             </button>
           </div>
         </div>
