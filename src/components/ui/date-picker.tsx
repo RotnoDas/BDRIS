@@ -153,15 +153,20 @@ export function DatePicker({
   };
 
   return (
-    <div className={cn('flex flex-col gap-1.5', className)}>
+    <div className={cn('group/field flex min-w-0 flex-col gap-1.5', className)}>
       {label ? (
         <label
           htmlFor={inputId}
-          className="text-text-primary flex flex-wrap items-baseline gap-1.5 text-base font-semibold"
+          className={cn(
+            'text-text-primary flex flex-wrap items-baseline gap-1.5 text-[15px] leading-snug font-semibold transition-colors duration-150 sm:text-base',
+            error
+              ? 'text-error'
+              : 'group-focus-within/field:text-brand-primary [html[data-contrast=high]_&]:group-focus-within/field:text-white',
+          )}
         >
           <span>{label}</span>
           {required ? (
-            <span className="text-error text-sm font-semibold" aria-hidden="true">
+            <span className="text-error text-sm font-bold" aria-hidden="true">
               *
             </span>
           ) : null}
@@ -169,12 +174,19 @@ export function DatePicker({
         </label>
       ) : null}
 
-      <p id={hintId} className="text-text-secondary text-sm">
+      <p id={hintId} className="text-text-secondary text-xs leading-relaxed sm:text-sm">
         {hint ?? t('formatHint')}
       </p>
 
       <PopoverPrimitive.Root open={open} onOpenChange={handleOpenChange}>
         <div className="relative flex items-center">
+          <span
+            aria-hidden="true"
+            className={cn(
+              'pointer-events-none absolute top-2.5 bottom-2.5 left-0.5 z-10 w-[3px] rounded-full opacity-0 transition-opacity duration-150 group-focus-within/field:opacity-100',
+              error ? 'bg-error' : 'bg-brand-primary',
+            )}
+          />
           <input
             id={inputId}
             name={inputId}
@@ -186,17 +198,15 @@ export function DatePicker({
             disabled={disabled}
             required={required}
             placeholder={t('placeholder')}
+            data-filled={selectedDate ? 'true' : undefined}
             aria-invalid={error ? true : undefined}
             aria-describedby={describedBy}
             className={cn(
-              'bg-surface text-text-primary placeholder:text-text-muted min-h-[48px] w-full rounded-[var(--radius-sm)] border-[1.5px] py-2.5 pr-14 pl-4 text-base tabular-nums',
-              'transition-colors duration-150',
-              error
-                ? 'border-error bg-error-bg/40'
-                : hasSuccess
-                  ? 'border-success bg-success-bg/30'
-                  : 'border-border-strong hover:border-brand-primary',
-              disabled && 'bg-surface-subtle text-text-muted cursor-not-allowed opacity-75',
+              'bdris-field-well text-text-primary placeholder:text-text-muted/75 min-h-[54px] w-full rounded-[12px] border-[1.5px] py-3 pr-14 pl-4 text-base font-medium tabular-nums',
+              'transition-[border-color,box-shadow,background-color] duration-150',
+              error && 'border-error bg-error-bg/35',
+              hasSuccess && 'border-success bg-success-bg/25',
+              disabled && 'bg-surface-subtle text-text-muted cursor-not-allowed opacity-75 shadow-none',
             )}
           />
 
@@ -205,9 +215,9 @@ export function DatePicker({
               type="button"
               disabled={disabled}
               aria-label={t('openCalendar')}
-              className="text-brand-primary hover:bg-brand-tint absolute right-1.5 flex h-10 w-10 cursor-pointer items-center justify-center rounded-[6px] transition-colors disabled:pointer-events-none disabled:opacity-50"
+              className="bg-brand-tint/75 text-brand-primary hover:bg-brand-primary hover:text-on-brand absolute right-2 flex h-9 w-9 cursor-pointer items-center justify-center rounded-[8px] transition-colors disabled:pointer-events-none disabled:opacity-50"
             >
-              <CalendarIcon className="h-5 w-5" aria-hidden="true" />
+              <CalendarIcon className="h-4.5 w-4.5" aria-hidden="true" />
             </button>
           </PopoverPrimitive.Trigger>
         </div>
@@ -216,7 +226,7 @@ export function DatePicker({
           <PopoverPrimitive.Content
             align="start"
             sideOffset={6}
-            className="border-border-subtle bg-surface text-text-primary z-50 w-[320px] rounded-[var(--radius-lg)] border p-4 shadow-[var(--shadow-md)]"
+            className="bdris-popover-motion border-brand-tint-border bg-surface text-text-primary z-50 w-[min(320px,calc(100vw-1rem))] rounded-[14px] border p-4 shadow-[0_14px_34px_rgba(0,63,50,0.16)]"
           >
             <div className="mb-3 flex items-center justify-between gap-2">
               <button

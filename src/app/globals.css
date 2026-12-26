@@ -458,16 +458,22 @@ html[lang='en'] .heading-card,
   outline-offset: 2px;
 }
 
-/* Modern sleek focus styling for text/select form fields (replaces chunky double outer outline) */
+/* Immersive Sovereign focus styling for all form controls */
 input:not([type='checkbox']):not([type='radio']):not([type='range']):not([data-focus-ring='parent']):focus,
 input:not([type='checkbox']):not([type='radio']):not([type='range']):not([data-focus-ring='parent']):focus-visible,
 textarea:not([data-focus-ring='parent']):focus,
 textarea:not([data-focus-ring='parent']):focus-visible,
 select:not([data-focus-ring='parent']):focus,
-select:not([data-focus-ring='parent']):focus-visible {
+select:not([data-focus-ring='parent']):focus-visible,
+[data-form-control='true']:focus,
+[data-form-control='true']:focus-visible,
+[data-form-control='true'][data-state='open'] {
   outline: none;
+  background-color: var(--color-surface);
   border-color: var(--color-brand-primary);
-  box-shadow: 0 0 0 3px rgba(0, 88, 68, 0.14);
+  box-shadow:
+    0 0 0 4px rgba(0, 88, 68, 0.12),
+    0 8px 20px -6px rgba(0, 63, 50, 0.14);
 }
 
 input[aria-invalid='true']:focus,
@@ -475,10 +481,161 @@ input[aria-invalid='true']:focus-visible,
 textarea[aria-invalid='true']:focus,
 textarea[aria-invalid='true']:focus-visible,
 select[aria-invalid='true']:focus,
-select[aria-invalid='true']:focus-visible {
+select[aria-invalid='true']:focus-visible,
+[data-form-control='true'][aria-invalid='true']:focus,
+[data-form-control='true'][aria-invalid='true']:focus-visible {
   outline: none;
+  background-color: var(--color-surface);
   border-color: var(--color-error);
-  box-shadow: 0 0 0 3px rgba(180, 35, 24, 0.14);
+  box-shadow:
+    0 0 0 4px rgba(180, 35, 24, 0.12),
+    0 6px 16px -4px rgba(180, 35, 24, 0.12);
+}
+
+/* Architectural Inset-Label Form Field Pod (Apple / Stripe / Sovereign Digital Identity feel) */
+.bdris-inset-pod {
+  background-color: #f2f7f5;
+  border-color: #c6dbd3;
+  transition:
+    border-color 150ms ease,
+    background-color 150ms ease,
+    box-shadow 180ms ease;
+}
+
+.bdris-inset-pod:hover:not([data-disabled='true']) {
+  background-color: #f8fcfa;
+  border-color: #087a60;
+}
+
+.bdris-inset-pod[data-filled='true']:not([data-invalid='true']):not([data-disabled='true']) {
+  background-color: #ffffff;
+  border-color: rgba(0, 88, 68, 0.45);
+  box-shadow: 0 2px 6px rgba(0, 63, 50, 0.05);
+}
+
+.bdris-inset-pod:focus-within:not([data-disabled='true']),
+.bdris-inset-pod[data-state='open']:not([data-disabled='true']) {
+  background-color: #ffffff;
+  border-color: var(--color-brand-primary);
+  box-shadow:
+    0 0 0 4px rgba(0, 88, 68, 0.13),
+    0 12px 28px -8px rgba(0, 63, 50, 0.16);
+}
+
+.bdris-inset-pod[data-invalid='true'] {
+  background-color: #fff6f6;
+  border-color: var(--color-error);
+}
+
+.bdris-inset-pod[data-invalid='true']:focus-within {
+  background-color: #ffffff;
+  border-color: var(--color-error);
+  box-shadow:
+    0 0 0 4px rgba(180, 35, 24, 0.13),
+    0 10px 22px -6px rgba(180, 35, 24, 0.14);
+}
+
+[data-contrast='high'] .bdris-inset-pod,
+[data-contrast='high'] .bdris-inset-pod:hover,
+[data-contrast='high'] .bdris-inset-pod[data-filled='true'],
+[data-contrast='high'] .bdris-inset-pod:focus-within {
+  background-color: #101916;
+  border-color: #ffffff;
+  box-shadow: none;
+}
+
+[data-contrast='high'] .bdris-inset-pod:focus-within {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+/* Soft tinted recessed well for standalone controls (auto-respects High Contrast) */
+.bdris-field-well {
+  background-color: #f0f6f3;
+  border-color: #c3d8d0;
+}
+
+.bdris-field-well:hover:not(:disabled):not([aria-disabled='true']) {
+  background-color: #f6faf8;
+  border-color: #087a60;
+}
+
+.bdris-field-well[data-filled='true']:not([aria-invalid='true']):not(:disabled) {
+  background-color: #ffffff;
+  border-color: rgba(0, 88, 68, 0.48);
+  box-shadow: 0 1px 3px rgba(0, 63, 50, 0.05);
+}
+
+[data-contrast='high'] .bdris-field-well,
+[data-contrast='high'] .bdris-field-well:hover:not(:disabled),
+[data-contrast='high'] .bdris-field-well[data-filled='true'] {
+  background-color: #101916;
+  border-color: #ffffff;
+  box-shadow: none;
+}
+
+/* Subtle restrained form micro-motion (popover entrance, field validation, check pop) */
+@keyframes bdris-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes bdris-field-msg-in {
+  from {
+    opacity: 0;
+    transform: translateY(-3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes bdris-check-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.65);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.bdris-popover-motion[data-state='open'] {
+  animation: bdris-pop-in 150ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.bdris-field-msg {
+  animation: bdris-field-msg-in 160ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.bdris-check-pop {
+  animation: bdris-check-pop 170ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bdris-popover-motion[data-state='open'],
+  .bdris-field-msg,
+  .bdris-check-pop {
+    animation: none !important;
+  }
+}
+
+html[data-a11y-reduce-motion='true'] .bdris-popover-motion[data-state='open'],
+html[data-a11y-reduce-motion='true'] .bdris-field-msg,
+html[data-a11y-reduce-motion='true'] .bdris-check-pop {
+  animation: none !important;
 }
 
 /* Borderless inputs nested inside custom search bars delegate focus ring to their wrapper */

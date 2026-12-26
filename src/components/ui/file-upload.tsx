@@ -173,28 +173,41 @@ export function FileUpload({
           processFileList(e.dataTransfer.files);
         }}
         className={cn(
-          'flex min-w-0 flex-col items-start gap-3 rounded-[var(--radius-lg)] border-2 border-dashed p-5 transition-colors duration-150 sm:flex-row sm:items-center sm:justify-between',
-          isDragging && 'border-brand-primary bg-brand-tint/60',
+          'group/drop flex min-w-0 flex-col items-start gap-4 rounded-[14px] border-2 border-dashed p-5 transition-[border-color,background-color,box-shadow,transform] duration-150 sm:flex-row sm:items-center sm:justify-between',
+          isDragging &&
+            'scale-[1.008] border-brand-primary bg-brand-tint/70 shadow-[0_8px_22px_rgba(0,88,68,0.12)]',
           activeError
-            ? 'border-error bg-error-bg/40'
+            ? 'border-error bg-error-bg/35'
             : hasSuccess
-              ? 'border-success bg-success-bg/30'
-              : 'border-border-strong bg-surface hover:border-brand-primary',
+              ? 'border-success bg-success-bg/25'
+              : 'border-border-strong/80 bg-canvas/55 hover:border-brand-primary hover:bg-brand-tint/30 hover:shadow-[0_4px_14px_rgba(0,63,50,0.06)]',
           disabled && 'bg-surface-subtle cursor-not-allowed opacity-65',
         )}
       >
-        <div className="flex min-w-0 items-start gap-3">
-          <div className="bg-brand-tint text-brand-primary flex h-11 w-11 shrink-0 items-center justify-center rounded-[var(--radius-sm)]">
-            <UploadCloud className="h-5 w-5" aria-hidden="true" />
+        <div className="flex min-w-0 items-start gap-3.5">
+          <div className="border-brand-tint-border bg-brand-tint text-brand-primary group-hover/drop:bg-brand-primary group-hover/drop:text-on-brand flex h-12 w-12 shrink-0 items-center justify-center rounded-[12px] border shadow-[var(--shadow-xs)] transition-[background-color,color,transform] duration-150 group-hover/drop:scale-105">
+            <UploadCloud className="h-5.5 w-5.5" aria-hidden="true" />
           </div>
-          <div className="min-w-0 space-y-0.5">
-            <p className="text-text-primary text-base font-medium">{t('dropPrompt')}</p>
-            <p className="text-text-secondary text-sm">
-              {t('constraints', {
-                types: allowedExtensions.join(', '),
-                maxMb: formatNumber(maxSizeMb, locale),
-              })}
+          <div className="min-w-0 space-y-1">
+            <p className="text-text-primary text-[15.5px] leading-snug font-semibold">
+              {t('dropPrompt')}
             </p>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {allowedExtensions.map((ext) => (
+                <span
+                  key={ext}
+                  className="border-border-subtle bg-surface text-text-secondary rounded-[5px] border px-1.5 py-0.5 font-mono text-[11px] font-bold"
+                >
+                  {ext}
+                </span>
+              ))}
+              <span className="text-text-secondary text-xs">
+                {t('constraints', {
+                  types: allowedExtensions.join(', '),
+                  maxMb: formatNumber(maxSizeMb, locale),
+                })}
+              </span>
+            </div>
             <p className="text-text-secondary text-xs">{t('demoNote')}</p>
           </div>
         </div>
@@ -235,11 +248,13 @@ export function FileUpload({
             return (
               <li
                 key={file.id}
-                className="border-border-subtle bg-surface rounded-[var(--radius-sm)] border px-4 py-3"
+                className="bdris-field-msg border-brand-tint-border/80 bg-surface rounded-[12px] border px-4 py-3 shadow-[var(--shadow-xs)]"
               >
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex min-w-0 items-center gap-3">
-                    <FileText className="text-brand-primary h-5 w-5 shrink-0" aria-hidden="true" />
+                    <span className="bg-brand-tint text-brand-primary flex h-9 w-9 shrink-0 items-center justify-center rounded-[9px]">
+                      <FileText className="h-4.5 w-4.5" aria-hidden="true" />
+                    </span>
                     <div className="min-w-0 flex-1">
                       <div className="flex min-w-0 flex-wrap items-center gap-2">
                         <p className="text-text-primary max-w-full min-w-0 truncate text-sm font-semibold">

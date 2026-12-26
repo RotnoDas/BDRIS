@@ -47,11 +47,22 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
     const locale = useLocale() as Locale;
     const tCommon = useTranslations('common');
 
+    const innerRef = React.useRef<HTMLTextAreaElement | null>(null);
+    const setRefs = React.useCallback(
+      (node: HTMLTextAreaElement | null) => {
+        innerRef.current = node;
+        if (typeof ref === 'function') ref(node);
+        else if (ref) ref.current = node;
+      },
+      [ref],
+    );
+
     const [internalLength, setInternalLength] = React.useState<number>(() =>
       typeof defaultValue === 'string' ? defaultValue.length : 0,
     );
     const charCount = typeof value === 'string' ? value.length : internalLength;
-    const hasSuccess = !error && Boolean(success);
+    const ratio = maxLength ? Math.min(100, Math.round((charCount / maxLength) * 100)) : 0;
+    const isFilled = charCount > 0;
 
     const handleChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
       setInternalLength(e.target.value.length);
@@ -59,67 +70,112 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
     };
 
     return (
-      <div className={cn('flex flex-col gap-1.5', containerClassName)}>
-        {label ? (
-          <label
-            htmlFor={textareaId}
-            className="text-text-primary flex flex-wrap items-baseline gap-1.5 text-base font-semibold"
-          >
-            <span>{label}</span>
-            {required ? (
-              <span className="text-error text-sm font-semibold" aria-hidden="true">
-                *
+      <div className={cn('group/field flex min-w-0 flex-col gap-1.5', containerClassName)}>
+        <div
+          data-filled={isFilled ? 'true' : undefined}
+          data-invalid={error ? 'true' : undefined}
+          data-disabled={disabled ? 'true' : undefined}
+          onClick={() => {
+            if (!disabled) innerRef.current?.focus();
+          }}
+          className={cn(
+            'bdris-inset-pod relative flex w-full flex-col overflow-hidden rounded-[14px] border-[1.5px] px-3.5 pt-2.5 pb-2.5',
+            !disabled && 'cursor-text',
+            disabled && 'bg-surface-subtle cursor-not-allowed opacity-75 shadow-none',
+          )}
+        >
+          <span
+            aria-hidden="true"
+            className={cn(
+              'pointer-events-none absolute top-3 bottom-3 left-0 w-[3.5px] rounded-r-full opacity-0 transition-opacity duration-150 group-focus-within/field:opacity-100',
+              error ? 'bg-error' : 'bg-brand-primary',
+            )}
+          />
+
+          <div className="mb-1 flex items-center justify-between gap-2">
+            {label ? (
+              <label
+                htmlFor={textareaId}
+                className={cn(
+                  'flex items-center gap-1 text-[12px] leading-snug font-bold tracking-[0.01em] transition-colors duration-150',
+                  error
+                    ? 'text-error'
+                    : 'text-[#435E54] group-focus-within/field:text-brand-primary [html[data-contrast=high]_&]:text-white',
+                )}
+              >
+                <span>{label}</span>
+                {required ? (
+                  <span className="text-error text-xs leading-none font-bold" aria-hidden="true">
+                    *
+                  </span>
+                ) : null}
+                {required ? <span className="sr-only">({tCommon('required')})</span> : null}
+              </label>
+            ) : (
+              <span />
+            )}
+
+            {showCount && maxLength ? (
+              <span
+                className={cn(
+                  'rounded-full border px-2 py-0.5 text-[11px] font-bold tabular-nums',
+                  ratio >= 95
+                    ? 'border-warning-border bg-warning-bg text-warning'
+                    : 'border-brand-tint-border bg-surface text-text-secondary',
+                )}
+              >
+                {formatNumber(charCount, locale)} / {formatNumber(maxLength, locale)}
               </span>
             ) : null}
-            {required ? <span className="sr-only">({tCommon('required')})</span> : null}
-          </label>
-        ) : null}
+          </div>
 
-        {hint ? (
-          <p id={hintId} className="text-text-secondary text-sm">
+          <textarea
+            ref={setRefs}
+            id={textareaId}
+            name={props.name ?? textareaId}
+            data-focus-ring="parent"
+            required={required}
+            disabled={disabled}
+            maxLength={maxLength}
+            value={value}
+            defaultValue={defaultValue}
+            onChange={handleChange}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={describedBy}
+            className={cn(
+              'text-text-primary placeholder:text-text-muted/65 min-h-[96px] w-full resize-y border-0 bg-transparent p-0 text-[15.5px] leading-[1.6] font-medium outline-none focus:outline-none sm:text-base',
+              disabled && 'text-text-muted cursor-not-allowed',
+              className,
+            )}
+            {...props}
+          />
+
+          {showCount && maxLength ? (
+            <div
+              className="bg-border-subtle/50 absolute right-0 bottom-0 left-0 h-[2.5px]"
+              aria-hidden="true"
+            >
+              <div
+                className={cn(
+                  'h-full transition-all duration-150',
+                  ratio >= 95 ? 'bg-warning' : 'bg-brand-primary',
+                )}
+                style={{ width: `${ratio}%` }}
+              />
+            </div>
+          ) : null}
+        </div>
+
+        {hint && !error ? (
+          <p id={hintId} className="text-text-secondary px-1 text-xs leading-relaxed">
             {hint}
           </p>
         ) : null}
 
-        <textarea
-          ref={ref}
-          id={textareaId}
-          name={props.name ?? textareaId}
-          required={required}
-          disabled={disabled}
-          maxLength={maxLength}
-          value={value}
-          defaultValue={defaultValue}
-          onChange={handleChange}
-          aria-invalid={error ? true : undefined}
-          aria-describedby={describedBy}
-          className={cn(
-            'bg-surface text-text-primary placeholder:text-text-muted min-h-[112px] w-full rounded-[var(--radius-sm)] border-[1.5px] px-4 py-3 text-base',
-            'transition-colors duration-150',
-            error
-              ? 'border-error bg-error-bg/40'
-              : hasSuccess
-                ? 'border-success bg-success-bg/30'
-                : 'border-border-strong hover:border-brand-primary',
-            disabled && 'bg-surface-subtle text-text-muted cursor-not-allowed opacity-75',
-            className,
-          )}
-          {...props}
-        />
-
-        <div className="flex items-start justify-between gap-4">
-          <div className="min-w-0 flex-1">
-            <ErrorMessage id={errorId} message={error} />
-            {!error && successText ? (
-              <FieldSuccessMessage id={successId} message={successText} />
-            ) : null}
-          </div>
-          {showCount && maxLength ? (
-            <span className="text-text-secondary shrink-0 text-sm tabular-nums">
-              {formatNumber(charCount, locale)} / {formatNumber(maxLength, locale)}
-            </span>
-          ) : null}
-        </div>
+        <ErrorMessage id={errorId} message={error} className="px-1" />
+        {!error && successText ? (
+          <FieldSuccessMessage id={successId} message={successText} className="px-1" />
+        ) : null}
       </div>
     );
   },

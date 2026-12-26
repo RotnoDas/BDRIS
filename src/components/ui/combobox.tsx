@@ -114,15 +114,20 @@ export function Combobox({
   };
 
   return (
-    <div className={cn('flex flex-col gap-1.5', className)}>
+    <div className={cn('group/field flex min-w-0 flex-col gap-1.5', className)}>
       {label ? (
         <label
           htmlFor={triggerId}
-          className="text-text-primary flex flex-wrap items-baseline gap-1.5 text-base font-semibold"
+          className={cn(
+            'text-text-primary flex flex-wrap items-baseline gap-1.5 text-[15px] leading-snug font-semibold transition-colors duration-150 sm:text-base',
+            error
+              ? 'text-error'
+              : 'group-focus-within/field:text-brand-primary [html[data-contrast=high]_&]:group-focus-within/field:text-white',
+          )}
         >
           <span>{label}</span>
           {required ? (
-            <span className="text-error text-sm font-semibold" aria-hidden="true">
+            <span className="text-error text-sm font-bold" aria-hidden="true">
               *
             </span>
           ) : null}
@@ -131,7 +136,7 @@ export function Combobox({
       ) : null}
 
       {hint ? (
-        <p id={hintId} className="text-text-muted text-sm">
+        <p id={hintId} className="text-text-secondary text-xs leading-relaxed sm:text-sm">
           {hint}
         </p>
       ) : null}
@@ -141,6 +146,8 @@ export function Combobox({
           <PopoverPrimitive.Trigger asChild>
             <button
               id={triggerId}
+              data-form-control="true"
+              data-filled={selectedOption ? 'true' : undefined}
               type="button"
               role="combobox"
               aria-expanded={open}
@@ -149,20 +156,20 @@ export function Combobox({
               aria-describedby={describedBy}
               disabled={disabled}
               className={cn(
-                'bg-surface flex min-h-[48px] w-full items-center justify-between gap-2 rounded-[var(--radius-sm)] border-[1.5px] px-4 py-2.5 text-left text-base',
-                'transition-colors duration-150',
-                selectedOption ? 'text-text-primary' : 'text-text-muted',
-                error
-                  ? 'border-error bg-error-bg/40'
-                  : 'border-border-strong hover:border-brand-primary',
-                disabled && 'bg-surface-subtle cursor-not-allowed opacity-75',
+                'bdris-field-well flex min-h-[54px] w-full cursor-pointer items-center justify-between gap-2 rounded-[12px] border-[1.5px] px-4 py-3 text-left text-base',
+                'transition-[border-color,box-shadow,background-color] duration-150',
+                selectedOption ? 'text-text-primary font-medium' : 'text-text-muted/75',
+                error && 'border-error bg-error-bg/35',
+                disabled && 'bg-surface-subtle cursor-not-allowed opacity-75 shadow-none',
                 selectedOption && !disabled && 'pr-16',
               )}
             >
               <span className="truncate">
                 {selectedOption ? selectedOption.label : (placeholder ?? t('placeholder'))}
               </span>
-              <ChevronsUpDown className="text-text-secondary h-4 w-4 shrink-0" aria-hidden="true" />
+              <span className="bg-brand-tint/75 text-brand-primary flex h-7 w-7 shrink-0 items-center justify-center rounded-[7px]">
+                <ChevronsUpDown className="h-4 w-4 shrink-0" aria-hidden="true" />
+              </span>
             </button>
           </PopoverPrimitive.Trigger>
 
@@ -171,7 +178,7 @@ export function Combobox({
               type="button"
               onClick={handleClear}
               aria-label={t('clearAria')}
-              className="text-text-muted hover:bg-surface-subtle hover:text-text-primary absolute right-9 flex h-8 w-8 items-center justify-center rounded-full"
+              className="text-text-muted hover:bg-surface-subtle hover:text-text-primary absolute right-9 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full transition-colors"
             >
               <X className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -182,7 +189,7 @@ export function Combobox({
           <PopoverPrimitive.Content
             align="start"
             sideOffset={6}
-            className="border-border-subtle bg-surface text-text-primary z-50 w-[var(--radix-popover-trigger-width)] rounded-[var(--radius-md)] border p-2 shadow-[var(--shadow-md)]"
+            className="bdris-popover-motion border-brand-tint-border bg-surface text-text-primary z-50 w-[var(--radix-popover-trigger-width)] rounded-[12px] border p-2 shadow-[0_12px_30px_rgba(0,63,50,0.14)]"
           >
             <div className="relative mb-2 flex items-center">
               <Search

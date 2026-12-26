@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { ChevronRight, MapPin } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import type { Locale } from '@/i18n/config';
 import { cn } from '@/lib/cn';
@@ -81,8 +82,61 @@ export function AddressCascade({
     [selectedUpazila, locale],
   );
 
+  const selectedCountry = React.useMemo(
+    () => COUNTRIES.find((c) => c.id === value.country),
+    [value.country],
+  );
+
+  const selectedUnion = React.useMemo(
+    () => selectedUpazila?.unions.find((u) => u.id === value.union),
+    [selectedUpazila, value.union],
+  );
+
+  const breadcrumbParts = React.useMemo(() => {
+    const parts: string[] = [];
+    if (selectedCountry) parts.push(selectedCountry[locale]);
+    if (isBangladesh) {
+      if (selectedDivision) parts.push(selectedDivision[locale]);
+      if (selectedDistrict) parts.push(selectedDistrict[locale]);
+      if (selectedUpazila) parts.push(selectedUpazila[locale]);
+      if (selectedUnion) parts.push(selectedUnion[locale]);
+    } else if (value.division.trim()) {
+      parts.push(value.division.trim());
+    }
+    return parts;
+  }, [
+    isBangladesh,
+    locale,
+    selectedCountry,
+    selectedDivision,
+    selectedDistrict,
+    selectedUpazila,
+    selectedUnion,
+    value.division,
+  ]);
+
   return (
-    <div className={cn('grid gap-4 md:grid-cols-2', className)}>
+    <div className={cn('space-y-4', className)}>
+      {breadcrumbParts.length > 1 ? (
+        <div
+          aria-live="polite"
+          className="bdris-field-msg border-brand-tint-border bg-brand-tint/45 text-brand-primary flex flex-wrap items-center gap-1 rounded-[10px] border px-3 py-2 text-xs font-semibold sm:text-sm [html[data-contrast=high]_&]:text-white"
+        >
+          <MapPin className="mr-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          {breadcrumbParts.map((part, idx) => (
+            <React.Fragment key={`${part}-${idx}`}>
+              {idx > 0 ? (
+                <ChevronRight className="text-brand-primary/60 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              ) : null}
+              <span className={idx === breadcrumbParts.length - 1 ? 'font-bold' : 'opacity-85'}>
+                {part}
+              </span>
+            </React.Fragment>
+          ))}
+        </div>
+      ) : null}
+
+      <div className="grid gap-4 md:grid-cols-2">
       <Select
         id={`${idPrefix}-country`}
         label={t('country')}
@@ -232,6 +286,7 @@ export function AddressCascade({
         error={errors.villageEn}
         onChange={(e) => onChange({ ...value, villageEn: e.target.value })}
       />
+      </div>
     </div>
   );
 }

@@ -30,7 +30,7 @@ export const Checkbox = React.forwardRef<
 
   return (
     <div className={cn('flex flex-col gap-1', className)}>
-      <div className="flex items-start gap-3 py-1">
+      <div className="group/check -mx-2 flex items-start gap-3 rounded-[10px] px-2 py-1.5 transition-colors duration-150 hover:bg-[#EDF5F1]/80 [html[data-contrast=high]_&]:hover:bg-white/10">
         <CheckboxPrimitive.Root
           ref={ref}
           id={checkboxId}
@@ -38,19 +38,20 @@ export const Checkbox = React.forwardRef<
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy}
           className={cn(
-            'peer bg-surface mt-0.5 flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-[6px] border-2 transition-colors duration-150',
-            'data-[state=checked]:border-brand-primary data-[state=checked]:bg-brand-primary data-[state=checked]:text-on-brand',
+            'peer bg-surface mt-0.5 flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-[7px] border-2 shadow-[inset_0_1px_2px_rgba(23,43,36,0.06)] transition-[border-color,background-color,box-shadow,transform] duration-150',
+            'data-[state=checked]:border-brand-primary data-[state=checked]:bg-brand-primary data-[state=checked]:text-on-brand data-[state=checked]:shadow-[0_2px_8px_rgba(0,88,68,0.28)]',
             'data-[state=indeterminate]:border-brand-primary data-[state=indeterminate]:bg-brand-primary data-[state=indeterminate]:text-on-brand',
+            'active:scale-95',
             error
-              ? 'border-error'
+              ? 'border-error bg-error-bg/25'
               : hasSuccess
                 ? 'border-success'
-                : 'border-border-strong hover:border-brand-primary',
-            disabled && 'cursor-not-allowed opacity-55',
+                : 'border-border-strong/90 group-hover/check:border-brand-primary group-hover/check:bg-brand-tint/45',
+            disabled && 'cursor-not-allowed opacity-55 shadow-none',
           )}
           {...props}
         >
-          <CheckboxPrimitive.Indicator className="flex items-center justify-center">
+          <CheckboxPrimitive.Indicator className="bdris-check-pop flex items-center justify-center">
             {props.checked === 'indeterminate' ? (
               <Minus className="h-4 w-4 stroke-[2.75]" aria-hidden="true" />
             ) : (
@@ -63,14 +64,14 @@ export const Checkbox = React.forwardRef<
           <label
             htmlFor={checkboxId}
             className={cn(
-              'text-text-primary block cursor-pointer text-base font-medium',
+              'text-text-primary group-hover/check:text-brand-primary block cursor-pointer text-[15px] leading-snug font-semibold transition-colors duration-150 sm:text-base [html[data-contrast=high]_&]:group-hover/check:text-white',
               disabled && 'cursor-not-allowed opacity-65',
             )}
           >
             {label}
           </label>
           {description ? (
-            <p id={descId} className="text-text-secondary mt-0.5 text-sm">
+            <p id={descId} className="text-text-secondary mt-0.5 text-xs leading-relaxed sm:text-sm">
               {description}
             </p>
           ) : null}

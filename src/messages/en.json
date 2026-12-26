@@ -48,6 +48,8 @@
     "continue": "Continue",
     "previous": "Previous step",
     "search": "Search",
+    "copy": "Copy",
+    "copied": "Copied",
     "clear": "Clear",
     "loading": "Loading...",
     "required": "Required",

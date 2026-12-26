@@ -206,10 +206,10 @@ export function recordDemoApplication(item: DemoApplicationItem): void {
   for (const listener of appsListeners) listener();
 }
 
+const SERVER_SEEDED_APPS: DemoApplicationItem[] = [...SEEDED_DEMO_APPLICATIONS];
+
 export function useDemoApplications(): DemoApplicationItem[] {
-  return React.useSyncExternalStore(subscribeApps, getAppsSnapshot, () => [
-    ...SEEDED_DEMO_APPLICATIONS,
-  ]);
+  return React.useSyncExternalStore(subscribeApps, getAppsSnapshot, () => SERVER_SEEDED_APPS);
 }
 
 const DRAFT_KEYS: readonly {

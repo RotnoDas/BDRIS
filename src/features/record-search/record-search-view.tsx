@@ -2,15 +2,25 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { FileEdit, FileSearch, Printer, RotateCcw, Search, ShieldCheck } from 'lucide-react';
+import {
+  Baby,
+  FileEdit,
+  FileSearch,
+  HeartHandshake,
+  Printer,
+  RotateCcw,
+  Search,
+  ShieldCheck,
+  Sparkles,
+  User,
+} from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { AccessibleDateInput, parseIsoDate } from '@/components/ui/accessible-date-input';
-import { Alert, ErrorSummary, type ErrorSummaryItem } from '@/components/ui/alert';
+import { ErrorSummary, type ErrorSummaryItem } from '@/components/ui/alert';
+import { Breadcrumb } from '@/components/ui/breadcrumb';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Input } from '@/components/ui/input';
-import { PageHeader } from '@/components/ui/page-header';
 import { SegmentedNumberInput } from '@/components/ui/segmented-number-input';
 import { Select } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -219,7 +229,13 @@ export function RecordSearchView({ initialRecordType = 'birth' }: RecordSearchVi
     setSearchMode('details');
     setDistrict('all');
     setDateIso('');
-    const sampleTerm = isBirth ? (locale === 'bn' ? 'রহমান' : 'Nusrat') : locale === 'bn' ? 'করিম' : 'Karim';
+    const sampleTerm = isBirth
+      ? locale === 'bn'
+        ? 'রহমান'
+        : 'Nusrat'
+      : locale === 'bn'
+        ? 'করিম'
+        : 'Karim';
     setNameQuery(sampleTerm);
     runSearch(recordType, 'details', '', sampleTerm, '', 'all');
   };
@@ -253,87 +269,133 @@ export function RecordSearchView({ initialRecordType = 'birth' }: RecordSearchVi
 
   return (
     <div className="pb-16">
-      <PageHeader
-        breadcrumbs={[
-          { label: tCommon('home'), href: '/' },
-          {
-            label: isBirth ? tNav('birthService') : tNav('deathService'),
-            href: isBirth ? '/services/birth' : '/services/death',
-          },
-          { label: isBirth ? t('birthTitle') : t('deathTitle') },
-        ]}
-        title={isBirth ? t('birthTitle') : t('deathTitle')}
-        lead={isBirth ? t('birthLead') : t('deathLead')}
-      />
+      {/* Breadcrumb Bar */}
+      <div className="no-print border-border-subtle bg-surface border-b">
+        <div className="bdris-container">
+          <Breadcrumb
+            items={[
+              { label: tCommon('home'), href: '/' },
+              {
+                label: isBirth ? tNav('birthService') : tNav('deathService'),
+                href: isBirth ? '/services/birth' : '/services/death',
+              },
+              { label: isBirth ? t('birthTitle') : t('deathTitle') },
+            ]}
+          />
+        </div>
+      </div>
 
-      <div className="bdris-container mt-8 space-y-6">
-        <Alert variant="info" title={t('privacyTitle')} description={t('privacyBody')} />
-
-        {errorItems.length > 0 ? <ErrorSummary items={errorItems} /> : null}
-
-        <Card accentTop variant="elevated">
-          <CardHeader className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <CardTitle as="h2">{t('searchCardTitle')}</CardTitle>
-              <div
-                role="group"
-                aria-label={t('searchCardTitle')}
-                className="border-border-subtle bg-surface-subtle inline-flex rounded-[var(--radius-sm)] border p-1"
-              >
-                {(['birth', 'death'] as const).map((kind) => {
-                  const active = recordType === kind;
-                  return (
-                    <button
-                      key={kind}
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() => {
-                        setRecordType(kind);
-                        setHasSearched(false);
-                        setResults([]);
-                        setErrors({});
-                      }}
-                      className={cn(
-                        'min-h-[40px] cursor-pointer rounded-[6px] px-3.5 py-1.5 text-sm font-semibold transition-colors',
-                        active
-                          ? 'bg-surface text-brand-primary shadow-[var(--shadow-xs)] [html[data-contrast=high]_&]:bg-brand-primary [html[data-contrast=high]_&]:text-[#080D0B]'
-                          : 'text-text-secondary hover:text-text-primary',
-                      )}
-                    >
-                      {kind === 'birth' ? t('tabBirth') : t('tabDeath')}
-                    </button>
-                  );
-                })}
+      {/* Sovereign Deep-Emerald Registry Search Header */}
+      <section className="no-print nakshi-pattern-dark bg-brand-dark border-b-[3px] border-[#B8892B]/65 text-white [html[data-contrast=high]_&]:border-white">
+        <div className="bdris-container pt-7 pb-14 md:pt-9 md:pb-16">
+          <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+            <div className="max-w-2xl space-y-2.5">
+              <div className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-semibold text-white/95">
+                <span aria-hidden="true" className="bg-accent-red h-2 w-2 shrink-0 rounded-full" />
+                <span>{tCommon('conceptNote')}</span>
               </div>
+              <h1 className="heading-display text-white">
+                {isBirth ? t('birthTitle') : t('deathTitle')}
+              </h1>
+              <p className="max-w-[62ch] text-sm leading-relaxed text-white/88 sm:text-base">
+                {isBirth ? t('birthLead') : t('deathLead')}
+              </p>
             </div>
 
-            <div className="flex flex-wrap gap-2">
-              <Button
+            {/* Frosted Birth / Death Registry Switcher inside Hero */}
+            <div
+              role="group"
+              aria-label={t('searchCardTitle')}
+              className="inline-flex shrink-0 self-start rounded-[12px] border border-white/20 bg-black/25 p-1 lg:self-end"
+            >
+              {(['birth', 'death'] as const).map((kind) => {
+                const active = recordType === kind;
+                const Icon = kind === 'birth' ? Baby : HeartHandshake;
+                return (
+                  <button
+                    key={kind}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => {
+                      setRecordType(kind);
+                      setHasSearched(false);
+                      setResults([]);
+                      setErrors({});
+                    }}
+                    className={cn(
+                      'inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-[9px] px-3.5 text-xs font-bold transition-colors sm:text-sm',
+                      active
+                        ? 'bg-white text-[#003F32] shadow-xs'
+                        : 'text-white/85 hover:bg-white/10 hover:text-white',
+                    )}
+                  >
+                    <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span>{kind === 'birth' ? t('tabBirth') : t('tabDeath')}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Overlapping Elevated Registry Search Console */}
+      <div className="bdris-container relative z-10 -mt-9 space-y-6">
+        {errorItems.length > 0 ? <ErrorSummary items={errorItems} /> : null}
+
+        <div className="border-brand-tint-border/90 bg-surface overflow-hidden rounded-[18px] border shadow-[0_12px_36px_-10px_rgba(0,63,50,0.14)] [html[data-contrast=high]_&]:border-white">
+          <div
+            aria-hidden="true"
+            className="h-1 w-full bg-gradient-to-r from-[#005844] via-[#087A60] to-[#B8892B]"
+          />
+
+          <div className="nakshi-pattern border-border-subtle bg-[#EFF7F3] flex flex-wrap items-center justify-between gap-3 border-b px-5 py-4 sm:px-6 [html[data-contrast=high]_&]:bg-[#101916]">
+            <div className="flex items-center gap-2.5">
+              <span className="bg-brand-primary text-on-brand flex h-10 w-10 shrink-0 items-center justify-center rounded-[11px]">
+                <FileSearch className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <h2 className="text-text-primary font-serif text-lg font-bold sm:text-xl">
+                {t('searchCardTitle')}
+              </h2>
+            </div>
+
+            <div className="border-brand-tint-border/80 bg-surface inline-flex gap-1 rounded-[10px] border p-1">
+              <button
                 type="button"
-                size="sm"
-                variant={searchMode === 'number' ? 'primary' : 'outline'}
+                aria-pressed={searchMode === 'number'}
                 onClick={() => {
                   setSearchMode('number');
                   setErrors({});
                 }}
+                className={cn(
+                  'min-h-[38px] cursor-pointer rounded-[8px] px-3 text-xs font-bold transition-colors sm:text-sm',
+                  searchMode === 'number'
+                    ? 'bg-brand-primary text-on-brand shadow-xs'
+                    : 'text-text-secondary hover:text-brand-primary',
+                )}
               >
                 {t('modeByNumber')}
-              </Button>
-              <Button
+              </button>
+              <button
                 type="button"
-                size="sm"
-                variant={searchMode === 'details' ? 'primary' : 'outline'}
+                aria-pressed={searchMode === 'details'}
                 onClick={() => {
                   setSearchMode('details');
                   setErrors({});
                 }}
+                className={cn(
+                  'min-h-[38px] cursor-pointer rounded-[8px] px-3 text-xs font-bold transition-colors sm:text-sm',
+                  searchMode === 'details'
+                    ? 'bg-brand-primary text-on-brand shadow-xs'
+                    : 'text-text-secondary hover:text-brand-primary',
+                )}
               >
                 {t('modeByDetails')}
-              </Button>
+              </button>
             </div>
-          </CardHeader>
+          </div>
 
-          <CardContent className="space-y-5">
+          <div className="p-5 sm:p-6">
             <form onSubmit={handleSubmit} noValidate className="space-y-5">
               {searchMode === 'number' ? (
                 <SegmentedNumberInput
@@ -354,11 +416,12 @@ export function RecordSearchView({ initialRecordType = 'birth' }: RecordSearchVi
                   }}
                 />
               ) : (
-                <div className="grid gap-5 md:grid-cols-3">
+                <div className="grid gap-4 md:grid-cols-3">
                   <Input
                     id="search-name"
                     label={t('nameLabel')}
                     placeholder={t('namePh')}
+                    startAddon={<User className="h-4 w-4" aria-hidden="true" />}
                     value={nameQuery}
                     error={errors['search-name']}
                     onChange={(e) => {
@@ -392,37 +455,52 @@ export function RecordSearchView({ initialRecordType = 'birth' }: RecordSearchVi
               )}
 
               <div className="flex flex-wrap items-center gap-3">
-                <Button type="submit" loading={isSearching}>
+                <Button
+                  type="submit"
+                  loading={isSearching}
+                  className="min-h-[50px] rounded-[12px] px-6 text-base"
+                >
                   {!isSearching ? <Search className="h-4 w-4" aria-hidden="true" /> : null}
                   <span>{isSearching ? tCommon('loading') : t('searchBtn')}</span>
                 </Button>
-                <Button type="button" variant="outline" onClick={handleReset}>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={handleReset}
+                  className="min-h-[50px] rounded-[12px]"
+                >
                   <RotateCcw className="h-4 w-4" aria-hidden="true" />
                   <span>{t('resetBtn')}</span>
                 </Button>
-                <div className="border-border-subtle flex flex-wrap gap-2 sm:ml-auto">
+                <div className="flex flex-wrap gap-2 sm:ml-auto">
                   <Button type="button" size="sm" variant="secondary" onClick={handleDemoNumber}>
-                    {t('demoByNumberBtn')}
+                    <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>{t('demoByNumberBtn')}</span>
                   </Button>
                   <Button type="button" size="sm" variant="outline" onClick={handleDemoBrowse}>
-                    {t('demoByNameBtn')}
+                    <span>{t('demoByNameBtn')}</span>
                   </Button>
                 </div>
               </div>
             </form>
-          </CardContent>
-        </Card>
+          </div>
+
+          <div className="border-border-subtle bg-[#F4F9F7] border-t px-5 py-3 text-xs text-text-secondary sm:px-6 [html[data-contrast=high]_&]:bg-[#101916]">
+            <strong className="text-brand-primary mr-1.5 [html[data-contrast=high]_&]:text-white">
+              {t('privacyTitle')}:
+            </strong>
+            <span>{t('privacyBody')}</span>
+          </div>
+        </div>
 
         {/* Results Region */}
         <div aria-live="polite" aria-busy={isSearching || undefined} className="space-y-4">
           {isSearching ? (
-            <Card>
-              <CardContent className="space-y-3 p-6">
-                <Skeleton variant="text" className="w-1/3" />
-                <Skeleton className="h-12 w-full" />
-                <Skeleton className="h-12 w-full" />
-              </CardContent>
-            </Card>
+            <div className="border-border-subtle bg-surface space-y-3 rounded-[18px] border p-6 shadow-xs">
+              <Skeleton variant="text" className="w-1/3" />
+              <Skeleton className="h-12 w-full rounded-[10px]" />
+              <Skeleton className="h-12 w-full rounded-[10px]" />
+            </div>
           ) : hasSearched && results.length === 0 ? (
             <EmptyState
               icon={FileSearch}
@@ -440,14 +518,15 @@ export function RecordSearchView({ initialRecordType = 'birth' }: RecordSearchVi
               }
             />
           ) : hasSearched ? (
-            <Card accentTop>
-              <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
-                <CardTitle as="h2">
+            <div className="border-brand-tint-border/90 bg-surface overflow-hidden rounded-[18px] border shadow-[0_12px_36px_-10px_rgba(0,63,50,0.12)] [html[data-contrast=high]_&]:border-white">
+              <div className="nakshi-pattern-dark bg-brand-dark flex flex-wrap items-center justify-between gap-2 px-5 py-4 text-white sm:px-6">
+                <h2 className="font-serif text-lg font-bold text-white sm:text-xl">
                   {t('resultsHeading', { count: formatNumber(results.length, locale) })}
-                </CardTitle>
+                </h2>
                 <StatusBadge variant="demo" />
-              </CardHeader>
-              <CardContent className="p-0 sm:p-4">
+              </div>
+
+              <div className="p-3 sm:p-5">
                 <Table>
                   <TableHeader>
                     <TableRow>
@@ -481,9 +560,7 @@ export function RecordSearchView({ initialRecordType = 'birth' }: RecordSearchVi
                         <TableCell>
                           <div className="flex flex-wrap gap-2">
                             <Button asChild size="sm" variant="primary">
-                              <Link
-                                href={`/verify?tab=${rec.kind}&reg=${rec.regNumber}&date=${rec.eventDateIso}`}
-                              >
+                              <Link href={`/verify?tab=${rec.kind}`}>
                                 <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
                                 <span>{t('actionVerify')}</span>
                               </Link>
@@ -506,8 +583,8 @@ export function RecordSearchView({ initialRecordType = 'birth' }: RecordSearchVi
                     ))}
                   </TableBody>
                 </Table>
-              </CardContent>
-            </Card>
+              </div>
+            </div>
           ) : null}
         </div>
       </div>

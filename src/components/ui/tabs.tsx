@@ -18,10 +18,10 @@ export const TabsList = React.forwardRef<
   <TabsPrimitive.List
     ref={ref}
     className={cn(
-      'flex flex-wrap items-center gap-1',
+      'flex flex-wrap items-center gap-1.5',
       variant === 'underline'
-        ? 'border-border-subtle border-b'
-        : 'border-border-subtle bg-surface-subtle inline-flex rounded-[var(--radius-md)] border p-1',
+        ? 'border-brand-tint-border/80 bg-[#EDF5F1] rounded-[12px] border p-1.5 [html[data-contrast=high]_&]:border-white [html[data-contrast=high]_&]:bg-[#101916]'
+        : 'border-border-subtle bg-[#EDF5F1] inline-flex rounded-[12px] border p-1 [html[data-contrast=high]_&]:border-white [html[data-contrast=high]_&]:bg-[#101916]',
       className,
     )}
     {...props}
@@ -42,11 +42,11 @@ export const TabsTrigger = React.forwardRef<
   <TabsPrimitive.Trigger
     ref={ref}
     className={cn(
-      'inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-2 px-4 py-2 text-base font-semibold transition-colors duration-150',
+      'inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-2 rounded-[9px] px-4 py-2 text-[15px] font-semibold transition-[background-color,color,box-shadow] duration-150',
       'disabled:pointer-events-none disabled:opacity-50',
       variant === 'underline'
-        ? 'text-text-secondary hover:text-brand-primary data-[state=active]:border-brand-primary data-[state=active]:text-brand-primary relative -mb-px border-b-[3px] border-transparent'
-        : 'text-text-secondary hover:text-text-primary data-[state=active]:bg-surface data-[state=active]:text-brand-primary rounded-[6px] data-[state=active]:shadow-[var(--shadow-xs)]',
+        ? 'text-text-secondary hover:bg-surface/65 hover:text-brand-primary data-[state=active]:bg-brand-primary data-[state=active]:text-on-brand data-[state=active]:shadow-[0_4px_12px_rgba(0,88,68,0.22)]'
+        : 'text-text-secondary hover:text-text-primary data-[state=active]:bg-surface data-[state=active]:text-brand-primary data-[state=active]:shadow-[0_2px_8px_rgba(0,63,50,0.1)]',
       className,
     )}
     {...props}

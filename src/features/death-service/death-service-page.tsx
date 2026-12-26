@@ -263,6 +263,7 @@ export function DeathServicePage() {
         breadcrumbs={[{ label: tCommon('home'), href: '/' }, { label: t('breadcrumb') }]}
         title={t('hero.title')}
         lead={t('hero.lead')}
+        className="pb-6"
         actions={
           <div className="flex flex-wrap gap-3">
             <Button
@@ -290,7 +291,7 @@ export function DeathServicePage() {
         }
       />
 
-      <div className="bdris-container mt-8 grid items-start gap-8 lg:grid-cols-12">
+      <div className="bdris-container relative z-10 -mt-8 grid items-start gap-7 lg:grid-cols-12">
         {/* Main Column */}
         <div className="space-y-10 lg:col-span-8">
           <Alert

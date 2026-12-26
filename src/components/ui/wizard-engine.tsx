@@ -492,38 +492,38 @@ export function WizardShell<TData>({
         </div>
       </div>
 
-      {/* Wizard Header & Progress Rail */}
-      <section className="no-print nakshi-pattern border-border-subtle bg-surface border-b">
+      {/* Sovereign Deep-Emerald Wizard Header Banner + Floating Stepper Rail */}
+      <section className="no-print nakshi-pattern-dark bg-brand-dark border-b-[3px] border-[#B8892B]/70 text-white [html[data-contrast=high]_&]:border-white">
         <div className="bdris-container py-6 md:py-7">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="max-w-3xl space-y-2">
               <div className="flex flex-wrap items-center gap-2 text-xs">
-                <span className="border-brand-tint-border bg-brand-tint text-brand-primary inline-flex items-center gap-1.5 rounded-[6px] border px-2.5 py-1 font-semibold">
+                <span className="inline-flex items-center gap-1.5 rounded-[6px] border border-white/20 bg-white/10 px-2.5 py-1 font-semibold text-white">
                   <span aria-hidden="true" className="bg-accent-red h-1.5 w-1.5 rounded-full" />
                   <span>{tCommon('conceptNote')}</span>
                 </span>
                 {!isConfirmationStep && wizard.remainingMinutes > 0 ? (
-                  <span className="border-border-subtle bg-canvas text-text-secondary inline-flex items-center gap-1.5 rounded-[6px] border px-2.5 py-1 font-semibold tabular-nums">
-                    <Clock className="text-brand-primary h-3.5 w-3.5" aria-hidden="true" />
+                  <span className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#E5C77B]/45 bg-[#E5C77B]/15 px-2.5 py-1 font-semibold text-[#F6E4B0] tabular-nums [html[data-contrast=high]_&]:border-white [html[data-contrast=high]_&]:text-white">
+                    <Clock className="h-3.5 w-3.5" aria-hidden="true" />
                     {t('timeEstimate', {
                       minutes: formatNumber(wizard.remainingMinutes, locale),
                     })}
                   </span>
                 ) : null}
               </div>
-              <h1 className="heading-display text-brand-primary [html[data-contrast=high]_&]:text-white">
-                {pageTitle}
-              </h1>
-              <p className="text-text-secondary max-w-[65ch] text-sm sm:text-base">{pageLead}</p>
+              <h1 className="heading-display text-white">{pageTitle}</h1>
+              <p className="max-w-[65ch] text-sm leading-relaxed text-white/88 sm:text-base">
+                {pageLead}
+              </p>
             </div>
 
-            {/* Personal vs Shared Device Privacy Mode + Clear Draft Control */}
+            {/* Frosted Sovereign Device Privacy Mode + Clear Draft Control */}
             {!isConfirmationStep ? (
               <div className="flex flex-col items-start gap-2 sm:items-end">
                 <div
                   role="group"
                   aria-label={t('deviceModeLabel')}
-                  className="border-border-subtle bg-canvas inline-flex items-center gap-1 rounded-[8px] border p-1"
+                  className="inline-flex items-center gap-1 rounded-[10px] border border-white/20 bg-black/25 p-1"
                 >
                   <button
                     type="button"
@@ -531,8 +531,8 @@ export function WizardShell<TData>({
                     onClick={() => wizard.setDeviceMode('personal')}
                     className={
                       wizard.deviceMode === 'personal'
-                        ? 'bg-brand-primary text-on-brand inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-[6px] px-2.5 text-xs font-bold transition-colors'
-                        : 'text-text-secondary hover:text-text-primary inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-[6px] px-2.5 text-xs font-semibold transition-colors'
+                        ? 'inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-[7px] bg-white px-3 text-xs font-bold text-[#003F32] shadow-xs transition-colors'
+                        : 'inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-[7px] px-3 text-xs font-semibold text-white/85 transition-colors hover:bg-white/10 hover:text-white'
                     }
                   >
                     <Laptop className="h-3.5 w-3.5" aria-hidden="true" />
@@ -544,8 +544,8 @@ export function WizardShell<TData>({
                     onClick={() => wizard.setDeviceMode('shared')}
                     className={
                       wizard.deviceMode === 'shared'
-                        ? 'bg-warning text-white inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-[6px] px-2.5 text-xs font-bold transition-colors [html[data-contrast=high]_&]:bg-white [html[data-contrast=high]_&]:text-black'
-                        : 'text-text-secondary hover:text-text-primary inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-[6px] px-2.5 text-xs font-semibold transition-colors'
+                        ? 'inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-[7px] bg-[#E5BE68] px-3 text-xs font-bold text-[#1B1606] shadow-xs transition-colors'
+                        : 'inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-[7px] px-3 text-xs font-semibold text-white/85 transition-colors hover:bg-white/10 hover:text-white'
                     }
                   >
                     <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />
@@ -558,7 +558,7 @@ export function WizardShell<TData>({
                     <div
                       role="status"
                       aria-live="polite"
-                      className="border-warning-border bg-warning-bg text-warning inline-flex min-h-[34px] items-center gap-1.5 rounded-[6px] border px-2.5 py-1 text-xs font-semibold"
+                      className="inline-flex min-h-[32px] items-center gap-1.5 rounded-[7px] border border-[#E5BE68]/50 bg-[#E5BE68]/15 px-2.5 py-1 text-xs font-semibold text-[#F8E7B9]"
                     >
                       <ShieldAlert className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                       <span>{t('sharedNoSaveNotice')}</span>
@@ -567,7 +567,7 @@ export function WizardShell<TData>({
                     <div
                       role="status"
                       aria-live="polite"
-                      className="border-success-border bg-success-bg text-success inline-flex min-h-[34px] items-center gap-1.5 rounded-[6px] border px-2.5 py-1 text-xs font-semibold"
+                      className="inline-flex min-h-[32px] items-center gap-1.5 rounded-[7px] border border-emerald-300/40 bg-emerald-400/15 px-2.5 py-1 text-xs font-semibold text-emerald-100"
                     >
                       <Save className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>{t('draftSaved')}</span>
@@ -577,7 +577,7 @@ export function WizardShell<TData>({
                     <button
                       type="button"
                       onClick={wizard.discardDraft}
-                      className="border-border-subtle bg-surface text-text-secondary hover:border-error hover:bg-error-bg hover:text-error inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-[6px] border px-2.5 py-1 text-xs font-semibold transition-colors"
+                      className="inline-flex min-h-[32px] cursor-pointer items-center gap-1.5 rounded-[7px] border border-white/25 bg-white/10 px-2.5 py-1 text-xs font-semibold text-white transition-colors hover:border-rose-300/60 hover:bg-rose-500/25"
                     >
                       <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>{t('clearDraftBtn')}</span>
@@ -587,16 +587,18 @@ export function WizardShell<TData>({
               </div>
             ) : null}
           </div>
-
-          {/* Stepper Progress */}
-          <div className="mt-6">
-            <Stepper
-              steps={stepperItems}
-              onStepClick={isConfirmationStep ? undefined : wizard.goToStep}
-            />
-          </div>
         </div>
       </section>
+
+      {/* Crisp Elevated Stepper Ribbon */}
+      <div className="no-print border-border-subtle bg-surface border-b shadow-[0_2px_10px_rgba(0,63,50,0.04)]">
+        <div className="bdris-container py-4">
+          <Stepper
+            steps={stepperItems}
+            onStepClick={isConfirmationStep ? undefined : wizard.goToStep}
+          />
+        </div>
+      </div>
 
       <div className="bdris-container mt-7 space-y-6">
         {/* Resume Draft Banner */}
@@ -654,22 +656,32 @@ export function WizardShell<TData>({
               </div>
             ) : null}
 
-            {/* Step Title Header */}
+            {/* Clean Sovereign Step Header Ribbon (Zero Double-Card Nesting) */}
             {!isConfirmationStep ? (
-              <div className="no-print border-border-subtle flex flex-col gap-3 border-b pb-4 sm:flex-row sm:items-start sm:justify-between">
-                <div className="min-w-0 flex-1 space-y-1">
-                  <p className="text-brand-secondary text-xs font-bold tracking-wider uppercase tabular-nums sm:text-sm">
-                    {t('stepCounter', {
-                      current: formatNumber(wizard.stepIndex + 1, locale),
-                      total: formatNumber(steps.length, locale),
-                    })}
-                  </p>
-                  <h2 className="heading-section text-text-primary">{wizard.currentStep.title}</h2>
-                  {wizard.currentStep.description ? (
-                    <p className="text-text-secondary max-w-[65ch] text-sm sm:text-base">
-                      {wizard.currentStep.description}
+              <div className="no-print border-brand-tint-border/80 bg-surface flex flex-col gap-3 rounded-[14px] border border-l-4 border-l-brand-primary px-4 py-4 shadow-[0_2px_10px_rgba(0,63,50,0.04)] sm:flex-row sm:items-center sm:justify-between sm:px-5">
+                <div className="flex min-w-0 flex-1 items-start gap-3.5">
+                  <span
+                    aria-hidden="true"
+                    className="bg-brand-primary text-on-brand ring-brand-tint mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] font-serif text-base font-bold tabular-nums shadow-[0_3px_10px_rgba(0,88,68,0.22)] ring-4"
+                  >
+                    {formatNumber(wizard.stepIndex + 1, locale)}
+                  </span>
+                  <div className="min-w-0 flex-1 space-y-0.5">
+                    <p className="text-brand-secondary text-xs font-bold tracking-wider uppercase tabular-nums">
+                      {t('stepCounter', {
+                        current: formatNumber(wizard.stepIndex + 1, locale),
+                        total: formatNumber(steps.length, locale),
+                      })}
                     </p>
-                  ) : null}
+                    <h2 className="font-serif text-xl leading-snug font-bold text-text-primary sm:text-2xl">
+                      {wizard.currentStep.title}
+                    </h2>
+                    {wizard.currentStep.description ? (
+                      <p className="text-text-secondary max-w-[65ch] text-sm leading-relaxed">
+                        {wizard.currentStep.description}
+                      </p>
+                    ) : null}
+                  </div>
                 </div>
 
                 {onFillStepDemo ? (
@@ -677,7 +689,7 @@ export function WizardShell<TData>({
                     size="sm"
                     variant="secondary"
                     onClick={onFillStepDemo}
-                    className="shrink-0 self-start"
+                    className="shrink-0 self-start sm:self-center"
                   >
                     <Sparkles className="h-4 w-4" aria-hidden="true" />
                     <span>{t('fillDemoStep')}</span>
@@ -694,9 +706,9 @@ export function WizardShell<TData>({
               {children}
             </FormalMount>
 
-            {/* Zero-Overlap In-Flow Back / Next Action Card across Mobile and Desktop */}
+            {/* Elevated Docked Back / Next Action Bar */}
             {!isConfirmationStep ? (
-              <div className="no-print border-border-subtle bg-surface mt-6 rounded-[var(--radius-lg)] border px-4 py-3.5 shadow-[var(--shadow-xs)] sm:px-6 sm:py-4">
+              <div className="no-print border-brand-tint-border/80 bg-surface rounded-[14px] border px-4 py-3.5 shadow-[0_4px_16px_rgba(0,63,50,0.06)] sm:px-5 sm:py-4">
                 <div className="flex items-center justify-between gap-3">
                   <Button
                     type="button"
@@ -708,9 +720,18 @@ export function WizardShell<TData>({
                     <span>{tCommon('previous')}</span>
                   </Button>
 
+                  <span className="border-brand-tint-border bg-brand-tint/60 text-brand-primary hidden rounded-full border px-3 py-1 text-xs font-bold tabular-nums sm:inline-flex">
+                    {t('stepCounter', {
+                      current: formatNumber(wizard.stepIndex + 1, locale),
+                      total: formatNumber(steps.length, locale),
+                    })}
+                  </span>
+
                   <Button type="button" variant="primary" onClick={wizard.goNext}>
                     <span>
-                      {isReviewStep ? (submitLabel ?? t('submitApplication')) : tCommon('continue')}
+                      {isReviewStep
+                        ? (submitLabel ?? t('submitApplication'))
+                        : tCommon('continue')}
                     </span>
                     <ArrowRight className="h-4 w-4" aria-hidden="true" />
                   </Button>

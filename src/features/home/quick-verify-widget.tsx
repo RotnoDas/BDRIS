@@ -441,8 +441,8 @@ export function QuickVerifyWidget() {
             </div>
           </div>
 
-          {/* Right on Desktop (7 cols), First on Mobile: Clean White Form Card */}
-          <div className="border-border-subtle bg-canvas/55 order-1 flex min-w-0 flex-col justify-between rounded-[12px] border p-4 sm:p-5 lg:order-2 lg:col-span-7">
+          {/* Right on Desktop (7 cols), First on Mobile: Crisp Elevated Form Card */}
+          <div className="border-brand-tint-border/80 bg-surface order-1 flex min-w-0 flex-col justify-between rounded-[14px] border p-4 shadow-[0_3px_16px_rgba(0,63,50,0.05)] sm:p-5 lg:order-2 lg:col-span-7">
             <form onSubmit={handleSubmit} noValidate className="space-y-4">
               {activeTab === 'track' ? (
                 <>
@@ -474,7 +474,7 @@ export function QuickVerifyWidget() {
                     />
                   </div>
 
-                  <div className="grid items-end gap-4 sm:grid-cols-12">
+                  <div className="grid items-start gap-4 sm:grid-cols-12">
                     <AccessibleDateInput
                       id="home-track-dob"
                       name="home-track-dob"
@@ -494,7 +494,7 @@ export function QuickVerifyWidget() {
                       <Button
                         type="submit"
                         disabled={isLoading}
-                        className="min-h-[48px] w-full text-base"
+                        className="min-h-[60px] w-full rounded-[14px] text-base"
                       >
                         {isLoading ? (
                           <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -543,8 +543,10 @@ export function QuickVerifyWidget() {
                         </label>
                         <span
                           className={cn(
-                            'text-xs font-semibold tabular-nums',
-                            regNumber.length === 17 ? 'text-success' : 'text-text-secondary',
+                            'rounded-full border px-2.5 py-0.5 text-xs font-semibold tabular-nums transition-colors',
+                            regNumber.length === 17
+                              ? 'border-success-border bg-success-bg text-success'
+                              : 'border-brand-tint-border bg-brand-tint/60 text-brand-primary',
                           )}
                         >
                           {t('digitCount', { count: formatNumber(regNumber.length, locale) })}
@@ -569,12 +571,13 @@ export function QuickVerifyWidget() {
                           if (errors.number) setErrors((prev) => ({ ...prev, number: undefined }));
                         }}
                         error={errors.number}
+                        success={regNumber.length === 17}
                         aria-required="true"
-                        className="font-mono tabular-nums"
+                        className="font-mono tracking-wider tabular-nums"
                       />
                     </div>
 
-                    <div className="grid items-end gap-4 sm:grid-cols-12">
+                    <div className="grid items-start gap-4 sm:grid-cols-12">
                       <AccessibleDateInput
                         id="quick-verify-date"
                         name="quick-verify-date"
@@ -594,7 +597,7 @@ export function QuickVerifyWidget() {
                         <Button
                           type="submit"
                           disabled={isLoading}
-                          className="min-h-[48px] w-full text-base"
+                          className="min-h-[60px] w-full rounded-[14px] text-base"
                         >
                           {isLoading ? (
                             <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />

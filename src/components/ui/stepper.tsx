@@ -158,12 +158,13 @@ export function Stepper({ steps, onStepClick, className }: StepperProps) {
             <span
               aria-hidden="true"
               className={cn(
-                'flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 text-sm font-bold tabular-nums transition-colors',
-                isCompleted && 'border-brand-primary bg-brand-primary text-on-brand',
+                'flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 text-sm font-bold tabular-nums transition-[border-color,background-color,box-shadow,transform] duration-200',
+                isCompleted &&
+                  'border-brand-primary bg-brand-primary text-on-brand shadow-[0_2px_8px_rgba(0,88,68,0.22)] group-hover:scale-105',
                 isCurrent &&
-                  'border-brand-primary bg-brand-tint text-brand-primary ring-brand-tint-border ring-4',
-                isError && 'border-error bg-error-bg text-error',
-                step.status === 'upcoming' && 'border-border-strong bg-surface text-text-secondary',
+                  'border-brand-primary bg-brand-tint text-brand-primary ring-accent-gold-soft/75 scale-105 shadow-[0_2px_10px_rgba(0,88,68,0.16)] ring-4 [html[data-contrast=high]_&]:ring-white',
+                isError && 'border-error bg-error-bg text-error ring-error-border/50 ring-4',
+                step.status === 'upcoming' && 'border-border-strong/75 bg-surface text-text-secondary',
               )}
             >
               {isCompleted ? (
@@ -213,7 +214,7 @@ export function Stepper({ steps, onStepClick, className }: StepperProps) {
                         <div
                           aria-hidden="true"
                           className={cn(
-                            'mx-2 h-0.5 flex-1 rounded-full',
+                            'mx-2 h-[2.5px] flex-1 rounded-full transition-colors duration-300',
                             isCompleted ? 'bg-brand-primary' : 'bg-border-subtle',
                           )}
                         />
@@ -229,7 +230,7 @@ export function Stepper({ steps, onStepClick, className }: StepperProps) {
                         <div
                           aria-hidden="true"
                           className={cn(
-                            'mx-2 h-0.5 flex-1 rounded-full',
+                            'mx-2 h-[2.5px] flex-1 rounded-full transition-colors duration-300',
                             isCompleted ? 'bg-brand-primary' : 'bg-border-subtle',
                           )}
                         />

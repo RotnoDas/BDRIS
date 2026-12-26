@@ -62,10 +62,11 @@ export function MockPaymentView() {
         breadcrumbs={[{ label: tCommon('home'), href: '/' }, { label: t('pageTitle') }]}
         title={t('pageTitle')}
         lead={t('pageLead')}
+        className="pb-6"
       />
 
-      <div className="bdris-container mt-8 max-w-3xl space-y-6">
-        <Card accentTop className="print-sheet">
+      <div className="bdris-container relative z-10 -mt-8 max-w-3xl space-y-6">
+        <Card accentTop className="print-sheet rounded-[18px] shadow-[0_14px_38px_-10px_rgba(0,63,50,0.16)]">
           <CardHeader>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-3">

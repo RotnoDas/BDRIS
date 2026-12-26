@@ -18,7 +18,10 @@ export function ErrorMessage({ message, children, className, ...props }: ErrorMe
   return (
     <p
       role="alert"
-      className={cn('text-error flex items-start gap-1.5 text-sm leading-snug font-medium', className)}
+      className={cn(
+        'bdris-field-msg text-error flex items-start gap-1.5 text-sm leading-snug font-medium',
+        className,
+      )}
       {...props}
     >
       <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
@@ -47,7 +50,7 @@ export function FieldSuccessMessage({
     <p
       role="status"
       className={cn(
-        'text-success flex items-start gap-1.5 text-sm leading-snug font-medium',
+        'bdris-field-msg text-success flex items-start gap-1.5 text-sm leading-snug font-medium',
         className,
       )}
       {...props}

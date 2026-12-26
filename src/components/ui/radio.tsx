@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import * as RadioGroupPrimitive from '@radix-ui/react-radio-group';
+import { Check } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/cn';
 import { ErrorMessage, FieldSuccessMessage } from './error-message';
@@ -91,32 +92,47 @@ export const RadioGroup = React.forwardRef<
                 key={option.value}
                 htmlFor={itemId}
                 className={cn(
-                  'flex min-h-[44px] cursor-pointer items-start gap-3 transition-colors duration-150',
-                  isCard &&
-                    'border-border-subtle bg-surface hover:border-brand-primary has-[[data-state=checked]]:border-brand-primary has-[[data-state=checked]]:bg-brand-tint/70 rounded-[var(--radius-md)] border-[1.5px] p-4 shadow-[var(--shadow-xs)]',
-                  option.disabled && 'cursor-not-allowed opacity-60',
+                  'group/radio relative flex min-h-[52px] cursor-pointer items-start gap-3.5 overflow-hidden transition-[border-color,background-color,box-shadow,transform] duration-150',
+                  isCard
+                    ? 'border-[#CBE0D8] bg-[#F2F7F5] hover:border-brand-primary hover:bg-surface hover:-translate-y-0.5 hover:shadow-[0_6px_18px_-4px_rgba(0,63,50,0.1)] has-[[data-state=checked]]:border-brand-primary has-[[data-state=checked]]:bg-surface has-[[data-state=checked]]:shadow-[0_8px_24px_-6px_rgba(0,88,68,0.18)] has-[[data-state=checked]]:ring-1 has-[[data-state=checked]]:ring-brand-primary/35 rounded-[14px] border-[1.5px] p-4 [html[data-contrast=high]_&]:border-white [html[data-contrast=high]_&]:bg-[#101916]'
+                    : 'hover:bg-[#EDF5F1] has-[[data-state=checked]]:bg-brand-tint/65 rounded-[10px] px-3 py-2.5',
+                  option.disabled && 'cursor-not-allowed opacity-60 hover:translate-y-0 hover:shadow-none',
                   error && isCard && 'border-error',
                   hasSuccess && isCard && 'border-success',
                 )}
               >
+                {/* Top Sovereign Emerald Ribbon Highlight when Selected (Cards Variant) */}
+                {isCard ? (
+                  <span
+                    aria-hidden="true"
+                    className="bg-brand-primary pointer-events-none absolute top-0 right-0 left-0 h-[3px] opacity-0 transition-opacity duration-150 group-has-[[data-state=checked]]/radio:opacity-100"
+                  />
+                ) : null}
+
                 <RadioGroupPrimitive.Item
                   id={itemId}
                   value={option.value}
                   disabled={option.disabled}
                   className={cn(
-                    'bg-surface mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2',
-                    'data-[state=checked]:border-brand-primary',
-                    error ? 'border-error' : hasSuccess ? 'border-success' : 'border-border-strong',
+                    'bg-surface mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 transition-[border-color,background-color,box-shadow] duration-150',
+                    'data-[state=checked]:border-brand-primary data-[state=checked]:bg-brand-primary data-[state=checked]:text-on-brand data-[state=checked]:shadow-[0_2px_8px_rgba(0,88,68,0.28)]',
+                    error
+                      ? 'border-error'
+                      : hasSuccess
+                        ? 'border-success'
+                        : 'border-[#9FBDB2] group-hover/radio:border-brand-primary',
                   )}
                 >
-                  <RadioGroupPrimitive.Indicator className="bg-brand-primary h-3 w-3 rounded-full" />
+                  <RadioGroupPrimitive.Indicator className="bdris-check-pop flex items-center justify-center">
+                    <Check className="h-3.5 w-3.5 stroke-[3]" aria-hidden="true" />
+                  </RadioGroupPrimitive.Indicator>
                 </RadioGroupPrimitive.Item>
                 <span className="min-w-0 flex-1">
-                  <span className="text-text-primary block text-base font-semibold">
+                  <span className="text-text-primary group-has-[[data-state=checked]]/radio:text-brand-primary block text-[15px] leading-snug font-bold transition-colors sm:text-base [html[data-contrast=high]_&]:group-has-[[data-state=checked]]/radio:text-white">
                     {option.label}
                   </span>
                   {option.description ? (
-                    <span className="text-text-secondary mt-0.5 block text-sm">
+                    <span className="text-text-secondary mt-1 block text-xs leading-relaxed sm:text-sm">
                       {option.description}
                     </span>
                   ) : null}

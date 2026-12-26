@@ -2,22 +2,36 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { ArrowRight, CreditCard, FileSearch, Printer, RotateCcw, Search } from 'lucide-react';
+import {
+  ArrowRight,
+  Baby,
+  CheckCircle2,
+  Clock,
+  CreditCard,
+  Edit3,
+  FileCheck2,
+  FileSearch,
+  Hash,
+  HeartHandshake,
+  Printer,
+  RotateCcw,
+  Search,
+  Sparkles,
+} from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { AccessibleDateInput, parseIsoDate } from '@/components/ui/accessible-date-input';
 import { Alert, ErrorSummary, type ErrorSummaryItem } from '@/components/ui/alert';
 import { Breadcrumb } from '@/components/ui/breadcrumb';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { Select } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { FormalMount } from '@/components/ui/sovereign-motion';
 import { StatusBadge, type StatusBadgeVariant } from '@/components/ui/status-badge';
 import { Timeline, type TimelineEntry } from '@/components/ui/timeline';
 import type { Locale } from '@/i18n/config';
+import { cn } from '@/lib/cn';
 import { setPayHandoff } from '@/lib/ephemeral-handoff';
-import { formatDate, formatDigits, normalizeAsciiDigits } from '@/lib/format';
+import { formatDate, formatDigits, formatNumber, normalizeAsciiDigits } from '@/lib/format';
 
 type TrackOutcome = 'ready' | 'underReview' | 'awaitingFee' | 'notFound';
 
@@ -54,11 +68,11 @@ export function TrackApplication() {
   }, []);
 
   const typeOptions = [
-    { value: 'birthNew', label: t('types.birthNew') },
-    { value: 'deathNew', label: t('types.deathNew') },
-    { value: 'birthCorrection', label: t('types.birthCorrection') },
-    { value: 'deathCorrection', label: t('types.deathCorrection') },
-    { value: 'reprint', label: t('types.reprint') },
+    { value: 'birthNew', label: t('types.birthNew'), icon: Baby },
+    { value: 'deathNew', label: t('types.deathNew'), icon: HeartHandshake },
+    { value: 'birthCorrection', label: t('types.birthCorrection'), icon: Edit3 },
+    { value: 'deathCorrection', label: t('types.deathCorrection'), icon: Edit3 },
+    { value: 'reprint', label: t('types.reprint'), icon: Printer },
   ];
 
   const evaluateLookup = (nextType: string, nextId: string, nextDob: string) => {
@@ -268,9 +282,29 @@ export function TrackApplication() {
           ? 'pending'
           : 'rejected';
 
+  const outcomeProgressPct =
+    result?.outcome === 'ready'
+      ? 100
+      : result?.outcome === 'awaitingFee'
+        ? 55
+        : result?.outcome === 'underReview'
+          ? 35
+          : 0;
+
   const selectedTypeLabel =
     typeOptions.find((opt) => opt.value === (result?.applicationType ?? applicationType))?.label ??
     '';
+
+  const blueprintSteps = [
+    { key: 'submitted', title: t('result.steps.submitted.title'), desc: t('result.steps.submitted.desc') },
+    { key: 'underReview', title: t('result.steps.underReview.title'), desc: t('result.steps.underReview.desc') },
+    { key: 'feePaid', title: t('result.steps.feePaid.title'), desc: t('result.steps.feePaid.desc') },
+    { key: 'approved', title: t('result.steps.approved.title'), desc: t('result.steps.approved.desc') },
+    { key: 'ready', title: t('result.steps.ready.title'), desc: t('result.steps.ready.desc') },
+  ];
+
+  const isIdReady = normalizeAsciiDigits(applicationId.trim()).length >= 5;
+  const isDobReady = Boolean(parseIsoDate(dobIso));
 
   return (
     <div className="pb-16">
@@ -281,45 +315,115 @@ export function TrackApplication() {
         </div>
       </div>
 
-      {/* Sovereign Service Header */}
-      <section className="no-print nakshi-pattern-dark bg-brand-dark border-b-4 border-[#B8892B]/55 text-white [html[data-contrast=high]_&]:border-white">
-        <div className="bdris-container py-8 md:py-10">
-          <div className="max-w-3xl space-y-3">
-            <div className="inline-flex items-center gap-2 rounded-[6px] border border-white/20 bg-white/10 px-3 py-1 text-xs font-semibold text-white/95">
-              <span aria-hidden="true" className="bg-accent-red h-2 w-2 shrink-0 rounded-full" />
-              <span>{tCommon('conceptNote')}</span>
+      {/* Sovereign Deep-Emerald Hero Strip with Extra Bottom Cushion for Overlapping Workspace */}
+      <section className="no-print nakshi-pattern-dark bg-brand-dark border-b-[3px] border-[#B8892B]/65 text-white [html[data-contrast=high]_&]:border-white">
+        <div className="bdris-container pt-7 pb-14 md:pt-9 md:pb-16">
+          <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+            <div className="max-w-2xl space-y-2.5">
+              <div className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-semibold text-white/95">
+                <span aria-hidden="true" className="bg-accent-red h-2 w-2 shrink-0 rounded-full" />
+                <span>{tCommon('conceptNote')}</span>
+              </div>
+              <h1 className="heading-display text-white">{t('pageTitle')}</h1>
+              <p className="max-w-[62ch] text-sm leading-relaxed text-white/88 sm:text-base">
+                {t('pageLead')}
+              </p>
             </div>
-            <h1 className="heading-display text-white">{t('pageTitle')}</h1>
-            <p className="max-w-[65ch] text-base leading-relaxed text-white/90">{t('pageLead')}</p>
+
+            {/* Compact Live Milestone Strip inside Hero */}
+            <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
+              {[
+                { icon: FileSearch, label: t('result.steps.submitted.title') },
+                { icon: Clock, label: t('result.steps.underReview.title') },
+                { icon: FileCheck2, label: t('result.steps.ready.title') },
+              ].map(({ icon: PillIcon, label }) => (
+                <span
+                  key={label}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#E5C77B]/35 bg-white/10 px-3 py-1.5 text-white/95"
+                >
+                  <PillIcon className="h-3.5 w-3.5 text-[#E5C77B]" aria-hidden="true" />
+                  <span>{label}</span>
+                </span>
+              ))}
+            </div>
           </div>
         </div>
       </section>
 
-      <div className="bdris-container mt-8 space-y-8">
-        <div className="grid items-start gap-8 lg:grid-cols-12">
-          {/* Left 5 cols: Lookup Form */}
-          <div className="no-print space-y-6 lg:col-span-5">
+      {/* Overlapping Elevated Interactive Tracking Workspace */}
+      <div className="bdris-container relative z-10 -mt-9 space-y-6">
+        <div className="grid items-start gap-6 lg:grid-cols-12 lg:gap-7">
+          {/* Left 5 Cols: Modern Interactive Lookup Console */}
+          <div className="no-print space-y-4 lg:col-span-5">
             {errorSummaryItems.length > 0 ? <ErrorSummary items={errorSummaryItems} /> : null}
 
-            <Card accentTop variant="elevated">
-              <CardHeader>
-                <CardTitle as="h2">{t('formTitle')}</CardTitle>
-              </CardHeader>
-              <CardContent>
+            <div className="border-brand-tint-border/90 bg-surface overflow-hidden rounded-[18px] border shadow-[0_12px_36px_-10px_rgba(0,63,50,0.14)] [html[data-contrast=high]_&]:border-white">
+              <div
+                aria-hidden="true"
+                className="h-1 w-full bg-gradient-to-r from-[#005844] via-[#087A60] to-[#B8892B]"
+              />
+
+              <div className="p-5 sm:p-6">
+                <div className="mb-5 flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2.5">
+                    <span className="bg-brand-tint text-brand-primary flex h-10 w-10 shrink-0 items-center justify-center rounded-[11px]">
+                      <Search className="h-5 w-5" aria-hidden="true" />
+                    </span>
+                    <h2 className="text-text-primary font-serif text-lg font-bold sm:text-xl">
+                      {t('formTitle')}
+                    </h2>
+                  </div>
+                </div>
+
                 <form onSubmit={handleSubmit} noValidate className="space-y-5">
-                  <Select
-                    id="track-type"
-                    name="applicationType"
-                    label={t('typeLabel')}
-                    options={typeOptions}
-                    value={applicationType}
-                    onValueChange={(val) => {
-                      setApplicationType(val);
-                      if (fieldErrors.type) setFieldErrors((p) => ({ ...p, type: undefined }));
-                    }}
-                    error={fieldErrors.type}
-                    required
-                  />
+                  {/* Visual Interactive Application Type Selector Chips */}
+                  <fieldset id="track-type" className="space-y-2">
+                    <legend className="text-text-primary text-[14.5px] font-semibold">
+                      {t('typeLabel')}
+                      <span className="text-error ml-1 font-bold" aria-hidden="true">
+                        *
+                      </span>
+                    </legend>
+                    <div
+                      role="radiogroup"
+                      aria-label={t('typeLabel')}
+                      className="grid grid-cols-1 gap-2 min-[380px]:grid-cols-2"
+                    >
+                      {typeOptions.map(({ value, label, icon: TypeIcon }, idx) => {
+                        const active = applicationType === value;
+                        return (
+                          <button
+                            key={value}
+                            type="button"
+                            role="radio"
+                            aria-checked={active}
+                            onClick={() => {
+                              setApplicationType(value);
+                              if (fieldErrors.type) {
+                                setFieldErrors((p) => ({ ...p, type: undefined }));
+                              }
+                            }}
+                            className={cn(
+                              'flex min-h-[46px] min-w-0 cursor-pointer items-center gap-2 rounded-[11px] border-[1.5px] px-3 py-2 text-left text-xs leading-snug font-semibold transition-all duration-150 sm:text-[13px]',
+                              idx === typeOptions.length - 1 && 'min-[380px]:col-span-2',
+                              active
+                                ? 'border-brand-primary bg-brand-primary text-on-brand shadow-[0_4px_12px_rgba(0,88,68,0.22)]'
+                                : 'border-[#CBE0D8] bg-[#F2F7F5] text-text-primary hover:border-brand-primary hover:bg-surface [html[data-contrast=high]_&]:border-white [html[data-contrast=high]_&]:bg-[#101916]',
+                            )}
+                          >
+                            <TypeIcon
+                              className={cn(
+                                'h-4 w-4 shrink-0',
+                                active ? 'text-[#F3DFA2]' : 'text-brand-primary',
+                              )}
+                              aria-hidden="true"
+                            />
+                            <span className="min-w-0 flex-1 break-words">{label}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </fieldset>
 
                   <Input
                     id="track-app-id"
@@ -327,14 +431,16 @@ export function TrackApplication() {
                     label={t('appIdLabel')}
                     placeholder={t('appIdPlaceholder')}
                     hint={t('appIdHint')}
+                    startAddon={<Hash className="h-4 w-4" aria-hidden="true" />}
                     value={formatDigits(applicationId, locale)}
                     onChange={(e) => {
                       setApplicationId(normalizeAsciiDigits(e.target.value));
                       if (fieldErrors.appId) setFieldErrors((p) => ({ ...p, appId: undefined }));
                     }}
                     error={fieldErrors.appId}
+                    success={isIdReady}
                     required
-                    className="font-mono tabular-nums"
+                    className="font-mono tracking-wide tabular-nums"
                   />
 
                   <AccessibleDateInput
@@ -350,9 +456,13 @@ export function TrackApplication() {
                     required
                   />
 
-                  <div className="flex flex-wrap gap-3 pt-1">
-                    <Button type="submit" loading={isTracking} className="flex-1">
-                      {!isTracking ? <Search className="h-4 w-4" aria-hidden="true" /> : null}
+                  <div className="flex flex-col gap-2.5 pt-1 min-[420px]:flex-row">
+                    <Button
+                      type="submit"
+                      loading={isTracking}
+                      className="min-h-[52px] w-full rounded-[12px] text-base min-[420px]:flex-1"
+                    >
+                      {!isTracking ? <Search className="h-4.5 w-4.5" aria-hidden="true" /> : null}
                       <span>{isTracking ? tCommon('loading') : t('submitBtn')}</span>
                     </Button>
                     <Button
@@ -360,125 +470,169 @@ export function TrackApplication() {
                       variant="outline"
                       disabled={isTracking}
                       onClick={handleReset}
+                      className="min-h-[52px] rounded-[12px]"
                     >
                       <RotateCcw className="h-4 w-4" aria-hidden="true" />
                       <span>{t('resetBtn')}</span>
                     </Button>
                   </div>
                 </form>
-              </CardContent>
-            </Card>
+              </div>
 
-            {/* Demo Rule Testing Shortcuts */}
-            <Card variant="tinted">
-              <CardHeader className="pb-2">
-                <CardTitle as="h2" className="text-base">
-                  {t('demoBoxTitle')}
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                <p className="text-text-secondary text-sm">{t('demoBoxHint')}</p>
-                <div className="grid gap-2 sm:grid-cols-2">
-                  <Button
-                    size="sm"
-                    variant={result?.outcome === 'ready' ? 'primary' : 'outline'}
-                    disabled={isTracking}
-                    onClick={() => fillAndRunDemo('BDRIS-2026-10421')}
-                  >
-                    {t('demoBtnReady')}
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant={result?.outcome === 'underReview' ? 'primary' : 'outline'}
-                    disabled={isTracking}
-                    onClick={() => fillAndRunDemo('BDRIS-2026-10422')}
-                  >
-                    {t('demoBtnReview')}
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant={result?.outcome === 'awaitingFee' ? 'primary' : 'outline'}
-                    disabled={isTracking}
-                    onClick={() => fillAndRunDemo('BDRIS-2026-10423')}
-                  >
-                    {t('demoBtnFee')}
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant={result?.outcome === 'notFound' ? 'primary' : 'outline'}
-                    disabled={isTracking}
-                    onClick={() => fillAndRunDemo('BDRIS-2026-10429')}
-                  >
-                    {t('demoBtnNotFound')}
-                  </Button>
+              {/* Integrated Sleek Demo Scenario Dock (No Separate Clunky Box) */}
+              <div className="border-border-subtle bg-[#F3F8F6] border-t px-5 py-4 sm:px-6 [html[data-contrast=high]_&]:bg-[#101916]">
+                <div className="mb-2.5 flex items-center gap-1.5 text-xs font-bold text-brand-primary [html[data-contrast=high]_&]:text-white">
+                  <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{t('demoBoxTitle')}</span>
                 </div>
-              </CardContent>
-            </Card>
+                <div className="grid grid-cols-2 gap-2">
+                  {[
+                    { id: 'BDRIS-2026-10421', outcome: 'ready', label: t('demoBtnReady') },
+                    { id: 'BDRIS-2026-10422', outcome: 'underReview', label: t('demoBtnReview') },
+                    { id: 'BDRIS-2026-10423', outcome: 'awaitingFee', label: t('demoBtnFee') },
+                    { id: 'BDRIS-2026-10429', outcome: 'notFound', label: t('demoBtnNotFound') },
+                  ].map((demo) => {
+                    const active = result?.outcome === demo.outcome;
+                    return (
+                      <button
+                        key={demo.id}
+                        type="button"
+                        disabled={isTracking}
+                        onClick={() => fillAndRunDemo(demo.id)}
+                        className={cn(
+                          'min-h-[40px] cursor-pointer rounded-[9px] border px-2.5 py-1.5 text-left text-xs font-semibold transition-all duration-150',
+                          active
+                            ? 'border-brand-primary bg-brand-primary text-on-brand shadow-xs'
+                            : 'border-[#C9DED6] bg-surface text-text-primary hover:border-brand-primary hover:bg-brand-tint/40',
+                        )}
+                      >
+                        {demo.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
           </div>
 
-          {/* Right 7 cols: Status Result & Timeline */}
+          {/* Right 7 Cols: Live Interactive Status Blueprint / Active Tracking Dossier */}
           <div
             ref={resultRef}
             tabIndex={-1}
             aria-live="polite"
             aria-busy={isTracking || undefined}
-            className="space-y-6 rounded-[var(--radius-lg)] focus:shadow-none focus:outline-none focus-visible:shadow-none focus-visible:outline-none lg:col-span-7"
+            className="space-y-5 focus:shadow-none focus:outline-none focus-visible:shadow-none focus-visible:outline-none lg:col-span-7"
           >
             {isTracking ? (
               <FormalMount variant="fade-up" triggerKey="track-loading">
-                <Card accentTop>
-                  <CardHeader className="space-y-2">
+                <div className="border-border-subtle bg-surface rounded-[18px] border p-6 shadow-[0_12px_36px_-10px_rgba(0,63,50,0.12)]">
+                  <div className="space-y-2 pb-5">
                     <Skeleton variant="text" className="w-1/3" />
-                    <Skeleton variant="text" className="h-6 w-1/2" />
-                  </CardHeader>
-                  <CardContent className="space-y-5">
-                    <Skeleton className="h-24 w-full" />
-                    <div className="space-y-3">
-                      <Skeleton className="h-12 w-full" />
-                      <Skeleton className="h-12 w-full" />
-                      <Skeleton className="h-12 w-5/6" />
-                    </div>
-                  </CardContent>
-                </Card>
+                    <Skeleton variant="text" className="h-7 w-1/2" />
+                  </div>
+                  <div className="space-y-4">
+                    <Skeleton className="h-24 w-full rounded-[12px]" />
+                    <Skeleton className="h-14 w-full rounded-[10px]" />
+                    <Skeleton className="h-14 w-full rounded-[10px]" />
+                    <Skeleton className="h-14 w-5/6 rounded-[10px]" />
+                  </div>
+                </div>
               </FormalMount>
             ) : !result ? (
-              <FormalMount variant="fade-up" triggerKey="track-empty">
-                <Card className="bg-surface border-dashed">
-                  <CardContent className="space-y-3 p-8">
-                    <div className="bg-brand-tint text-brand-primary flex h-11 w-11 items-center justify-center rounded-[var(--radius-sm)]">
-                      <FileSearch className="h-5 w-5" aria-hidden="true" />
+              <FormalMount variant="fade-up" triggerKey="track-blueprint">
+                <div className="border-brand-tint-border/90 bg-surface overflow-hidden rounded-[18px] border shadow-[0_12px_36px_-10px_rgba(0,63,50,0.12)] [html[data-contrast=high]_&]:border-white">
+                  {/* Live Form Readiness Header Strip */}
+                  <div className="nakshi-pattern border-border-subtle bg-[#EFF7F3] border-b px-5 py-4 sm:px-6 [html[data-contrast=high]_&]:bg-[#101916]">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div className="flex items-center gap-3">
+                        <span className="bg-brand-primary text-on-brand flex h-11 w-11 shrink-0 items-center justify-center rounded-[12px] shadow-xs">
+                          <FileSearch className="h-5 w-5" aria-hidden="true" />
+                        </span>
+                        <div>
+                          <h2 className="text-text-primary font-serif text-lg font-bold sm:text-xl">
+                            {t('result.timelineHeading')}
+                          </h2>
+                          <p className="text-text-secondary text-xs sm:text-sm">
+                            {t('demoBoxHint')}
+                          </p>
+                        </div>
+                      </div>
                     </div>
-                    <h2 className="text-text-primary font-serif text-xl font-bold">
-                      {t('result.timelineHeading')}
-                    </h2>
-                    <p className="text-text-secondary max-w-[60ch] text-sm sm:text-base">
-                      {t('demoBoxHint')}
-                    </p>
-                  </CardContent>
-                </Card>
+
+                    {/* Live Input Readiness Indicators */}
+                    <div className="mt-4 flex flex-wrap gap-2">
+                      {[
+                        { label: t('typeLabel'), done: Boolean(applicationType) },
+                        { label: t('appIdLabel'), done: isIdReady },
+                        { label: t('dobLabel'), done: isDobReady },
+                      ].map((item) => (
+                        <span
+                          key={item.label}
+                          className={cn(
+                            'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition-colors duration-150',
+                            item.done
+                              ? 'border-success-border bg-success-bg text-success'
+                              : 'border-border-subtle bg-surface text-text-secondary',
+                          )}
+                        >
+                          <CheckCircle2
+                            className={cn(
+                              'h-3.5 w-3.5 shrink-0',
+                              item.done ? 'text-success' : 'text-text-muted/60',
+                            )}
+                            aria-hidden="true"
+                          />
+                          <span>{item.label}</span>
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Clean 5-Stage Official Journey Preview (Zero Dead Dashed Box!) */}
+                  <div className="p-5 sm:p-6">
+                    <ol className="relative space-y-3.5">
+                      {blueprintSteps.map((step, idx) => (
+                        <li
+                          key={step.key}
+                          className="relative flex items-start gap-3.5 rounded-[12px] border border-[#E0ECE7] bg-[#F7FBF9] p-3.5 transition-colors hover:border-brand-primary/40 [html[data-contrast=high]_&]:border-white/30 [html[data-contrast=high]_&]:bg-[#101916]"
+                        >
+                          <span className="border-brand-tint-border bg-surface text-brand-primary flex h-8 w-8 shrink-0 items-center justify-center rounded-full border font-serif text-xs font-bold tabular-nums shadow-xs">
+                            {formatNumber(idx + 1, locale)}
+                          </span>
+                          <div className="min-w-0 flex-1">
+                            <p className="text-text-primary text-sm font-bold sm:text-[15px]">
+                              {step.title}
+                            </p>
+                            <p className="text-text-secondary mt-0.5 text-xs leading-relaxed sm:text-sm">
+                              {step.desc}
+                            </p>
+                          </div>
+                        </li>
+                      ))}
+                    </ol>
+                  </div>
+                </div>
               </FormalMount>
             ) : result.outcome === 'notFound' ? (
               <FormalMount variant="fade-up" triggerKey={`track-nf-${result.applicationId}`}>
-                <Card className="border-error/60">
-                  <CardContent className="space-y-5 p-6">
-                    <Alert
-                      variant="error"
-                      title={t('result.notFoundTitle')}
-                      description={t('result.notFoundBody')}
-                    />
-                    <ul className="text-text-secondary list-disc space-y-2 pl-5 text-sm sm:text-base">
-                      <li>{t('result.notFoundTip1')}</li>
-                      <li>{t('result.notFoundTip2')}</li>
-                      <li>{t('result.notFoundTip3')}</li>
-                    </ul>
-                  </CardContent>
-                </Card>
+                <div className="border-error/60 bg-surface rounded-[18px] border p-6 shadow-[0_12px_36px_-10px_rgba(180,35,24,0.1)]">
+                  <Alert
+                    variant="error"
+                    title={t('result.notFoundTitle')}
+                    description={t('result.notFoundBody')}
+                  />
+                  <ul className="text-text-secondary mt-5 list-disc space-y-2 pl-5 text-sm sm:text-base">
+                    <li>{t('result.notFoundTip1')}</li>
+                    <li>{t('result.notFoundTip2')}</li>
+                    <li>{t('result.notFoundTip3')}</li>
+                  </ul>
+                </div>
               </FormalMount>
             ) : (
               <FormalMount
                 variant="fade-up"
                 triggerKey={`track-ok-${result.applicationId}-${result.outcome}`}
-                className="space-y-6"
+                className="space-y-5"
               >
                 {result.outcome === 'ready' ? (
                   <Alert
@@ -500,42 +654,55 @@ export function TrackApplication() {
                   />
                 )}
 
-                <Card accentTop className="print-sheet shadow-[var(--shadow-sm)]">
-                  <CardHeader>
+                <div className="print-sheet border-brand-tint-border bg-surface overflow-hidden rounded-[18px] border shadow-[0_12px_36px_-10px_rgba(0,63,50,0.14)] [html[data-contrast=high]_&]:border-white">
+                  {/* Sovereign Status Header + Live Progress Bar */}
+                  <div className="nakshi-pattern-dark bg-brand-dark px-5 py-4 text-white sm:px-6">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <CardTitle as="h2">{t('result.summaryTitle')}</CardTitle>
-                      <StatusBadge variant={statusChipVariant} />
-                    </div>
-                  </CardHeader>
-                  <CardContent className="space-y-6">
-                    <div className="border-border-subtle bg-canvas grid gap-4 rounded-[var(--radius-md)] border p-4 sm:grid-cols-2">
                       <div>
-                        <p className="text-text-secondary text-xs font-semibold tracking-wider uppercase">
-                          {t('result.applicantLabel')}
+                        <p className="text-xs font-semibold tracking-wider text-[#F3DFA2] uppercase">
+                          {t('result.summaryTitle')}
                         </p>
-                        <p className="text-text-primary mt-0.5 font-semibold">
-                          {t('result.sampleApplicant')}
-                        </p>
-                      </div>
-                      <div>
-                        <p className="text-text-secondary text-xs font-semibold tracking-wider uppercase">
-                          {t('result.appIdLabel')}
-                        </p>
-                        <p className="text-brand-primary mt-0.5 font-mono font-bold tabular-nums">
+                        <p className="mt-0.5 font-mono text-lg font-bold tracking-wide text-white tabular-nums sm:text-xl">
                           {formatDigits(result.applicationId, locale)}
                         </p>
                       </div>
-                      <div>
-                        <p className="text-text-secondary text-xs font-semibold tracking-wider uppercase">
+                      <StatusBadge variant={statusChipVariant} />
+                    </div>
+
+                    <div className="mt-3.5 space-y-1">
+                      <div className="h-2 w-full overflow-hidden rounded-full bg-white/15">
+                        <div
+                          className="h-full rounded-full bg-[#E5BE68] transition-all duration-300"
+                          style={{ width: `${outcomeProgressPct}%` }}
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="space-y-6 p-5 sm:p-6">
+                    {/* Crisp 2x2 Official Metadata Tiles */}
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <div className="rounded-[12px] border border-[#DCEAE4] bg-[#F4F9F7] px-3.5 py-2.5 [html[data-contrast=high]_&]:border-white/30 [html[data-contrast=high]_&]:bg-[#101916]">
+                        <p className="text-text-secondary text-xs font-semibold">
+                          {t('result.applicantLabel')}
+                        </p>
+                        <p className="text-text-primary mt-0.5 text-sm font-bold sm:text-base">
+                          {t('result.sampleApplicant')}
+                        </p>
+                      </div>
+                      <div className="rounded-[12px] border border-[#DCEAE4] bg-[#F4F9F7] px-3.5 py-2.5 [html[data-contrast=high]_&]:border-white/30 [html[data-contrast=high]_&]:bg-[#101916]">
+                        <p className="text-text-secondary text-xs font-semibold">
                           {t('result.typeLabel')}
                         </p>
-                        <p className="text-text-primary mt-0.5 font-medium">{selectedTypeLabel}</p>
+                        <p className="text-text-primary mt-0.5 text-sm font-bold sm:text-base">
+                          {selectedTypeLabel}
+                        </p>
                       </div>
-                      <div>
-                        <p className="text-text-secondary text-xs font-semibold tracking-wider uppercase">
+                      <div className="rounded-[12px] border border-[#DCEAE4] bg-[#F4F9F7] px-3.5 py-2.5 sm:col-span-2 [html[data-contrast=high]_&]:border-white/30 [html[data-contrast=high]_&]:bg-[#101916]">
+                        <p className="text-text-secondary text-xs font-semibold">
                           {t('result.officeLabel')}
                         </p>
-                        <p className="text-text-primary mt-0.5 font-medium">
+                        <p className="text-brand-primary mt-0.5 text-sm font-bold sm:text-base [html[data-contrast=high]_&]:text-white">
                           {t('result.sampleOffice')}
                         </p>
                       </div>
@@ -582,8 +749,8 @@ export function TrackApplication() {
                         {tCommon('conceptNote')}
                       </span>
                     </div>
-                  </CardContent>
-                </Card>
+                  </div>
+                </div>
               </FormalMount>
             )}
           </div>

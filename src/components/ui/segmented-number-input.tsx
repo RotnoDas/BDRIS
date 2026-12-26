@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { AlertCircle } from 'lucide-react';
+import { AlertCircle, CheckCircle2 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import type { Locale } from '@/i18n/config';
 import { cn } from '@/lib/cn';
@@ -130,14 +130,24 @@ export function SegmentedNumberInput({
     }
   };
 
+  const isComplete = !error && asciiVal.length === maxLength;
+  const fillPct = Math.round((asciiVal.length / maxLength) * 100);
+
   return (
-    <fieldset className={cn('flex flex-col gap-1.5', className)} aria-describedby={describedBy}>
+    <fieldset className={cn('group/field flex flex-col gap-1.5', className)} aria-describedby={describedBy}>
       {label ? (
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <legend className="text-text-primary text-base font-semibold">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <legend
+            className={cn(
+              'text-text-primary text-[14.5px] leading-snug font-semibold transition-colors duration-150 sm:text-[15px]',
+              error
+                ? 'text-error'
+                : 'group-focus-within/field:text-brand-primary [html[data-contrast=high]_&]:group-focus-within/field:text-white',
+            )}
+          >
             <span>{label}</span>
             {required ? (
-              <span className="text-error ml-1 text-sm font-semibold" aria-hidden="true">
+              <span className="text-error ml-1 text-sm font-bold" aria-hidden="true">
                 *
               </span>
             ) : null}
@@ -146,104 +156,148 @@ export function SegmentedNumberInput({
           <span
             aria-live="polite"
             className={cn(
-              'shrink-0 text-sm font-medium tabular-nums',
-              asciiVal.length === maxLength ? 'text-success' : 'text-text-muted',
+              'inline-flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold tabular-nums transition-colors duration-150',
+              isComplete
+                ? 'border-success-border bg-success-bg text-success'
+                : error
+                  ? 'border-error-border bg-error-bg text-error'
+                  : 'border-brand-tint-border bg-brand-tint/60 text-brand-primary [html[data-contrast=high]_&]:text-white',
             )}
           >
-            {t('digitCounter', {
-              count: formatNumber(asciiVal.length, locale),
-              total: formatNumber(maxLength, locale),
-            })}
+            {isComplete ? (
+              <CheckCircle2 className="bdris-check-pop h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            ) : null}
+            <span>
+              {t('digitCounter', {
+                count: formatNumber(asciiVal.length, locale),
+                total: formatNumber(maxLength, locale),
+              })}
+            </span>
           </span>
         </div>
       ) : null}
 
-      {hint ? (
-        <p id={hintId} className="text-text-muted text-sm">
+      {/* Recessed Sovereign Digital Verification Pad */}
+      <div
+        className={cn(
+          'relative overflow-hidden rounded-[14px] border p-2.5 transition-colors duration-150 sm:p-3',
+          error
+            ? 'border-error-border bg-error-bg/25'
+            : isComplete
+              ? 'border-success-border bg-success-bg/25'
+              : 'border-[#C6DBD3] bg-[#EDF5F1]/85 group-focus-within/field:border-brand-primary/55 [html[data-contrast=high]_&]:border-white [html[data-contrast=high]_&]:bg-[#101916]',
+        )}
+      >
+        {mode === 'ubrn' ? (
+          <div
+            className="grid grid-cols-2 gap-2 sm:grid-cols-[1fr_1fr_1fr_1.28fr]"
+            role="group"
+            aria-label={t('ubrnAria')}
+          >
+            {UBRN_RANGES.map(([start, end], idx) => {
+              const groupLen = end - start;
+              const fieldId = idx === 0 ? baseId : `${baseId}-g${idx}`;
+              const chunk = ubrnChunks[idx] ?? '';
+              const chunkFilled = chunk.length === groupLen;
+              return (
+                <input
+                  key={idx}
+                  id={fieldId}
+                  name={fieldId}
+                  ref={(el) => {
+                    ubrnRefs.current[idx] = el;
+                  }}
+                  type="text"
+                  inputMode="numeric"
+                  disabled={disabled}
+                  value={formatDigits(chunk, locale)}
+                  onChange={(e) => handleUbrnGroupChange(idx, e.target.value)}
+                  onKeyDown={(e) => handleUbrnKeyDown(idx, e)}
+                  placeholder={formatDigits('0'.repeat(groupLen), locale)}
+                  aria-label={`${t('ubrnAria')} (${formatNumber(idx + 1, locale)}/${formatNumber(4, locale)})`}
+                  aria-invalid={error ? true : undefined}
+                  className={cn(
+                    'bg-surface text-text-primary placeholder:text-text-muted/45 min-h-[52px] w-full min-w-0 rounded-[10px] border-[1.5px] px-2 py-2.5 text-center font-mono text-sm font-bold tracking-normal tabular-nums shadow-[0_2px_6px_rgba(0,63,50,0.06)] transition-[border-color,box-shadow,background-color] duration-150 xl:px-3 xl:text-base xl:tracking-wider',
+                    error
+                      ? 'border-error bg-surface'
+                      : isComplete
+                        ? 'border-success text-brand-dark [html[data-contrast=high]_&]:text-white'
+                        : chunkFilled
+                          ? 'border-brand-primary/70 text-brand-dark [html[data-contrast=high]_&]:text-white'
+                          : 'border-[#C8DCD4] hover:border-brand-primary/80',
+                    disabled && 'bg-surface-subtle text-text-muted cursor-not-allowed opacity-75 shadow-none',
+                  )}
+                />
+              );
+            })}
+          </div>
+        ) : (
+          <div
+            className="grid max-w-[368px] grid-cols-6 gap-1.5 sm:gap-2"
+            role="group"
+            aria-label={t('otpAria')}
+          >
+            {Array.from({ length: maxLength }, (_, idx) => {
+              const digitId = idx === 0 ? baseId : `${baseId}-d${idx}`;
+              const hasDigit = Boolean(asciiVal[idx]);
+              return (
+                <input
+                  key={idx}
+                  id={digitId}
+                  name={digitId}
+                  ref={(el) => {
+                    otpRefs.current[idx] = el;
+                  }}
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={6}
+                  disabled={disabled}
+                  value={formatDigits(asciiVal[idx] ?? '', locale)}
+                  onChange={(e) => handleOtpChange(idx, e.target.value)}
+                  onKeyDown={(e) => handleOtpKeyDown(idx, e)}
+                  aria-label={t('digitLabel', { index: formatNumber(idx + 1, locale) })}
+                  aria-invalid={error ? true : undefined}
+                  className={cn(
+                    'bg-surface text-text-primary h-[54px] w-full min-w-0 rounded-[10px] border-[1.5px] text-center font-mono text-xl font-bold tabular-nums shadow-[0_2px_6px_rgba(0,63,50,0.07)] transition-[border-color,box-shadow,background-color] duration-150',
+                    idx === 3 && 'sm:ml-1',
+                    error
+                      ? 'border-error'
+                      : isComplete
+                        ? 'border-success text-brand-dark [html[data-contrast=high]_&]:text-white'
+                        : hasDigit
+                          ? 'border-brand-primary text-brand-primary [html[data-contrast=high]_&]:text-white'
+                          : 'border-[#C8DCD4] hover:border-brand-primary/80',
+                    disabled && 'bg-surface-subtle text-text-muted cursor-not-allowed opacity-75 shadow-none',
+                  )}
+                />
+              );
+            })}
+          </div>
+        )}
+
+        {/* Live Bottom Completion Hairline */}
+        <div className="bg-border-subtle/60 absolute right-0 bottom-0 left-0 h-[3px]" aria-hidden="true">
+          <div
+            className={cn(
+              'h-full transition-all duration-200',
+              error ? 'bg-error' : isComplete ? 'bg-success' : 'bg-brand-primary',
+            )}
+            style={{ width: `${fillPct}%` }}
+          />
+        </div>
+      </div>
+
+      {hint && !error ? (
+        <p id={hintId} className="text-text-secondary text-xs leading-relaxed">
           {hint}
         </p>
       ) : null}
-
-      {mode === 'ubrn' ? (
-        <div
-          className="grid grid-cols-2 gap-2 sm:grid-cols-[1fr_1fr_1fr_1.28fr]"
-          role="group"
-          aria-label={t('ubrnAria')}
-        >
-          {UBRN_RANGES.map(([start, end], idx) => {
-            const groupLen = end - start;
-            const fieldId = idx === 0 ? baseId : `${baseId}-g${idx}`;
-            return (
-              <input
-                key={idx}
-                id={fieldId}
-                name={fieldId}
-                ref={(el) => {
-                  ubrnRefs.current[idx] = el;
-                }}
-                type="text"
-                inputMode="numeric"
-                disabled={disabled}
-                value={formatDigits(ubrnChunks[idx] ?? '', locale)}
-                onChange={(e) => handleUbrnGroupChange(idx, e.target.value)}
-                onKeyDown={(e) => handleUbrnKeyDown(idx, e)}
-                placeholder={formatDigits('0'.repeat(groupLen), locale)}
-                aria-label={`${t('ubrnAria')} (${formatNumber(idx + 1, locale)}/${formatNumber(4, locale)})`}
-                aria-invalid={error ? true : undefined}
-                className={cn(
-                  'bg-surface text-text-primary placeholder:text-text-muted/60 min-h-[48px] w-full min-w-0 rounded-[var(--radius-sm)] border-[1.5px] px-2 py-2.5 text-center font-mono text-sm font-semibold tracking-normal tabular-nums xl:px-3 xl:text-base xl:tracking-wider',
-                  error
-                    ? 'border-error bg-error-bg/40'
-                    : 'border-border-strong hover:border-brand-primary',
-                  disabled && 'bg-surface-subtle text-text-muted cursor-not-allowed opacity-75',
-                )}
-              />
-            );
-          })}
-        </div>
-      ) : (
-        <div
-          className="grid max-w-[336px] grid-cols-6 gap-1.5 sm:gap-2"
-          role="group"
-          aria-label={t('otpAria')}
-        >
-          {Array.from({ length: maxLength }, (_, idx) => {
-            const digitId = idx === 0 ? baseId : `${baseId}-d${idx}`;
-            return (
-              <input
-                key={idx}
-                id={digitId}
-                name={digitId}
-                ref={(el) => {
-                  otpRefs.current[idx] = el;
-                }}
-                type="text"
-                inputMode="numeric"
-                maxLength={6}
-                disabled={disabled}
-                value={formatDigits(asciiVal[idx] ?? '', locale)}
-                onChange={(e) => handleOtpChange(idx, e.target.value)}
-                onKeyDown={(e) => handleOtpKeyDown(idx, e)}
-                aria-label={t('digitLabel', { index: formatNumber(idx + 1, locale) })}
-                aria-invalid={error ? true : undefined}
-                className={cn(
-                  'bg-surface text-text-primary h-12 w-full min-w-0 rounded-[var(--radius-sm)] border-[1.5px] text-center font-mono text-lg font-bold tabular-nums',
-                  error
-                    ? 'border-error bg-error-bg/40'
-                    : 'border-border-strong hover:border-brand-primary',
-                  disabled && 'bg-surface-subtle text-text-muted cursor-not-allowed opacity-75',
-                )}
-              />
-            );
-          })}
-        </div>
-      )}
 
       {error ? (
         <p
           id={errorId}
           role="alert"
-          className="text-error flex items-start gap-1.5 text-sm font-medium"
+          className="bdris-field-msg text-error flex items-start gap-1.5 text-sm font-medium"
         >
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <span>{error}</span>

@@ -2,7 +2,13 @@
 
 import * as React from 'react';
 import * as PopoverPrimitive from '@radix-ui/react-popover';
-import { AlertCircle, Calendar as CalendarIcon, ChevronLeft, ChevronRight } from 'lucide-react';
+import {
+  AlertCircle,
+  Calendar as CalendarIcon,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+} from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import type { Locale } from '@/i18n/config';
 import { cn } from '@/lib/cn';
@@ -132,71 +138,106 @@ export function AccessibleDateInput({
     }
   };
 
+  const handleDateTyping = (raw: string) => {
+    const ascii = normalizeAsciiDigits(raw).replace(/[^\d-]/g, '');
+    // Auto-insert ISO hyphens when typing continuous digits (e.g. 20010514 -> 2001-05-14)
+    if (!ascii.includes('-') && ascii.length > 4) {
+      const digits = ascii.slice(0, 8);
+      const formatted =
+        digits.length > 6
+          ? `${digits.slice(0, 4)}-${digits.slice(4, 6)}-${digits.slice(6)}`
+          : `${digits.slice(0, 4)}-${digits.slice(4)}`;
+      onChange?.(formatted);
+      return;
+    }
+    onChange?.(ascii.slice(0, 10));
+  };
+
   return (
-    <div className={cn('flex flex-col gap-1.5', className)}>
-      <label htmlFor={inputId} className="text-text-primary text-base font-semibold">
-        <span>{label}</span>
-        {required ? (
-          <span className="text-error ml-1 text-sm font-semibold" aria-hidden="true">
-            *
-          </span>
-        ) : null}
-        {required ? <span className="sr-only"> ({tCommon('required')})</span> : null}
-      </label>
-
-      {resolvedHint ? (
-        <p id={hintId} className="text-text-muted text-sm">
-          {resolvedHint}
-        </p>
-      ) : null}
-
+    <div className={cn('group/field flex min-w-0 flex-col gap-1.5', className)}>
       <PopoverPrimitive.Root open={open} onOpenChange={handleOpenChange}>
-        <div className="relative flex items-center">
-          <input
-            id={inputId}
-            name={name ?? inputId}
-            type="text"
-            inputMode="numeric"
-            autoComplete="off"
-            disabled={disabled}
-            required={required}
-            value={formatDigits(value, locale)}
-            onChange={(e) => {
-              const ascii = normalizeAsciiDigits(e.target.value)
-                .replace(/[^\d-]/g, '')
-                .slice(0, 10);
-              onChange?.(ascii);
-            }}
-            placeholder={t('placeholder')}
-            aria-invalid={error ? true : undefined}
-            aria-describedby={describedBy}
+        <div
+          data-filled={parsedValue ? 'true' : undefined}
+          data-invalid={error ? 'true' : undefined}
+          data-disabled={disabled ? 'true' : undefined}
+          className={cn(
+            'bdris-inset-pod relative flex min-h-[60px] w-full items-center gap-2.5 overflow-hidden rounded-[14px] border-[1.5px] px-3.5 py-2',
+            disabled && 'bg-surface-subtle cursor-not-allowed opacity-75 shadow-none',
+          )}
+        >
+          <span
+            aria-hidden="true"
             className={cn(
-              'bg-surface text-text-primary placeholder:text-text-muted min-h-[48px] w-full rounded-[var(--radius-sm)] border-[1.5px] py-2.5 pr-14 pl-4 font-mono text-base tabular-nums placeholder:font-sans',
-              'transition-colors duration-150',
-              error
-                ? 'border-error bg-error-bg/40'
-                : 'border-border-strong hover:border-brand-primary',
-              disabled && 'bg-surface-subtle text-text-muted cursor-not-allowed opacity-75',
+              'pointer-events-none absolute top-2.5 bottom-2.5 left-0 w-[3.5px] rounded-r-full opacity-0 transition-opacity duration-150 group-focus-within/field:opacity-100',
+              error ? 'bg-error' : 'bg-brand-primary',
             )}
           />
 
-          <PopoverPrimitive.Trigger asChild>
-            <button
-              type="button"
-              disabled={disabled}
-              aria-label={tCal('openCalendar')}
-              className="text-brand-primary hover:bg-brand-tint absolute right-1.5 flex h-10 w-10 cursor-pointer items-center justify-center rounded-[6px] disabled:pointer-events-none disabled:opacity-50"
+          <div className="flex min-w-0 flex-1 flex-col justify-center">
+            <label
+              htmlFor={inputId}
+              className={cn(
+                'flex items-center gap-1 text-[12px] leading-snug font-bold tracking-[0.01em] transition-colors duration-150',
+                error
+                  ? 'text-error'
+                  : 'text-[#435E54] group-focus-within/field:text-brand-primary [html[data-contrast=high]_&]:text-white',
+              )}
             >
-              <CalendarIcon className="h-5 w-5" aria-hidden="true" />
-            </button>
-          </PopoverPrimitive.Trigger>
+              <span className="truncate">{label}</span>
+              {required ? (
+                <span className="text-error text-xs leading-none font-bold" aria-hidden="true">
+                  *
+                </span>
+              ) : null}
+              {required ? <span className="sr-only">({tCommon('required')})</span> : null}
+            </label>
+
+            <input
+              id={inputId}
+              name={name ?? inputId}
+              data-focus-ring="parent"
+              type="text"
+              inputMode="numeric"
+              autoComplete="off"
+              disabled={disabled}
+              required={required}
+              value={formatDigits(value, locale)}
+              onChange={(e) => handleDateTyping(e.target.value)}
+              placeholder={t('placeholder')}
+              aria-invalid={error ? true : undefined}
+              aria-describedby={describedBy}
+              className={cn(
+                'text-text-primary placeholder:text-text-muted/65 w-full min-w-0 border-0 bg-transparent p-0 font-mono text-[15.5px] leading-[1.55] font-semibold tabular-nums outline-none placeholder:font-sans placeholder:font-normal focus:outline-none sm:text-base',
+                disabled && 'text-text-muted cursor-not-allowed',
+              )}
+            />
+          </div>
+
+          <div className="flex shrink-0 items-center gap-1.5">
+            {parsedValue && !error ? (
+              <span className="bdris-check-pop text-success flex items-center" aria-hidden="true">
+                <CheckCircle2 className="h-4.5 w-4.5" />
+              </span>
+            ) : null}
+
+            <PopoverPrimitive.Trigger asChild>
+              <button
+                type="button"
+                disabled={disabled}
+                aria-label={tCal('openCalendar')}
+                className="bg-brand-tint/85 text-brand-primary hover:bg-brand-primary hover:text-on-brand flex h-9 w-9 cursor-pointer items-center justify-center rounded-[9px] transition-colors disabled:pointer-events-none disabled:opacity-50"
+              >
+                <CalendarIcon className="h-4.5 w-4.5" aria-hidden="true" />
+              </button>
+            </PopoverPrimitive.Trigger>
+          </div>
         </div>
 
         <PopoverPrimitive.Portal>
           <PopoverPrimitive.Content
             align="start"
             sideOffset={6}
-            className="border-border-subtle bg-surface text-text-primary z-50 w-[min(320px,calc(100vw-1rem))] rounded-[var(--radius-lg)] border p-4 shadow-[var(--shadow-md)]"
+            className="bdris-popover-motion border-brand-tint-border bg-surface text-text-primary z-50 w-[min(320px,calc(100vw-1rem))] rounded-[14px] border p-4 shadow-[0_14px_34px_rgba(0,63,50,0.16)]"
           >
             <div className="mb-3 flex items-center justify-between gap-2">
               <button
@@ -308,11 +349,17 @@ export function AccessibleDateInput({
         </PopoverPrimitive.Portal>
       </PopoverPrimitive.Root>
 
+      {resolvedHint && !error ? (
+        <p id={hintId} className="text-text-secondary text-xs leading-relaxed">
+          {resolvedHint}
+        </p>
+      ) : null}
+
       {error ? (
         <p
           id={errorId}
           role="alert"
-          className="text-error flex items-start gap-1.5 text-sm font-medium"
+          className="bdris-field-msg text-error flex items-start gap-1.5 text-sm font-medium"
         >
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <span>{error}</span>
