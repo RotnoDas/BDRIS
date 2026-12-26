@@ -310,7 +310,8 @@ body {
 
 /* Accessibility-aware reflow when site text size is enlarged (138%–200%) */
 html[data-large-text='true'] body {
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  word-break: normal;
 }
 
 html[data-large-text='true'] :is(h1, h2, h3, h4, p, a, button, span, dd, dt, li) {

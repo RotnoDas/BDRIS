@@ -740,7 +740,7 @@ export function SiteHeader({ onOpenSearch }: SiteHeaderProps) {
         >
           <Link
             href="/"
-            className="group flex min-w-0 flex-1 items-center gap-2 rounded-[var(--radius-sm)] sm:gap-3.5"
+            className="group flex min-w-[168px] flex-1 items-center gap-2 rounded-[var(--radius-sm)] sm:gap-3.5 [html[data-large-text=true]_&]:basis-full"
           >
             <span className="border-border-subtle flex h-9 w-9 shrink-0 items-center justify-center rounded-full border bg-white p-0.5 shadow-[var(--shadow-xs)] min-[360px]:h-10 min-[360px]:w-10 sm:h-12 sm:w-12">
               <Image
@@ -754,10 +754,10 @@ export function SiteHeader({ onOpenSearch }: SiteHeaderProps) {
               />
             </span>
             <div className="min-w-0 flex-1">
-              <span className="text-brand-primary group-hover:text-brand-secondary block font-serif text-[13.5px] leading-snug font-bold break-words min-[360px]:text-[14.5px] sm:text-xl [html[data-contrast=high]_&]:text-white">
+              <span className="text-brand-primary group-hover:text-brand-secondary block font-serif text-[14px] leading-snug font-bold min-[360px]:text-[15px] sm:text-xl [html[data-contrast=high]_&]:text-white">
                 {t('header.brandTitle')}
               </span>
-              <span className="text-text-secondary hidden text-xs font-medium break-words sm:block sm:text-sm">
+              <span className="text-text-secondary hidden text-xs font-medium sm:block sm:text-sm">
                 {t('header.brandSubtitle')}
               </span>
             </div>
@@ -1040,7 +1040,7 @@ export function SiteHeader({ onOpenSearch }: SiteHeaderProps) {
                           {t('header.helplineLabel')}: {t('header.helplineNumber')}
                         </span>
                       </a>
-                      <span className="border-border-subtle bg-surface text-text-secondary rounded-full border px-2 py-0.5 text-[10.5px] font-semibold">
+                      <span className="border-border-subtle bg-surface text-text-secondary rounded-full border px-2.5 py-0.5 text-xs font-semibold">
                         {t('officialStrip.prototypeTag')}
                       </span>
                     </div>

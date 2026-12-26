@@ -183,7 +183,7 @@ export function OfficialStrip() {
               </p>
 
               {/* Small restrained prototype indicator */}
-              <span className="hidden rounded-full border border-[#E5C77B]/45 bg-white/10 px-2 py-0.5 text-[10.5px] leading-none font-semibold text-[#F3DFA2] min-[390px]:inline-flex [html[data-contrast=high]_&]:border-white [html[data-contrast=high]_&]:text-white">
+              <span className="hidden rounded-full border border-[#E5C77B]/50 bg-white/10 px-2.5 py-0.5 text-xs leading-tight font-semibold text-[#F3DFA2] min-[390px]:inline-flex [html[data-contrast=high]_&]:border-white [html[data-contrast=high]_&]:text-white">
                 {t('prototypeTag')}
               </span>
             </div>

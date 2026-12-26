@@ -579,6 +579,12 @@
         "46dTo5y": "46d–5 years",
         "over5y": "Over 5 years"
       },
+      "birthAges": {
+        "0to45": "0–45 days",
+        "46dTo5y": "46d–5 years",
+        "5yTo18y": "Over 5–under 18",
+        "18plus": "18 years & above"
+      },
       "verifiedFreeHeading": "Government Fee (Rules 2018)",
       "officeHeading": "Designated Registrar Office",
       "offices": {
@@ -587,7 +593,7 @@
       },
       "docsSummaryHeading": "Essential Documents Summary",
       "docs": {
-        "b0to45_1": "Hospital/clinic birth attestation or EPI vaccination card",
+        "b0to45_1": "Hospital/clinic discharge certificate (or local attestation / EPI card for home births)",
         "b0to45_2": "Parents' 17-digit online Birth Registration Numbers (UBRN) & NIDs",
         "b0to45_3": "Birthplace or permanent address proof (holding tax or utility bill)",
         "b46d_1": "EPI vaccination card, medical proof, or primary school attestation",
@@ -2662,7 +2668,12 @@
       "title": "Birth Registration Service",
       "subtitle": "Easily find your required documents, applicable fee, and application process based on your age, place of birth, and office.",
       "primaryCta": "Start Application",
-      "secondaryCta": "Check My Documents",
+      "trackCta": "Track Application",
+      "secondaryCta": "Documents & Fee Assistant",
+      "quickLinks": {
+        "process": "How to Apply",
+        "offices": "Registration Offices"
+      },
       "legalNote": "Recognized across 19 essential services including Passport, School Admission & NID · Birth and Death Registration Act, 2004 (Section 18)",
       "glanceTitle": "Birth Registration at a Glance",
       "glanceSubtitle": "Key details before you begin",
@@ -2682,7 +2693,7 @@
       "statutoryItems": {
         "freeWindow": "Completely free registration within 45 days of birth (Rules 2018)",
         "bilingual": "17-digit online-verifiable bilingual Bangla & English certificate",
-        "section18": "Processed across 5,528+ local offices and Bangladesh missions abroad"
+        "section18": "Processed through local registrar offices across Bangladesh and missions abroad"
       }
     },
     "overviewTiles": {
@@ -2723,8 +2734,8 @@
           "body": "Illustrative schedule based on Rules 2018: Free within 0–45 days of birth, BDT 25 for 46 days–5 years, BDT 50 for over 5 years, and USD 1 equivalent at missions abroad. (Demo data — verify against the official schedule)."
         },
         "processingTime": {
-          "title": "Estimated processing time (Sample)",
-          "body": "Completing the online form takes about 10 minutes. After submitting original documents at the registrar office, verification and issuance typically take 5 to 15 working days (illustrative estimate; varies by office)."
+          "title": "Verification & approval timeline",
+          "body": "Completing the online form takes only a few minutes. Verification and certificate issuance timelines after submitting original proofs vary by local registrar office."
         },
         "whereToSubmit": {
           "title": "Where to submit",
@@ -2738,8 +2749,9 @@
     },
     "guide": {
       "eyebrow": "Personalized Registration Assistant",
-      "title": "What Do You Need for Birth Registration?",
-      "subtitle": "Answer four simple questions to find your required documents, applicable fee, and next step.",
+      "title": "Your Birth Registration Assistant",
+      "subtitle": "Answer a few simple questions to see your required documents, applicable fee, and how to apply.",
+      "readyRatioLabel": "{done} of {total} required ready",
       "qAge": "How old is the person being registered?",
       "qBirthPlace": "Where did the birth take place?",
       "qRelation": "Who is submitting the application?",
@@ -2904,11 +2916,13 @@
       "selfAdultsOnly": "Adults 18+ only"
     },
     "process": {
-      "eyebrow": "Step-by-Step Journey",
-      "title": "Five Clear Steps to Complete Registration",
+      "eyebrow": "Step-by-Step Guidance",
+      "title": "How to Apply",
       "subtitle": "Understand every milestone from preparing your documents to collecting your signed certificate.",
       "stepPrefix": "Step",
-      "fullGuideLink": "View illustrated full guide",
+      "fullGuideLink": "Full application guide",
+      "trackDistinctionNote": "This is general application guidance. Already submitted? Check your live status with your Application ID.",
+      "trackDistinctionLink": "Check current application status",
       "steps": {
         "prepare": {
           "title": "Information preparation",
@@ -2943,27 +2957,27 @@
       "subtitle": "Jump directly to status tracking, corrections, reprints, verification, or printing.",
       "items": {
         "track": {
-          "title": "Track Application",
+          "title": "Current Application Status",
           "desc": "Track live review milestones with your Application ID — no login required"
         },
         "correction": {
-          "title": "Information Correction",
+          "title": "Birth Record Correction",
           "desc": "Guided request to correct name, date of birth, parent, or address records"
         },
         "reprint": {
           "title": "Certificate Reprint",
-          "desc": "Request a duplicate or bilingual replacement birth certificate copy"
+          "desc": "Request a replacement copy of a lost or damaged official birth certificate"
         },
         "verify": {
-          "title": "Verify Certificate",
+          "title": "Verify Birth Information",
           "desc": "Check record authenticity instantly using 17-digit UBRN and date of birth"
         },
         "print": {
-          "title": "Print Application",
-          "desc": "Reprint your submitted A4 birth or death application packet anytime"
+          "title": "Print Application Copy",
+          "desc": "Print the A4 submitted online application form for registrar office submission"
         },
         "cancel": {
-          "title": "Certificate Cancellation",
+          "title": "Cancel Registration",
           "desc": "Official procedure and demo request for cancelling a duplicate record"
         }
       }

@@ -187,7 +187,7 @@ export function SmartEligibilityGuide({
                 <span className="block text-sm leading-snug font-bold">{t(`age.${value}`)}</span>
                 <span
                   className={cn(
-                    'block text-[11.5px] font-medium',
+                    'block text-xs font-medium',
                     active
                       ? 'text-text-secondary [html[data-contrast=high]_&]:text-[#080D0B]/90'
                       : 'text-text-secondary',
@@ -303,7 +303,7 @@ export function SmartEligibilityGuide({
                 <span className="min-w-0">
                   <span className="block break-words">{t(`relation.${value}`)}</span>
                   {!allowed && unavailableReasonKey ? (
-                    <span className="text-text-secondary block text-[11px] font-normal">
+                    <span className="text-text-secondary block text-xs font-normal">
                       {t(unavailableReasonKey)}
                     </span>
                   ) : null}
@@ -368,7 +368,7 @@ export function SmartEligibilityGuide({
                 <span className="min-w-0">
                   <span className="block break-words">{t(`location.${value}`)}</span>
                   {unavailable ? (
-                    <span className="text-text-secondary block text-[11px] font-normal">
+                    <span className="text-text-secondary block text-xs font-normal">
                       {t('abroadBirthplaceUnavailable')}
                     </span>
                   ) : null}
@@ -432,7 +432,7 @@ export function SmartEligibilityGuide({
           />
           <span
             className={cn(
-              'ml-9 shrink-0 self-start rounded-[6px] border px-2 py-0.5 text-[11px] font-semibold sm:mt-0.5 sm:ml-0',
+              'ml-9 shrink-0 self-start rounded-[6px] border px-2.5 py-0.5 text-xs font-semibold sm:mt-0.5 sm:ml-0',
               isChecked
                 ? 'border-success-border bg-success-bg text-success'
                 : badgeTone === 'conditional'
@@ -497,8 +497,8 @@ export function SmartEligibilityGuide({
             />
           </div>
 
-          {/* Tappable Selected Answers Strip (Edit any previous choice in 1 tap) */}
-          <div className="grid grid-cols-2 gap-1.5 [html[data-large-text=true]_&]:grid-cols-1">
+          {/* Tappable Selected Answers Strip (Readable >= 12px high-contrast labels, edit in 1 tap) */}
+          <div className="grid grid-cols-2 gap-2 [html[data-large-text=true]_&]:grid-cols-1">
             {QUESTION_STEP_KEYS.map((stepKey, idx) => {
               const isCurrent = mobileStep === idx;
               return (
@@ -508,16 +508,21 @@ export function SmartEligibilityGuide({
                   aria-current={isCurrent ? 'step' : undefined}
                   onClick={() => onMobileStepChange(idx)}
                   className={cn(
-                    'flex min-h-[42px] min-w-0 cursor-pointer flex-col justify-center rounded-[8px] border px-2.5 py-1 text-left transition-colors',
+                    'flex min-h-[48px] min-w-0 cursor-pointer flex-col justify-center rounded-[8px] border px-3 py-1.5 text-left transition-colors',
                     isCurrent
-                      ? 'border-brand-primary bg-brand-tint text-brand-primary'
+                      ? 'border-brand-primary bg-brand-tint text-brand-primary shadow-[var(--shadow-xs)]'
                       : 'border-border-subtle bg-canvas text-text-secondary hover:border-brand-primary/60',
                   )}
                 >
-                  <span className="text-[10px] font-bold uppercase opacity-80">
+                  <span
+                    className={cn(
+                      'text-xs font-semibold',
+                      isCurrent ? 'text-brand-primary' : 'text-text-secondary',
+                    )}
+                  >
                     {formatNumber(idx + 1, locale)}. {t(`mobileSteps.${stepKey}`)}
                   </span>
-                  <span className="text-text-primary truncate text-xs font-bold">
+                  <span className="text-text-primary truncate text-xs font-bold sm:text-sm">
                     {mobileAnswerValues[idx]}
                   </span>
                 </button>
@@ -597,7 +602,7 @@ export function SmartEligibilityGuide({
 
           <div className="border-brand-tint-border bg-brand-tint flex max-w-full items-center gap-3 self-start rounded-[var(--radius-md)] border px-3.5 py-2">
             <div className="min-w-0">
-              <p className="text-text-secondary text-[11px] font-semibold tracking-wider uppercase">
+              <p className="text-text-secondary text-xs font-semibold tracking-wide uppercase">
                 {plan.feeRule.isVerifiedFreeRule ? t('verifiedFreeFeeLabel') : t('sampleFeeLabel')}
               </p>
               <p className="text-brand-primary font-serif text-lg font-bold break-words tabular-nums sm:text-xl [html[data-contrast=high]_&]:text-white">
@@ -623,7 +628,7 @@ export function SmartEligibilityGuide({
         <div className="mt-4 space-y-2">
           <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
             <span className="text-text-primary font-semibold">
-              {t('mandatoryProgressLabel', {
+              {t('readyRatioLabel', {
                 done: formatNumber(readiness.mandatoryCompleted, locale),
                 total: formatNumber(readiness.mandatoryTotal, locale),
               })}
@@ -705,7 +710,7 @@ export function SmartEligibilityGuide({
                       </div>
                       <span
                         className={cn(
-                          'shrink-0 rounded-[6px] border px-2 py-0.5 text-[11px] font-semibold',
+                          'shrink-0 rounded-[6px] border px-2.5 py-0.5 text-xs font-semibold',
                           satisfied
                             ? 'border-success-border bg-success-bg text-success'
                             : 'border-brand-tint-border bg-brand-tint text-brand-primary',
@@ -775,7 +780,7 @@ export function SmartEligibilityGuide({
             <h4 className="text-text-secondary text-xs font-bold tracking-wider uppercase">
               {t('categories.postSubmission')}
             </h4>
-            <span className="border-border-subtle bg-surface text-text-secondary rounded-[6px] border px-2 py-0.5 text-[11px] font-semibold">
+            <span className="border-border-subtle bg-surface text-text-secondary rounded-[6px] border px-2.5 py-0.5 text-xs font-semibold">
               {t('statusAfterOnline')}
             </span>
           </div>

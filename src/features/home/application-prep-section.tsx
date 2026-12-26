@@ -20,13 +20,21 @@ import type { Locale } from '@/i18n/config';
 import { cn } from '@/lib/cn';
 import {
   formatResolvedFee,
+  getBirthFeeTierForAge,
   resolveRegistrationFee,
+  type BirthAgeCategory,
   type RegistrationFeeTier,
   type RegistrationOfficeScope,
 } from '@/lib/registration-rules';
 
 type PreviewServiceType = 'birth' | 'death';
-const PERIOD_OPTIONS: readonly RegistrationFeeTier[] = ['0to45', '46dTo5y', 'over5y'] as const;
+const BIRTH_AGE_OPTIONS: readonly BirthAgeCategory[] = [
+  '0to45',
+  '46dTo5y',
+  '5yTo18y',
+  '18plus',
+] as const;
+const DEATH_PERIOD_OPTIONS: readonly RegistrationFeeTier[] = ['0to45', '46dTo5y', 'over5y'] as const;
 
 export const ApplicationPrepSection = React.memo(function ApplicationPrepSection() {
   const locale = useLocale() as Locale;
@@ -36,11 +44,15 @@ export const ApplicationPrepSection = React.memo(function ApplicationPrepSection
 
   const [serviceType, setServiceType] = React.useState<PreviewServiceType>('birth');
   const [locationScope, setLocationScope] = React.useState<RegistrationOfficeScope>('domestic');
-  const [period, setPeriod] = React.useState<RegistrationFeeTier>('0to45');
+  const [birthAge, setBirthAge] = React.useState<BirthAgeCategory>('0to45');
+  const [deathPeriod, setDeathPeriod] = React.useState<RegistrationFeeTier>('0to45');
+
+  const resolvedTier: RegistrationFeeTier =
+    serviceType === 'birth' ? getBirthFeeTierForAge(birthAge) : deathPeriod;
 
   const feeRule = React.useMemo(
-    () => resolveRegistrationFee(period, locationScope),
-    [period, locationScope],
+    () => resolveRegistrationFee(resolvedTier, locationScope),
+    [resolvedTier, locationScope],
   );
 
   const feeDisplay = formatResolvedFee(
@@ -55,17 +67,17 @@ export const ApplicationPrepSection = React.memo(function ApplicationPrepSection
       ? (['death1', 'death2', 'death3'] as const)
       : locationScope === 'mission'
         ? (['abroad1', 'abroad2', 'abroad3'] as const)
-        : period === '0to45'
+        : birthAge === '0to45'
           ? (['b0to45_1', 'b0to45_2', 'b0to45_3'] as const)
-          : period === '46dTo5y'
+          : birthAge === '46dTo5y'
             ? (['b46d_1', 'b46d_2', 'b46d_3'] as const)
             : (['bOver5_1', 'bOver5_2', 'bOver5_3'] as const);
 
-  // Carry forward ONLY non-sensitive preference enums (never personal data)
+  // Carry forward exact non-sensitive age & location enums — NEVER misclassifies minors > 5 as adults!
   const checklistHref =
     serviceType === 'death'
       ? '/services/death'
-      : `/services/birth?age=${period === 'over5y' ? '18plus' : period}&loc=${locationScope === 'mission' ? 'mission' : 'birthplace'}#eligibility-guide`;
+      : `/services/birth?age=${birthAge}&loc=${locationScope === 'mission' ? 'mission' : 'birthplace'}#eligibility-guide`;
 
   const applyHref = serviceType === 'death' ? '/services/death/apply' : '/services/birth/apply';
 
@@ -173,34 +185,58 @@ export const ApplicationPrepSection = React.memo(function ApplicationPrepSection
               </div>
             </fieldset>
 
-            {/* 3. Applicable Registration Period */}
+            {/* 3. Applicable Registration Period (4 Birth Age Groups distinguish minors 5–18 from adults 18+) */}
             <fieldset className="space-y-1.5">
               <legend className="text-text-primary text-xs font-bold tracking-wide uppercase">
                 {serviceType === 'death'
                   ? t('preview.periodLabelDeath')
                   : t('preview.periodLabelBirth')}
               </legend>
-              <div className="grid grid-cols-1 gap-1.5 min-[360px]:grid-cols-3 [html[data-large-text=true]_&]:grid-cols-1">
-                {PERIOD_OPTIONS.map((p) => {
-                  const active = period === p;
-                  return (
-                    <button
-                      key={p}
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() => setPeriod(p)}
-                      className={cn(
-                        'inline-flex min-h-[44px] min-w-0 cursor-pointer items-center justify-center rounded-[9px] border px-2.5 py-1.5 text-center text-xs leading-snug font-semibold break-words transition-colors sm:text-[13px]',
-                        active
-                          ? 'border-brand-primary bg-brand-tint text-brand-primary shadow-[var(--shadow-xs)] [html[data-contrast=high]_&]:bg-brand-primary [html[data-contrast=high]_&]:text-[#080D0B]'
-                          : 'border-border-subtle bg-surface text-text-primary hover:border-brand-primary',
-                      )}
-                    >
-                      {t(`preview.periods.${p}`)}
-                    </button>
-                  );
-                })}
-              </div>
+              {serviceType === 'birth' ? (
+                <div className="grid grid-cols-1 gap-1.5 min-[340px]:grid-cols-2 [html[data-large-text=true]_&]:grid-cols-1">
+                  {BIRTH_AGE_OPTIONS.map((ageOpt) => {
+                    const active = birthAge === ageOpt;
+                    return (
+                      <button
+                        key={ageOpt}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => setBirthAge(ageOpt)}
+                        className={cn(
+                          'inline-flex min-h-[44px] min-w-0 cursor-pointer items-center justify-center rounded-[9px] border px-2.5 py-1.5 text-center text-xs leading-snug font-semibold break-words transition-colors sm:text-sm',
+                          active
+                            ? 'border-brand-primary bg-brand-tint text-brand-primary shadow-[var(--shadow-xs)] [html[data-contrast=high]_&]:bg-brand-primary [html[data-contrast=high]_&]:text-[#080D0B]'
+                            : 'border-border-subtle bg-surface text-text-primary hover:border-brand-primary',
+                        )}
+                      >
+                        {t(`preview.birthAges.${ageOpt}`)}
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 gap-1.5 min-[360px]:grid-cols-3 [html[data-large-text=true]_&]:grid-cols-1">
+                  {DEATH_PERIOD_OPTIONS.map((p) => {
+                    const active = deathPeriod === p;
+                    return (
+                      <button
+                        key={p}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => setDeathPeriod(p)}
+                        className={cn(
+                          'inline-flex min-h-[44px] min-w-0 cursor-pointer items-center justify-center rounded-[9px] border px-2.5 py-1.5 text-center text-xs leading-snug font-semibold break-words transition-colors sm:text-sm',
+                          active
+                            ? 'border-brand-primary bg-brand-tint text-brand-primary shadow-[var(--shadow-xs)] [html[data-contrast=high]_&]:bg-brand-primary [html[data-contrast=high]_&]:text-[#080D0B]'
+                            : 'border-border-subtle bg-surface text-text-primary hover:border-brand-primary',
+                        )}
+                      >
+                        {t(`preview.periods.${p}`)}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
             </fieldset>
           </div>
 
@@ -226,10 +262,10 @@ export const ApplicationPrepSection = React.memo(function ApplicationPrepSection
                   aria-hidden="true"
                 />
                 <div className="min-w-0">
-                  <span className="text-text-secondary block text-[11px] font-bold uppercase">
+                  <span className="text-text-secondary block text-xs font-bold uppercase">
                     {t('preview.officeHeading')}
                   </span>
-                  <p className="text-text-primary text-xs leading-snug font-semibold sm:text-[13px]">
+                  <p className="text-text-primary text-xs leading-snug font-semibold sm:text-sm">
                     {t(`preview.offices.${locationScope}`)}
                   </p>
                 </div>
@@ -257,7 +293,7 @@ export const ApplicationPrepSection = React.memo(function ApplicationPrepSection
 
             {/* Footer: Disclaimer + Primary Full Checklist CTA + Direct Apply CTA */}
             <div className="border-brand-tint-border space-y-3 border-t pt-3">
-              <p className="text-text-secondary flex items-start gap-1.5 text-[11.5px] leading-relaxed">
+              <p className="text-text-secondary flex items-start gap-1.5 text-xs leading-relaxed">
                 <Info
                   className="text-brand-primary mt-0.5 h-3.5 w-3.5 shrink-0"
                   aria-hidden="true"

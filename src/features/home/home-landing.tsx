@@ -214,10 +214,10 @@ export function HomeLanding() {
                   <PillarIcon className="h-3.5 w-3.5" aria-hidden="true" />
                 </span>
                 <div className="min-w-0 leading-tight">
-                  <p className="text-[11.5px] font-bold text-white sm:text-[12.5px]">
+                  <p className="text-xs font-bold text-white sm:text-[13px]">
                     {t(`hero.pillars.${key}.title`)}
                   </p>
-                  <p className="hidden text-[11px] text-white/75 sm:block">
+                  <p className="hidden text-xs text-white/85 sm:block">
                     {t(`hero.pillars.${key}.sub`)}
                   </p>
                 </div>
@@ -254,25 +254,25 @@ export function HomeLanding() {
                     <Icon className="h-5 w-5 sm:h-[22px] sm:w-[22px]" aria-hidden="true" />
                   </span>
                   {featured ? (
-                    <span className="border-brand-tint-border bg-brand-tint/70 text-brand-primary hidden rounded-full border px-2 py-0.5 text-[10.5px] font-semibold sm:inline-flex">
+                    <span className="border-brand-tint-border bg-brand-tint/85 text-brand-primary hidden rounded-full border px-2.5 py-0.5 text-xs font-semibold sm:inline-flex">
                       {t(`hero.tasks.${key}.meta`)}
                     </span>
                   ) : (
                     <ArrowRight
-                      className="text-brand-primary/70 group-hover:text-brand-primary mt-1 h-4 w-4 shrink-0 transition-transform duration-150 group-hover:translate-x-0.5"
+                      className="text-brand-primary/75 group-hover:text-brand-primary mt-1 h-4 w-4 shrink-0 transition-transform duration-150 group-hover:translate-x-0.5"
                       aria-hidden="true"
                     />
                   )}
                   {featured ? (
                     <ArrowRight
-                      className="text-brand-primary/70 group-hover:text-brand-primary mt-1 h-4 w-4 shrink-0 transition-transform duration-150 group-hover:translate-x-0.5 sm:hidden"
+                      className="text-brand-primary/75 group-hover:text-brand-primary mt-1 h-4 w-4 shrink-0 transition-transform duration-150 group-hover:translate-x-0.5 sm:hidden"
                       aria-hidden="true"
                     />
                   ) : null}
                 </div>
 
                 <div className="min-w-0 space-y-0.5">
-                  <h3 className="text-text-primary group-hover:text-brand-primary flex items-center justify-between gap-1.5 text-[14.5px] leading-snug font-bold break-words transition-colors sm:text-[17px]">
+                  <h3 className="text-text-primary group-hover:text-brand-primary flex items-center justify-between gap-1.5 text-[15px] leading-snug font-bold break-words transition-colors sm:text-[17px]">
                     <span>{t(`hero.tasks.${key}.title`)}</span>
                     {featured ? (
                       <ArrowRight
@@ -282,11 +282,11 @@ export function HomeLanding() {
                     ) : null}
                   </h3>
                   {featured ? (
-                    <span className="text-brand-secondary block text-[11px] font-semibold sm:hidden">
+                    <span className="text-brand-primary block text-xs font-semibold sm:hidden">
                       {t(`hero.tasks.${key}.meta`)}
                     </span>
                   ) : null}
-                  <p className="text-text-secondary hidden line-clamp-2 text-xs leading-relaxed sm:block sm:text-[13.5px]">
+                  <p className="text-text-secondary hidden line-clamp-2 text-sm leading-relaxed sm:block">
                     {t(`hero.tasks.${key}.desc`)}
                   </p>
                 </div>
