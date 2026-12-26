@@ -20,6 +20,7 @@ import {
   useDemoApplications,
   type DemoApplicationItem,
 } from '@/lib/demo-auth';
+import { peekPrintHandoff } from '@/lib/ephemeral-handoff';
 import { formatDate, formatDigits, formatFeeBDT } from '@/lib/format';
 
 export function PrintCenter() {
@@ -31,12 +32,13 @@ export function PrintCenter() {
   const tConfirm = useTranslations('wizard.confirmation');
   const allApps = useDemoApplications();
 
-  const paramType = searchParams.get('type');
+  const handoff = React.useMemo(() => peekPrintHandoff(), []);
+  const paramType = handoff?.type ?? searchParams.get('type');
   const initialType: 'birth' | 'death' | 'correction' | 'reprint' =
     paramType === 'death' || paramType === 'correction' || paramType === 'reprint'
       ? paramType
       : 'birth';
-  const paramAppId = searchParams.get('appId') ?? '';
+  const paramAppId = handoff?.appId ?? '';
 
   const [appType, setAppType] = React.useState<'birth' | 'death' | 'correction' | 'reprint'>(
     initialType,

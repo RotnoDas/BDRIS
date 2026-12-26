@@ -295,6 +295,7 @@ html[data-a11y-reduce-motion='true'] *::after {
 
 html {
   scroll-behavior: smooth;
+  scroll-padding-top: 5.5rem;
 }
 
 body {
@@ -304,7 +305,28 @@ body {
   font-size: 1rem;
   line-height: 1.58;
   -webkit-font-smoothing: antialiased;
-  overflow-x: clip;
+  overflow-wrap: break-word;
+}
+
+/* Accessibility-aware reflow when site text size is enlarged (138%–200%) */
+html[data-large-text='true'] body {
+  overflow-wrap: anywhere;
+}
+
+html[data-large-text='true'] :is(h1, h2, h3, h4, p, a, button, span, dd, dt, li) {
+  min-width: 0;
+  max-width: 100%;
+}
+
+html[data-large-text='true'] .heading-hero {
+  font-size: clamp(1.35rem, 6.5vw, 2.25rem);
+  line-height: 1.32;
+}
+
+html[data-large-text='true'] .heading-display,
+html[data-large-text='true'] .heading-section {
+  font-size: clamp(1.15rem, 5.5vw, 1.85rem);
+  line-height: 1.34;
 }
 
 /* Script-optimized font priority and Bengali vowel-mark clearance */
@@ -515,12 +537,12 @@ select[aria-invalid='true']:focus-visible {
   );
 }
 
-/* Container utility */
+/* Container utility — responsive side padding stays lean at 320px and 200% font zoom */
 .bdris-container {
   width: 100%;
   max-width: var(--container-max);
   margin-inline: auto;
-  padding-inline: 1rem;
+  padding-inline: clamp(0.625rem, 3vw, 1.25rem);
 }
 
 @media (min-width: 768px) {

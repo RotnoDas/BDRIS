@@ -6,7 +6,11 @@ import { ArrowRight, CheckCircle2, FileText, Info } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import type { Locale } from '@/i18n/config';
 import { cn } from '@/lib/cn';
-import { formatFeeBDT } from '@/lib/format';
+import {
+  formatResolvedFee,
+  resolveRegistrationFee,
+  type RegistrationFeeTier,
+} from '@/lib/registration-rules';
 import { Button } from './button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './tabs';
 
@@ -14,29 +18,29 @@ export type FeeBracketKey = 'age0to45' | 'age46dTo5y' | 'ageOver5y' | 'abroad';
 
 interface BracketConfig {
   key: FeeBracketKey;
-  feeBdt: number | null;
+  tier: RegistrationFeeTier | null;
   docKeys: readonly string[];
 }
 
 const BRACKETS: readonly BracketConfig[] = [
   {
     key: 'age0to45',
-    feeBdt: 0,
+    tier: '0to45',
     docKeys: ['doc1', 'doc2', 'doc3', 'doc4'],
   },
   {
     key: 'age46dTo5y',
-    feeBdt: 25,
+    tier: '46dTo5y',
     docKeys: ['doc1', 'doc2', 'doc3', 'doc4'],
   },
   {
     key: 'ageOver5y',
-    feeBdt: 50,
+    tier: 'over5y',
     docKeys: ['doc1', 'doc2', 'doc3', 'doc4'],
   },
   {
     key: 'abroad',
-    feeBdt: null,
+    tier: null,
     docKeys: ['doc1', 'doc2', 'doc3', 'doc4'],
   },
 ] as const;
@@ -73,9 +77,22 @@ export function FeeDocumentFinder({ className }: FeeDocumentFinderProps) {
 
         {BRACKETS.map((b) => {
           const feeDisplay =
-            b.feeBdt === null
-              ? t(`brackets.${b.key}.sampleFee`)
-              : formatFeeBDT(b.feeBdt, locale, tCommon('free'));
+            b.tier === null
+              ? t('abroadRangeFee', {
+                  free: tCommon('free'),
+                  after45: formatResolvedFee(
+                    resolveRegistrationFee('46dTo5y', 'mission'),
+                    locale,
+                    tCommon('free'),
+                    tCommon('demoBadge'),
+                  ),
+                })
+              : formatResolvedFee(
+                  resolveRegistrationFee(b.tier, 'domestic'),
+                  locale,
+                  tCommon('free'),
+                  b.tier === '0to45' ? undefined : tCommon('demoBadge'),
+                );
 
           return (
             <TabsContent key={b.key} value={b.key} className="pt-6">

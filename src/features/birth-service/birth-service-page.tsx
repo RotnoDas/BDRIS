@@ -34,7 +34,8 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { FormalStagger, FormalStaggerItem } from '@/components/ui/sovereign-motion';
 import type { Locale } from '@/i18n/config';
-import { formatFeeBDT, formatNumber } from '@/lib/format';
+import { formatNumber } from '@/lib/format';
+import { computeChecklistReadiness, formatResolvedFee } from '@/lib/registration-rules';
 import {
   computeEligibilityPlan,
   DEFAULT_ELIGIBILITY,
@@ -130,12 +131,24 @@ export function BirthServicePage() {
   }, []);
 
   const plan = React.useMemo(() => computeEligibilityPlan(selection), [selection]);
-  const completedCount = plan.documents.filter((d) => checkedIds.includes(d.id)).length;
-  const progressPct = Math.round((completedCount / Math.max(plan.documents.length, 1)) * 100);
-  const feeDisplay =
-    plan.feeBdt === null
-      ? t('guide.missionFeeSample')
-      : formatFeeBDT(plan.feeBdt, locale, tCommon('free'));
+  const readiness = React.useMemo(
+    () =>
+      computeChecklistReadiness(
+        plan.mandatoryRequirements,
+        plan.supportingDocuments,
+        checkedIds,
+      ),
+    [plan.mandatoryRequirements, plan.supportingDocuments, checkedIds],
+  );
+  const completedCount = readiness.mandatoryCompleted;
+  const totalMandatory = readiness.mandatoryTotal;
+  const progressPct = readiness.mandatoryPct;
+  const feeDisplay = formatResolvedFee(
+    plan.feeRule,
+    locale,
+    tCommon('free'),
+    plan.feeRule.isSampleFee ? t('guide.sampleWord') : undefined,
+  );
 
   return (
     <div className="pb-16">
@@ -159,7 +172,7 @@ export function BirthServicePage() {
         <div className="bdris-container py-7 md:py-10">
           <div className="grid items-center gap-7 lg:grid-cols-12 lg:gap-10">
             {/* Left 8 cols: Clear Bengali Introduction + Prominent CTA */}
-            <div className="space-y-3.5 lg:col-span-8">
+            <div className="min-w-0 space-y-3.5 lg:col-span-8">
               {/* Restrained institutional civic kicker (zero generic SaaS pill-box wrap on mobile) */}
               <p className="flex items-center gap-2.5 text-xs font-semibold tracking-wide text-[#E5C77B] sm:text-sm [html[data-contrast=high]_&]:text-white">
                 <span aria-hidden="true" className="bg-accent-red h-4 w-1 shrink-0 rounded-full" />
@@ -257,17 +270,17 @@ export function BirthServicePage() {
 
       {/* DEDICATED MOBILE QUICK-METRICS STRIP (< lg only) */}
       <div className="border-border-subtle bg-surface border-b lg:hidden">
-        <div className="bdris-container grid grid-cols-3 divide-x divide-[var(--color-border-subtle)] py-3 text-center">
-          <div className="px-1.5">
-            <p className="text-brand-primary text-sm font-bold">{t('hero.glanceFeeVal')}</p>
+        <div className="bdris-container grid grid-cols-1 divide-y divide-[var(--color-border-subtle)] py-3 text-center min-[360px]:grid-cols-3 min-[360px]:divide-x min-[360px]:divide-y-0 [html[data-large-text=true]_&]:grid-cols-1 [html[data-large-text=true]_&]:divide-x-0 [html[data-large-text=true]_&]:divide-y">
+          <div className="px-1.5 py-1.5 min-[360px]:py-0 [html[data-large-text=true]_&]:py-1.5">
+            <p className="text-brand-primary text-sm font-bold break-words">{t('hero.glanceFeeVal')}</p>
             <p className="text-text-secondary text-[11px]">{t('hero.mobileFeeSub')}</p>
           </div>
-          <div className="px-1.5">
-            <p className="text-text-primary text-sm font-bold">{t('hero.glanceOnlineVal')}</p>
+          <div className="px-1.5 py-1.5 min-[360px]:py-0 [html[data-large-text=true]_&]:py-1.5">
+            <p className="text-text-primary text-sm font-bold break-words">{t('hero.glanceOnlineVal')}</p>
             <p className="text-text-secondary text-[11px]">{t('hero.mobileOnlineSub')}</p>
           </div>
-          <div className="px-1.5">
-            <p className="text-text-primary text-sm font-bold">{t('hero.mobileOfficeVal')}</p>
+          <div className="px-1.5 py-1.5 min-[360px]:py-0 [html[data-large-text=true]_&]:py-1.5">
+            <p className="text-text-primary text-sm font-bold break-words">{t('hero.mobileOfficeVal')}</p>
             <p className="text-text-secondary text-[11px]">{t('hero.mobileOfficeSub')}</p>
           </div>
         </div>
@@ -292,7 +305,7 @@ export function BirthServicePage() {
       <div className="bdris-container mt-7 space-y-10 md:mt-9 md:space-y-12">
         <div className="grid items-start gap-7 lg:grid-cols-12 lg:gap-10">
           {/* LEFT COLUMN (8 cols): Service Overview + Interactive Smart Eligibility Guide */}
-          <div className="space-y-10 lg:col-span-8">
+          <div className="min-w-0 space-y-10 lg:col-span-8">
             {/* 3. SERVICE OVERVIEW (6 Structured Topics — Grid on Desktop, Collapsible Accordion on Mobile) */}
             <section aria-labelledby="service-overview-heading" className="space-y-5">
               <div className="space-y-1.5">
@@ -423,7 +436,7 @@ export function BirthServicePage() {
                     <span className="text-text-secondary">{t('summary.docsProgressLabel')}</span>
                     <span className="text-brand-primary tabular-nums">
                       {formatNumber(completedCount, locale)} /{' '}
-                      {formatNumber(plan.documents.length, locale)} (
+                      {formatNumber(totalMandatory, locale)} (
                       {formatNumber(progressPct, locale)}%)
                     </span>
                   </div>
@@ -533,12 +546,12 @@ export function BirthServicePage() {
             <p className="text-text-secondary text-sm sm:text-base">{t('related.subtitle')}</p>
           </div>
 
-          <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 [html[data-large-text=true]_&]:grid-cols-1 sm:gap-4 lg:grid-cols-3">
             {RELATED_SERVICES.map(({ key, href, icon: Icon }) => (
               <Link
                 key={key}
                 href={href}
-                className="group border-border-subtle bg-surface hover:border-brand-primary flex flex-col gap-3 rounded-[var(--radius-md)] border p-3.5 shadow-[var(--shadow-xs)] transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:shadow-[var(--shadow-sm)] sm:p-5"
+                className="group border-border-subtle bg-surface hover:border-brand-primary flex min-w-0 flex-col gap-3 rounded-[var(--radius-md)] border p-3.5 shadow-[var(--shadow-xs)] transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:shadow-[var(--shadow-sm)] sm:p-5"
               >
                 <div className="flex items-start justify-between gap-2">
                   <span className="bg-brand-tint text-brand-primary group-hover:bg-brand-primary group-hover:text-on-brand flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--radius-sm)] transition-colors sm:h-10 sm:w-10">
@@ -636,18 +649,19 @@ export function BirthServicePage() {
       {showMobileDock ? (
         <div
           role="region"
+          data-birth-mobile-dock="true"
           aria-label={t('mobileDock.ariaLabel')}
-          className="no-print border-border-subtle bg-surface fixed inset-x-0 bottom-0 z-30 border-t px-4 py-3 shadow-[0_-4px_20px_rgba(0,56,43,0.12)] animate-[bdris-step-enter_200ms_cubic-bezier(0.2,0,0,1)] md:hidden"
+          className="no-print border-border-subtle bg-surface fixed inset-x-0 bottom-0 z-30 border-t px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-[0_-4px_20px_rgba(0,56,43,0.12)] animate-[bdris-step-enter_200ms_cubic-bezier(0.2,0,0,1)] md:hidden"
         >
-          <div className="mx-auto flex max-w-2xl items-center justify-between gap-3">
-            <div className="min-w-0">
+          <div className="mx-auto flex max-w-2xl flex-wrap items-center justify-between gap-2.5">
+            <div className="min-w-0 flex-1">
               <p className="text-brand-primary truncate text-sm font-bold tabular-nums">
                 {feeDisplay} · {t(`guide.age.${selection.ageGroup}`)}
               </p>
               <p className="text-text-secondary truncate text-xs tabular-nums">
                 {t('mobileDock.docsCount', {
                   done: formatNumber(completedCount, locale),
-                  total: formatNumber(plan.documents.length, locale),
+                  total: formatNumber(totalMandatory, locale),
                 })}
               </p>
             </div>

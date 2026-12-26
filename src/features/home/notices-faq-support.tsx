@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import Link from 'next/link';
+import * as DialogPrimitive from '@radix-ui/react-dialog';
 import {
   ArrowRight,
   Bell,
@@ -10,9 +11,11 @@ import {
   FileText,
   Headphones,
   HelpCircle,
+  Info,
   Phone,
   Receipt,
   Scale,
+  X,
 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import {
@@ -21,13 +24,48 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from '@/components/ui/accordion';
+import {
+  ServiceTypePickerDialog,
+  type GenericServiceAction,
+} from '@/components/ui/service-type-picker';
 import type { Locale } from '@/i18n/config';
 import { formatDate } from '@/lib/format';
 
-const RECENT_NOTICES = [
-  { key: 'n1', iso: '2026-12-12', href: '/laws' },
-  { key: 'n2', iso: '2026-12-05', href: '/laws' },
-  { key: 'n4', iso: '2026-11-15', href: '/guides/fees-documents' },
+type NoticeKey = 'n1' | 'n2' | 'n3' | 'n4';
+
+interface SampleNoticeConfig {
+  key: NoticeKey;
+  iso: string;
+  relatedHref?: string;
+  pickerAction?: GenericServiceAction;
+  relatedLabelKey: string;
+}
+
+const ALL_SAMPLE_NOTICES: readonly SampleNoticeConfig[] = [
+  {
+    key: 'n1',
+    iso: '2026-12-12',
+    pickerAction: 'correction',
+    relatedLabelKey: 'relatedCorrection',
+  },
+  {
+    key: 'n2',
+    iso: '2026-12-05',
+    relatedHref: '/services/birth',
+    relatedLabelKey: 'relatedBirthGuide',
+  },
+  {
+    key: 'n4',
+    iso: '2026-11-15',
+    relatedHref: '/guides/fees-documents',
+    relatedLabelKey: 'relatedFees',
+  },
+  {
+    key: 'n3',
+    iso: '2026-11-28',
+    relatedHref: '/guides/faq#phone-limit',
+    relatedLabelKey: 'relatedFaq',
+  },
 ] as const;
 
 const IMPORTANT_RESOURCES = [
@@ -35,21 +73,37 @@ const IMPORTANT_RESOURCES = [
   { key: 'documents', href: '/services/birth', icon: FileText },
   { key: 'laws', href: '/laws', icon: Scale },
   { key: 'process', href: '/guides/process', icon: BookOpen },
-  { key: 'offices', href: '/help', icon: Building2 },
+  { key: 'offices', href: '/help#office-finder', icon: Building2 },
 ] as const;
 
-const HOME_FAQ_ITEMS = [
+const HOME_FAQ_ITEMS: readonly {
+  key: 'q1' | 'q2' | 'q3' | 'q4' | 'q5';
+  href?: string;
+  pickerAction?: GenericServiceAction;
+}[] = [
   { key: 'q1', href: '/services/birth' },
   { key: 'q2', href: '/guides/fees-documents' },
-  { key: 'q3', href: '/services/birth/correction' },
-  { key: 'q4', href: '/services/birth/reprint' },
+  { key: 'q3', pickerAction: 'correction' },
+  { key: 'q4', pickerAction: 'reprint' },
   { key: 'q5', href: '/track' },
 ] as const;
+
+function parseNoticeDate(iso: string): Date {
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Date(y ?? 2026, (m ?? 1) - 1, d ?? 1);
+}
 
 export function NoticesAndResourcesSection() {
   const locale = useLocale() as Locale;
   const tNotices = useTranslations('home.notices');
   const tRes = useTranslations('home.importantResources');
+  const tCommon = useTranslations('common');
+
+  const [showAllNotices, setShowAllNotices] = React.useState(false);
+  const [selectedNotice, setSelectedNotice] = React.useState<SampleNoticeConfig | null>(null);
+  const [pickerAction, setPickerAction] = React.useState<GenericServiceAction | null>(null);
+
+  const visibleNotices = showAllNotices ? ALL_SAMPLE_NOTICES : ALL_SAMPLE_NOTICES.slice(0, 3);
 
   return (
     <section
@@ -57,8 +111,8 @@ export function NoticesAndResourcesSection() {
       className="bdris-container py-8 md:py-10"
     >
       <div className="grid items-start gap-6 lg:grid-cols-12 lg:gap-8">
-        {/* Left Column (~60% / 7 cols): Latest Notices */}
-        <div className="space-y-4 lg:col-span-7">
+        {/* Left Column (~60% / 7 cols): Latest Notices (each opens accessible detail dialog) */}
+        <div className="min-w-0 space-y-4 lg:col-span-7">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div className="space-y-1">
               <div className="flex flex-wrap items-center gap-2">
@@ -78,54 +132,56 @@ export function NoticesAndResourcesSection() {
               </h2>
             </div>
 
-            <Link
-              href="/laws"
-              className="text-brand-primary hover:text-brand-secondary inline-flex min-h-[44px] items-center gap-1 text-sm font-bold underline-offset-4 hover:underline"
+            <button
+              type="button"
+              onClick={() => setShowAllNotices((prev) => !prev)}
+              aria-expanded={showAllNotices}
+              className="text-brand-primary hover:text-brand-secondary inline-flex min-h-[44px] cursor-pointer items-center gap-1 text-sm font-bold underline-offset-4 hover:underline"
             >
-              <span>{tNotices('viewAllShort')}</span>
+              <span>
+                {showAllNotices ? tNotices('showLessShort') : tNotices('viewAllShort')}
+              </span>
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </Link>
+            </button>
           </div>
 
           <div className="border-border-subtle bg-surface divide-border-subtle divide-y overflow-hidden rounded-[14px] border shadow-[var(--shadow-xs)]">
-            {RECENT_NOTICES.map(({ key, iso, href }) => {
-              const [y, m, d] = iso.split('-').map(Number);
-              const dateObj = new Date(y ?? 2026, (m ?? 1) - 1, d ?? 1);
-              return (
-                <Link
-                  key={key}
-                  href={href}
-                  className="group hover:bg-brand-tint/35 flex items-start justify-between gap-4 px-4 py-3.5 transition-colors sm:px-5"
-                >
-                  <div className="min-w-0 flex-1 space-y-1.5">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="border-brand-tint-border bg-brand-tint text-brand-primary rounded-[6px] border px-2 py-0.5 text-[11px] font-bold">
-                        {tNotices(`items.${key}.tag`)}
-                      </span>
-                      <time
-                        dateTime={iso}
-                        className="text-text-secondary text-xs font-medium tabular-nums"
-                      >
-                        {formatDate(dateObj, locale)}
-                      </time>
-                    </div>
-                    <h3 className="text-text-primary group-hover:text-brand-primary text-[15px] leading-snug font-bold transition-colors sm:text-base">
-                      {tNotices(`items.${key}.title`)}
-                    </h3>
+            {visibleNotices.map((notice) => (
+              <button
+                key={notice.key}
+                type="button"
+                aria-haspopup="dialog"
+                onClick={() => setSelectedNotice(notice)}
+                className="group hover:bg-brand-tint/35 flex w-full cursor-pointer items-start justify-between gap-4 px-4 py-3.5 text-left transition-colors sm:px-5"
+              >
+                <div className="min-w-0 flex-1 space-y-1.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="border-brand-tint-border bg-brand-tint text-brand-primary rounded-[6px] border px-2 py-0.5 text-[11px] font-bold">
+                      {tNotices(`items.${notice.key}.tag`)}
+                    </span>
+                    <time
+                      dateTime={notice.iso}
+                      className="text-text-secondary text-xs font-medium tabular-nums"
+                    >
+                      {formatDate(parseNoticeDate(notice.iso), locale)}
+                    </time>
                   </div>
+                  <h3 className="text-text-primary group-hover:text-brand-primary text-[15px] leading-snug font-bold transition-colors sm:text-base">
+                    {tNotices(`items.${notice.key}.title`)}
+                  </h3>
+                </div>
 
-                  <ArrowRight
-                    className="text-brand-primary mt-1.5 h-4 w-4 shrink-0 transition-transform duration-150 group-hover:translate-x-0.5"
-                    aria-hidden="true"
-                  />
-                </Link>
-              );
-            })}
+                <ArrowRight
+                  className="text-brand-primary mt-1.5 h-4 w-4 shrink-0 transition-transform duration-150 group-hover:translate-x-0.5"
+                  aria-hidden="true"
+                />
+              </button>
+            ))}
           </div>
         </div>
 
         {/* Right Column (~40% / 5 cols): Important Information & Guides */}
-        <div className="space-y-4 lg:col-span-5">
+        <div className="min-w-0 space-y-4 lg:col-span-5">
           <div className="space-y-1">
             <span className="text-brand-secondary inline-flex items-center gap-1.5 text-xs font-bold tracking-wider uppercase">
               <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
@@ -163,6 +219,100 @@ export function NoticesAndResourcesSection() {
           </div>
         </div>
       </div>
+
+      {/* Accessible Notice Detail Dialog (replaces unrelated generic /laws redirects) */}
+      <DialogPrimitive.Root
+        open={selectedNotice !== null}
+        onOpenChange={(open) => {
+          if (!open) setSelectedNotice(null);
+        }}
+      >
+        <DialogPrimitive.Portal>
+          <DialogPrimitive.Overlay className="no-print fixed inset-0 z-50 bg-[#071A14]/60 backdrop-blur-[2px]" />
+          <DialogPrimitive.Content className="no-print border-border-subtle bg-surface text-text-primary fixed top-1/2 left-1/2 z-50 w-[calc(100%-1.5rem)] max-w-xl -translate-x-1/2 -translate-y-1/2 rounded-[16px] border shadow-[var(--shadow-dock)] outline-none [html[data-contrast=high]_&]:border-2 [html[data-contrast=high]_&]:border-white">
+            {selectedNotice ? (
+              <>
+                <div className="border-border-subtle flex items-start justify-between gap-3 border-b px-5 py-4 sm:px-6">
+                  <div className="space-y-1.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="border-brand-tint-border bg-brand-tint text-brand-primary rounded-[6px] border px-2 py-0.5 text-[11px] font-bold">
+                        {tNotices(`items.${selectedNotice.key}.tag`)}
+                      </span>
+                      <span className="border-border-subtle bg-surface-subtle text-text-secondary rounded-full border px-2 py-0.5 text-[11px] font-semibold">
+                        {tNotices('sampleBadge')}
+                      </span>
+                      <time
+                        dateTime={selectedNotice.iso}
+                        className="text-text-secondary text-xs font-medium tabular-nums"
+                      >
+                        {formatDate(parseNoticeDate(selectedNotice.iso), locale)}
+                      </time>
+                    </div>
+                    <DialogPrimitive.Title className="text-text-primary font-serif text-lg leading-snug font-bold sm:text-xl">
+                      {tNotices(`items.${selectedNotice.key}.title`)}
+                    </DialogPrimitive.Title>
+                  </div>
+
+                  <DialogPrimitive.Close
+                    aria-label={tCommon('close')}
+                    className="border-border-subtle bg-canvas text-text-secondary hover:border-brand-primary hover:text-brand-primary flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-[8px] border transition-colors"
+                  >
+                    <X className="h-4 w-4" aria-hidden="true" />
+                  </DialogPrimitive.Close>
+                </div>
+
+                <div className="space-y-4 px-5 py-5 sm:px-6">
+                  <DialogPrimitive.Description className="text-text-primary text-sm leading-relaxed sm:text-base">
+                    {tNotices(`items.${selectedNotice.key}.desc`)}
+                  </DialogPrimitive.Description>
+
+                  <div className="border-info-border bg-info-bg/70 flex items-start gap-2.5 rounded-[10px] border p-3.5 text-xs leading-relaxed">
+                    <Info className="text-info mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                    <p className="text-text-secondary">{tNotices('detailDisclaimer')}</p>
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                    {selectedNotice.pickerAction ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const act = selectedNotice.pickerAction!;
+                          setSelectedNotice(null);
+                          setPickerAction(act);
+                        }}
+                        className="bg-brand-primary text-on-brand hover:bg-brand-dark inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-[8px] px-4 text-sm font-bold transition-colors"
+                      >
+                        <span>{tNotices(selectedNotice.relatedLabelKey)}</span>
+                        <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                    ) : selectedNotice.relatedHref ? (
+                      <Link
+                        href={selectedNotice.relatedHref}
+                        onClick={() => setSelectedNotice(null)}
+                        className="bg-brand-primary text-on-brand hover:bg-brand-dark inline-flex min-h-[44px] items-center gap-2 rounded-[8px] px-4 text-sm font-bold transition-colors"
+                      >
+                        <span>{tNotices(selectedNotice.relatedLabelKey)}</span>
+                        <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                      </Link>
+                    ) : null}
+
+                    <DialogPrimitive.Close className="border-border-subtle bg-canvas text-text-primary hover:border-brand-primary inline-flex min-h-[44px] cursor-pointer items-center rounded-[8px] border px-4 text-sm font-semibold transition-colors">
+                      {tCommon('close')}
+                    </DialogPrimitive.Close>
+                  </div>
+                </div>
+              </>
+            ) : null}
+          </DialogPrimitive.Content>
+        </DialogPrimitive.Portal>
+      </DialogPrimitive.Root>
+
+      <ServiceTypePickerDialog
+        action={pickerAction}
+        onOpenChange={(open) => {
+          if (!open) setPickerAction(null);
+        }}
+      />
     </section>
   );
 }
@@ -170,6 +320,7 @@ export function NoticesAndResourcesSection() {
 export function FaqAndSupportSection() {
   const tFaq = useTranslations('home.faq5');
   const tSupport = useTranslations('home.supportBanner');
+  const [pickerAction, setPickerAction] = React.useState<GenericServiceAction | null>(null);
 
   return (
     <section
@@ -204,7 +355,7 @@ export function FaqAndSupportSection() {
 
           <div className="border-border-subtle bg-canvas/50 rounded-[14px] border px-5 py-2 sm:px-6">
             <Accordion type="single" collapsible defaultValue="q1">
-              {HOME_FAQ_ITEMS.map(({ key, href }) => (
+              {HOME_FAQ_ITEMS.map(({ key, href, pickerAction: action }) => (
                 <AccordionItem key={key} value={key}>
                   <AccordionTrigger className="py-3.5 text-left text-[15px] font-bold sm:text-base">
                     {tFaq(`items.${key}.q`)}
@@ -212,13 +363,25 @@ export function FaqAndSupportSection() {
                   <AccordionContent className="pb-3.5">
                     <div className="space-y-2.5 text-sm leading-relaxed">
                       <p className="text-text-secondary">{tFaq(`items.${key}.a`)}</p>
-                      <Link
-                        href={href}
-                        className="text-brand-primary hover:text-brand-secondary inline-flex items-center gap-1 text-xs font-bold underline-offset-4 hover:underline"
-                      >
-                        <span>{tFaq(`items.${key}.linkLabel`)}</span>
-                        <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                      </Link>
+                      {action ? (
+                        <button
+                          type="button"
+                          aria-haspopup="dialog"
+                          onClick={() => setPickerAction(action)}
+                          className="text-brand-primary hover:text-brand-secondary inline-flex cursor-pointer items-center gap-1 text-xs font-bold underline-offset-4 hover:underline"
+                        >
+                          <span>{tFaq(`items.${key}.linkLabel`)}</span>
+                          <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
+                      ) : (
+                        <Link
+                          href={href ?? '/guides/faq'}
+                          className="text-brand-primary hover:text-brand-secondary inline-flex items-center gap-1 text-xs font-bold underline-offset-4 hover:underline"
+                        >
+                          <span>{tFaq(`items.${key}.linkLabel`)}</span>
+                          <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                        </Link>
+                      )}
                     </div>
                   </AccordionContent>
                 </AccordionItem>
@@ -245,38 +408,81 @@ export function FaqAndSupportSection() {
               </p>
             </div>
 
-            <div className="grid gap-3 sm:grid-cols-3 lg:col-span-8">
-              {[
-                { key: 'helpline', href: '/help', icon: Phone },
-                { key: 'contact', href: '/help', icon: Headphones },
-                { key: 'offices', href: '/services/birth', icon: Building2 },
-              ].map(({ key, href, icon: Icon }) => (
-                <Link
-                  key={key}
-                  href={href}
-                  className="group flex min-h-[70px] items-center gap-3 rounded-[12px] border border-white/20 bg-[#002E23]/75 px-3.5 py-3 transition-all duration-150 hover:border-[#E5C77B]/80 hover:bg-[#00281E]"
-                >
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[9px] border border-[#E5C77B]/40 bg-white/10 text-[#E5C77B]">
-                    <Icon className="h-4 w-4" aria-hidden="true" />
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 [html[data-large-text=true]_&]:grid-cols-1 lg:col-span-8">
+              {/* Mobile-usable tel:333 Helpline Action */}
+              <a
+                href="tel:333"
+                className="group flex min-h-[70px] items-center gap-3 rounded-[12px] border border-white/20 bg-[#002E23]/75 px-3.5 py-3 transition-all duration-150 hover:border-[#E5C77B]/80 hover:bg-[#00281E]"
+              >
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[9px] border border-[#E5C77B]/40 bg-white/10 text-[#E5C77B]">
+                  <Phone className="h-4 w-4" aria-hidden="true" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <span className="block text-sm leading-snug font-bold text-white">
+                    {tSupport('options.helpline.title')}
                   </span>
-                  <div className="min-w-0 flex-1">
-                    <span className="block text-sm leading-snug font-bold text-white">
-                      {tSupport(`options.${key}.title`)}
-                    </span>
-                    <span className="mt-0.5 block text-xs leading-snug text-white/80">
-                      {tSupport(`options.${key}.meta`)}
-                    </span>
-                  </div>
-                  <ArrowRight
-                    className="h-4 w-4 shrink-0 text-[#E5C77B] transition-transform duration-150 group-hover:translate-x-0.5"
-                    aria-hidden="true"
-                  />
-                </Link>
-              ))}
+                  <span className="mt-0.5 block text-xs leading-snug text-white/80">
+                    {tSupport('options.helpline.meta')}
+                  </span>
+                </div>
+                <ArrowRight
+                  className="h-4 w-4 shrink-0 text-[#E5C77B] transition-transform duration-150 group-hover:translate-x-0.5"
+                  aria-hidden="true"
+                />
+              </a>
+
+              <Link
+                href="/help"
+                className="group flex min-h-[70px] items-center gap-3 rounded-[12px] border border-white/20 bg-[#002E23]/75 px-3.5 py-3 transition-all duration-150 hover:border-[#E5C77B]/80 hover:bg-[#00281E]"
+              >
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[9px] border border-[#E5C77B]/40 bg-white/10 text-[#E5C77B]">
+                  <Headphones className="h-4 w-4" aria-hidden="true" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <span className="block text-sm leading-snug font-bold text-white">
+                    {tSupport('options.contact.title')}
+                  </span>
+                  <span className="mt-0.5 block text-xs leading-snug text-white/80">
+                    {tSupport('options.contact.meta')}
+                  </span>
+                </div>
+                <ArrowRight
+                  className="h-4 w-4 shrink-0 text-[#E5C77B] transition-transform duration-150 group-hover:translate-x-0.5"
+                  aria-hidden="true"
+                />
+              </Link>
+
+              <Link
+                href="/help#office-finder"
+                className="group flex min-h-[70px] items-center gap-3 rounded-[12px] border border-white/20 bg-[#002E23]/75 px-3.5 py-3 transition-all duration-150 hover:border-[#E5C77B]/80 hover:bg-[#00281E]"
+              >
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[9px] border border-[#E5C77B]/40 bg-white/10 text-[#E5C77B]">
+                  <Building2 className="h-4 w-4" aria-hidden="true" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <span className="block text-sm leading-snug font-bold text-white">
+                    {tSupport('options.offices.title')}
+                  </span>
+                  <span className="mt-0.5 block text-xs leading-snug text-white/80">
+                    {tSupport('options.offices.meta')}
+                  </span>
+                </div>
+                <ArrowRight
+                  className="h-4 w-4 shrink-0 text-[#E5C77B] transition-transform duration-150 group-hover:translate-x-0.5"
+                  aria-hidden="true"
+                />
+              </Link>
             </div>
           </div>
         </div>
       </div>
+
+      <ServiceTypePickerDialog
+        action={pickerAction}
+        onOpenChange={(open) => {
+          if (!open) setPickerAction(null);
+        }}
+      />
     </section>
   );
 }

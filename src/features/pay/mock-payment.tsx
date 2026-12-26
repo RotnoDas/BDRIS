@@ -3,7 +3,6 @@
 import * as React from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
 import { CheckCircle2, CreditCard, Printer } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Alert } from '@/components/ui/alert';
@@ -14,19 +13,22 @@ import { RadioGroup } from '@/components/ui/radio';
 import { StatusChip } from '@/components/ui/status-chip';
 import type { Locale } from '@/i18n/config';
 import { saveDemoPayment } from '@/lib/demo-submissions';
+import { peekPayHandoff } from '@/lib/ephemeral-handoff';
 import { formatDigits, formatFeeBDT } from '@/lib/format';
 
 export function MockPaymentView() {
-  const searchParams = useSearchParams();
   const locale = useLocale() as Locale;
   const t = useTranslations('payPage');
   const tCommon = useTranslations('common');
 
-  const appId = searchParams.get('appId') || 'BDRIS-2026-BR-10421';
-  const kind = searchParams.get('kind') === 'death' ? 'death' : 'birth';
-  const feeParam = Number(searchParams.get('fee') ?? '25');
-  const feeBdt = Number.isFinite(feeParam) && feeParam >= 0 ? feeParam : 25;
-  const isMission = searchParams.get('mission') === '1';
+  const handoff = React.useMemo(() => peekPayHandoff(), []);
+  const appId = handoff?.appId || 'BDRIS-2026-BR-10421';
+  const kind = handoff?.kind === 'death' ? 'death' : 'birth';
+  const feeBdt =
+    typeof handoff?.fee === 'number' && Number.isFinite(handoff.fee) && handoff.fee >= 0
+      ? handoff.fee
+      : 25;
+  const isMission = Boolean(handoff?.mission);
 
   const [method, setMethod] = React.useState('mfs');
   const [receiptId, setReceiptId] = React.useState<string | null>(null);

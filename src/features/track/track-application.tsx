@@ -16,6 +16,7 @@ import { FormalMount } from '@/components/ui/sovereign-motion';
 import { StatusBadge, type StatusBadgeVariant } from '@/components/ui/status-badge';
 import { Timeline, type TimelineEntry } from '@/components/ui/timeline';
 import type { Locale } from '@/i18n/config';
+import { setPayHandoff } from '@/lib/ephemeral-handoff';
 import { formatDate, formatDigits, normalizeAsciiDigits } from '@/lib/format';
 
 type TrackOutcome = 'ready' | 'underReview' | 'awaitingFee' | 'notFound';
@@ -552,12 +553,19 @@ export function TrackApplication() {
                         {result.outcome === 'awaitingFee' ? (
                           <Button asChild size="sm">
                             <Link
-                              href={`/pay?appId=${encodeURIComponent(result.applicationId)}&kind=${
-                                result.applicationType === 'deathNew' ||
-                                result.applicationType === 'deathCorrection'
-                                  ? 'death'
-                                  : 'birth'
-                              }&fee=25`}
+                              href="/pay"
+                              onClick={() =>
+                                setPayHandoff({
+                                  appId: result.applicationId,
+                                  kind:
+                                    result.applicationType === 'deathNew' ||
+                                    result.applicationType === 'deathCorrection'
+                                      ? 'death'
+                                      : 'birth',
+                                  fee: 25,
+                                  mission: false,
+                                })
+                              }
                             >
                               <CreditCard className="h-4 w-4" aria-hidden="true" />
                               <span>{t('result.payFeeCta')}</span>

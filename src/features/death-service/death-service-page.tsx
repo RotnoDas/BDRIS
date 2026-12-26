@@ -35,9 +35,15 @@ import { StatusBadge } from '@/components/ui/status-badge';
 import { Timeline, type TimelineEntry } from '@/components/ui/timeline';
 import type { Locale } from '@/i18n/config';
 import { formatNumber } from '@/lib/format';
-
-type DeathDelayKey = 'd0_45' | 'd46_5y' | 'd5plus' | 'abroad';
-type DeathPlaceKey = 'hospital' | 'home' | 'abroad';
+import {
+  computeChecklistReadiness,
+  formatResolvedFee,
+  isRequirementSatisfied,
+  resolveDeathEligibilityPlan,
+  type DeathDelayCategory,
+  type DeathPlaceCategory,
+  type RegistrationOfficeScope,
+} from '@/lib/registration-rules';
 
 const DEATH_CHECKLIST_STORAGE_KEY = 'bdris.deathGuide.checked.v1';
 const EMPTY_STRING_LIST: readonly string[] = [];
@@ -116,8 +122,9 @@ export function DeathServicePage() {
   const tCommon = useTranslations('common');
   const tFaqHome = useTranslations('home.faq');
 
-  const [delay, setDelay] = React.useState<DeathDelayKey>('d0_45');
-  const [place, setPlace] = React.useState<DeathPlaceKey>('hospital');
+  const [delay, setDelay] = React.useState<DeathDelayCategory>('0to45');
+  const [place, setPlace] = React.useState<DeathPlaceCategory>('hospital');
+  const [scope, setScope] = React.useState<RegistrationOfficeScope>('domestic');
 
   const checkedIds = React.useSyncExternalStore(
     subscribeDeathStorage,
@@ -141,86 +148,33 @@ export function DeathServicePage() {
     clearDeathChecklist();
   };
 
-  const feeText =
-    delay === 'd0_45'
-      ? tCommon('free')
-      : delay === 'd46_5y'
-        ? t('guide.fee25')
-        : delay === 'd5plus'
-          ? t('guide.fee50')
-          : t('guide.feeUsd1');
+  const deathPlan = React.useMemo(
+    () => resolveDeathEligibilityPlan({ delay, place, scope }),
+    [delay, place, scope],
+  );
 
-  const checklistItems = React.useMemo(() => {
-    const items: { id: string; title: string; desc: string; essential: boolean }[] = [
-      {
-        id: 'ubrn',
-        title: t('guide.docs.ubrn.title'),
-        desc: t('guide.docs.ubrn.desc'),
-        essential: true,
-      },
-      {
-        id: 'informantId',
-        title: t('guide.docs.informantId.title'),
-        desc: t('guide.docs.informantId.desc'),
-        essential: true,
-      },
-    ];
+  const readiness = React.useMemo(
+    () =>
+      computeChecklistReadiness(
+        deathPlan.mandatoryRequirements,
+        deathPlan.supportingDocuments,
+        checkedIds,
+      ),
+    [deathPlan.mandatoryRequirements, deathPlan.supportingDocuments, checkedIds],
+  );
 
-    if (place === 'hospital') {
-      items.push({
-        id: 'medicalCert',
-        title: t('guide.docs.medicalCert.title'),
-        desc: t('guide.docs.medicalCert.desc'),
-        essential: true,
-      });
-    } else if (place === 'home') {
-      items.push({
-        id: 'burialReceipt',
-        title: t('guide.docs.burialReceipt.title'),
-        desc: t('guide.docs.burialReceipt.desc'),
-        essential: true,
-      });
-      items.push({
-        id: 'localAttestation',
-        title: t('guide.docs.localAttestation.title'),
-        desc: t('guide.docs.localAttestation.desc'),
-        essential: false,
-      });
-    } else {
-      items.push({
-        id: 'foreignCert',
-        title: t('guide.docs.foreignCert.title'),
-        desc: t('guide.docs.foreignCert.desc'),
-        essential: true,
-      });
-      items.push({
-        id: 'passportCopy',
-        title: t('guide.docs.passportCopy.title'),
-        desc: t('guide.docs.passportCopy.desc'),
-        essential: true,
-      });
-    }
+  const feeText = formatResolvedFee(
+    deathPlan.feeRule,
+    locale,
+    tCommon('free'),
+    deathPlan.feeRule.isSampleFee ? t('guide.sampleWord') : undefined,
+  );
 
-    if (delay === 'd5plus') {
-      items.push({
-        id: 'lateAffidavit',
-        title: t('guide.docs.lateAffidavit.title'),
-        desc: t('guide.docs.lateAffidavit.desc'),
-        essential: false,
-      });
-    }
-
-    items.push({
-      id: 'printedSheet',
-      title: t('guide.docs.printedSheet.title'),
-      desc: t('guide.docs.printedSheet.desc'),
-      essential: false,
-    });
-
-    return items;
-  }, [delay, place, t]);
-
-  const checkedVisibleCount = checklistItems.filter((item) => checkedIds.includes(item.id)).length;
+  const delayTranslationKey: Record<DeathDelayCategory, 'd0_45' | 'd46_5y' | 'd5plus'> = {
+    '0to45': 'd0_45',
+    '46dTo5y': 'd46_5y',
+    over5y: 'd5plus',
+  };
 
   const overviewItems = [
     { key: 'who', icon: Users },
@@ -399,21 +353,37 @@ export function DeathServicePage() {
 
             <Card accentTop>
               <CardContent className="space-y-6 p-5 sm:p-6">
-                <div className="grid gap-5 sm:grid-cols-2">
+                <div className="grid gap-5 md:grid-cols-3">
                   <div className="space-y-2">
                     <p className="text-text-primary text-sm font-bold">{t('guide.delayLabel')}</p>
                     <div className="flex flex-wrap gap-2">
-                      {(['d0_45', 'd46_5y', 'd5plus', 'abroad'] as const).map((k) => (
+                      {(['0to45', '46dTo5y', 'over5y'] as const).map((k) => (
                         <Button
                           key={k}
                           size="sm"
                           variant={delay === k ? 'primary' : 'outline'}
+                          onClick={() => setDelay(k)}
+                        >
+                          {t(`guide.delays.${delayTranslationKey[k]}`)}
+                        </Button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <p className="text-text-primary text-sm font-bold">{t('guide.locationLabel')}</p>
+                    <div className="flex flex-wrap gap-2">
+                      {(['domestic', 'mission'] as const).map((loc) => (
+                        <Button
+                          key={loc}
+                          size="sm"
+                          variant={scope === loc ? 'primary' : 'outline'}
                           onClick={() => {
-                            setDelay(k);
-                            if (k === 'abroad') setPlace('abroad');
+                            setScope(loc);
+                            if (loc === 'mission') setPlace('abroad');
                           }}
                         >
-                          {t(`guide.delays.${k}`)}
+                          {t(`guide.locations.${loc}`)}
                         </Button>
                       ))}
                     </div>
@@ -427,7 +397,10 @@ export function DeathServicePage() {
                           key={k}
                           size="sm"
                           variant={place === k ? 'primary' : 'outline'}
-                          onClick={() => setPlace(k)}
+                          onClick={() => {
+                            setPlace(k);
+                            if (k === 'abroad') setScope('mission');
+                          }}
                         >
                           {t(`guide.places.${k}`)}
                         </Button>
@@ -448,11 +421,12 @@ export function DeathServicePage() {
                   <div className="flex items-center gap-3">
                     <span className="text-text-primary text-sm font-semibold tabular-nums">
                       {t('guide.progressLabel', {
-                        checked: formatNumber(checkedVisibleCount, locale),
-                        total: formatNumber(checklistItems.length, locale),
-                      })}
+                        checked: formatNumber(readiness.mandatoryCompleted, locale),
+                        total: formatNumber(readiness.mandatoryTotal, locale),
+                      })}{' '}
+                      ({formatNumber(readiness.mandatoryPct, locale)}%)
                     </span>
-                    {checkedVisibleCount > 0 ? (
+                    {readiness.mandatoryCompleted > 0 || readiness.supportingCompleted > 0 ? (
                       <Button size="sm" variant="ghost" onClick={resetChecklist}>
                         <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>{t('guide.resetBtn')}</span>
@@ -462,28 +436,63 @@ export function DeathServicePage() {
                 </div>
 
                 <ul className="space-y-3">
-                  {checklistItems.map((item) => {
-                    const isChecked = checkedIds.includes(item.id);
+                  {deathPlan.mandatoryRequirements.map((req) => {
+                    const satisfied = isRequirementSatisfied(req, checkedIds);
+                    if (req.kind === 'alternativeGroup') {
+                      return (
+                        <li
+                          key={req.id}
+                          className="border-border-subtle bg-canvas space-y-2.5 rounded-[var(--radius-md)] border p-3.5"
+                        >
+                          <div className="flex flex-wrap items-start justify-between gap-2">
+                            <div>
+                              <p className="text-text-primary text-sm font-bold">
+                                {t(`guide.docs.${req.groupTitleKey}`)}
+                              </p>
+                              <p className="text-text-secondary text-xs">
+                                {t(`guide.docs.${req.groupDescKey}`)}
+                              </p>
+                            </div>
+                            <StatusBadge
+                              variant={satisfied ? 'approved' : 'pending'}
+                              label={satisfied ? t('guide.badgeReady') : t('guide.badgeChooseOne')}
+                              className="shrink-0"
+                            />
+                          </div>
+                          <div className="border-border-subtle space-y-2 border-t pt-2.5">
+                            {req.options.map((opt) => (
+                              <Checkbox
+                                key={opt.id}
+                                checked={checkedIds.includes(opt.id)}
+                                onCheckedChange={() => toggleDoc(opt.id)}
+                                label={t(`guide.docs.${opt.titleKey}`)}
+                                description={t(`guide.docs.${opt.descKey}`)}
+                              />
+                            ))}
+                          </div>
+                        </li>
+                      );
+                    }
                     return (
                       <li
-                        key={item.id}
+                        key={req.id}
                         className="border-border-subtle bg-canvas rounded-[var(--radius-md)] border p-3.5"
                       >
                         <div className="flex items-start justify-between gap-3">
                           <Checkbox
-                            checked={isChecked}
-                            onCheckedChange={() => toggleDoc(item.id)}
-                            label={item.title}
-                            description={item.desc}
+                            checked={satisfied}
+                            onCheckedChange={() => toggleDoc(req.id)}
+                            label={t(`guide.docs.${req.titleKey}`)}
+                            description={t(`guide.docs.${req.descKey}`)}
                           />
                           <StatusBadge
-                            variant={isChecked ? 'approved' : item.essential ? 'pending' : 'info'}
+                            variant={satisfied ? 'approved' : 'pending'}
                             label={
-                              isChecked
+                              satisfied
                                 ? t('guide.badgeReady')
-                                : item.essential
-                                  ? t('guide.badgeRequired')
-                                  : t('guide.badgeHelpful')
+                                : req.category === 'conditional'
+                                  ? t('guide.badgeConditional')
+                                  : t('guide.badgeRequired')
                             }
                             className="shrink-0"
                           />
@@ -492,6 +501,52 @@ export function DeathServicePage() {
                     );
                   })}
                 </ul>
+
+                {deathPlan.supportingDocuments.length > 0 ? (
+                  <div className="border-border-subtle space-y-2.5 border-t pt-4">
+                    <p className="text-text-secondary text-xs font-bold tracking-wider uppercase">
+                      {t('guide.supportingHeading')}
+                    </p>
+                    <ul className="space-y-2">
+                      {deathPlan.supportingDocuments.map((doc) => {
+                        const isChecked = checkedIds.includes(doc.id);
+                        return (
+                          <li
+                            key={doc.id}
+                            className="border-border-subtle bg-surface-subtle/40 rounded-[var(--radius-md)] border p-3.5"
+                          >
+                            <div className="flex items-start justify-between gap-3">
+                              <Checkbox
+                                checked={isChecked}
+                                onCheckedChange={() => toggleDoc(doc.id)}
+                                label={t(`guide.docs.${doc.titleKey}`)}
+                                description={t(`guide.docs.${doc.descKey}`)}
+                              />
+                              <StatusBadge
+                                variant={isChecked ? 'approved' : 'info'}
+                                label={isChecked ? t('guide.badgeReady') : t('guide.badgeHelpful')}
+                                className="shrink-0"
+                              />
+                            </div>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
+                ) : null}
+
+                {/* Post-submission printed copy reminder (excluded from pre-application readiness) */}
+                <div className="border-border-subtle bg-surface-subtle/50 rounded-[var(--radius-md)] border border-dashed p-3.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-text-primary text-sm font-bold">
+                      {t(`guide.docs.${deathPlan.postSubmissionItem.titleKey}`)}
+                    </p>
+                    <StatusBadge variant="info" label={t('guide.badgeAfterOnline')} />
+                  </div>
+                  <p className="text-text-secondary mt-1 text-xs leading-relaxed">
+                    {t(`guide.docs.${deathPlan.postSubmissionItem.descKey}`)}
+                  </p>
+                </div>
               </CardContent>
             </Card>
           </section>
@@ -570,15 +625,18 @@ export function DeathServicePage() {
                 <p className="text-brand-primary mt-0.5 font-serif text-2xl font-bold tabular-nums [html[data-contrast=high]_&]:text-white">
                   {feeText}
                 </p>
-                <p className="text-text-secondary mt-1 text-xs">{t(`guide.delays.${delay}`)}</p>
+                <p className="text-text-secondary mt-1 text-xs">
+                  {t(`guide.delays.${delayTranslationKey[delay]}`)} · {t(`guide.locations.${scope}`)}
+                </p>
               </div>
 
               <div className="border-border-subtle space-y-2 border-t pt-3">
                 <div className="flex justify-between gap-2">
                   <span className="text-text-secondary">{t('sidebar.readiness')}</span>
                   <span className="text-text-primary font-semibold tabular-nums">
-                    {formatNumber(checkedVisibleCount, locale)} /{' '}
-                    {formatNumber(checklistItems.length, locale)}
+                    {formatNumber(readiness.mandatoryCompleted, locale)} /{' '}
+                    {formatNumber(readiness.mandatoryTotal, locale)} (
+                    {formatNumber(readiness.mandatoryPct, locale)}%)
                   </span>
                 </div>
                 <div className="flex justify-between gap-2">

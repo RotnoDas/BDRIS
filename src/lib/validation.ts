@@ -1,6 +1,11 @@
 import { z } from 'zod';
 import { parseIsoDate } from '@/components/ui/accessible-date-input';
 import { normalizeAsciiDigits } from './format';
+import {
+  computeFeeTierFromIsoDate,
+  resolveRegistrationFee,
+  type RegistrationFeeTier,
+} from './registration-rules';
 
 /**
  * Shared Zod primitives & domain validators for BDRIS forms.
@@ -72,22 +77,28 @@ export function isDateOnOrAfter(laterIso: string, earlierIso: string): boolean {
 
 export type AgeBracket = 'age0to45' | 'age46dTo5y' | 'ageOver5y';
 
+const TIER_TO_LEGACY_BRACKET: Record<RegistrationFeeTier, AgeBracket> = {
+  '0to45': 'age0to45',
+  '46dTo5y': 'age46dTo5y',
+  over5y: 'ageOver5y',
+};
+
+const LEGACY_BRACKET_TO_TIER: Record<AgeBracket, RegistrationFeeTier> = {
+  age0to45: '0to45',
+  age46dTo5y: '46dTo5y',
+  ageOver5y: 'over5y',
+};
+
 export function computeAgeBracket(isoDate: string): AgeBracket {
-  const dob = parseIsoDate(isoDate);
-  if (!dob) return 'age0to45';
-  const now = new Date();
-  const diffMs = Math.max(0, now.getTime() - dob.getTime());
-  const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
-  if (diffDays <= 45) return 'age0to45';
-  if (diffDays <= 365 * 5 + 1) return 'age46dTo5y';
-  return 'ageOver5y';
+  return TIER_TO_LEGACY_BRACKET[computeFeeTierFromIsoDate(isoDate)];
 }
 
 export function computeSampleFeeBdt(bracket: AgeBracket, isMission: boolean): number {
-  if (isMission) return bracket === 'age0to45' ? 0 : 1; // 1 USD handled separately
-  if (bracket === 'age0to45') return 0;
-  if (bracket === 'age46dTo5y') return 25;
-  return 50;
+  const rule = resolveRegistrationFee(
+    LEGACY_BRACKET_TO_TIER[bracket],
+    isMission ? 'mission' : 'domestic',
+  );
+  return rule.amount;
 }
 
 export const ubrnSchema = z

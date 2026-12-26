@@ -37,14 +37,21 @@ import { useWizard, WizardShell, type WizardStepConfig } from '@/components/ui/w
 import type { Locale } from '@/i18n/config';
 import { recordDemoApplication } from '@/lib/demo-auth';
 import { useIsDemoPaid } from '@/lib/demo-submissions';
+import { setPayHandoff } from '@/lib/ephemeral-handoff';
 import {
   formatDate,
   formatDigits,
-  formatFeeBDT,
   formatNumber,
   normalizeAsciiDigits,
 } from '@/lib/format';
 import { OVERSEAS_MISSIONS, resolveGeoLabel, type AddressValue } from '@/lib/geo-data';
+import {
+  computeBirthAgeCategoryFromIsoDate,
+  computeFeeTierFromIsoDate,
+  formatResolvedFee,
+  isBirthSelfApplicationAllowed,
+  resolveRegistrationFee,
+} from '@/lib/registration-rules';
 import { computeAgeBracket, computeSampleFeeBdt, isValidBdMobile } from '@/lib/validation';
 import {
   birthStep1Schema,
@@ -248,14 +255,14 @@ export function BirthWizard() {
 
   const isMission = data.officeType === 'mission';
   const ageBracket = computeAgeBracket(data.dob);
-  const feeBdt = computeSampleFeeBdt(ageBracket, isMission);
-  const feeDisplay = isMission
-    ? ageBracket === 'age0to45'
-      ? tCommon('free')
-      : locale === 'bn'
-        ? '১ মার্কিন ডলার'
-        : 'US $1'
-    : formatFeeBDT(feeBdt, locale, tCommon('free'));
+  const birthAgeCategory = computeBirthAgeCategoryFromIsoDate(data.dob);
+  const canApplySelf = isBirthSelfApplicationAllowed(birthAgeCategory);
+  const resolvedFeeRule = resolveRegistrationFee(
+    computeFeeTierFromIsoDate(data.dob),
+    isMission ? 'mission' : 'domestic',
+  );
+  const feeBdt = resolvedFeeRule.amount;
+  const feeDisplay = formatResolvedFee(resolvedFeeRule, locale, tCommon('free'));
 
   const childOrderOptions = React.useMemo(
     () =>
@@ -691,7 +698,10 @@ export function BirthWizard() {
                 error={errors['birth-dob']}
                 required
                 onChange={(next) => {
-                  updateData({ dob: next });
+                  const nextAge = computeBirthAgeCategoryFromIsoDate(next);
+                  const resetSelf =
+                    !isBirthSelfApplicationAllowed(nextAge) && data.applicantType === 'self';
+                  updateData(resetSelf ? { dob: next, applicantType: 'father' } : { dob: next });
                   clearFieldError('birth-dob');
                 }}
               />
@@ -976,7 +986,12 @@ export function BirthWizard() {
                   }
                 }}
                 options={[
-                  { value: 'self', label: t('fields.appSelf') },
+                  {
+                    value: 'self',
+                    label: t('fields.appSelf'),
+                    disabled: !canApplySelf,
+                    description: !canApplySelf ? t('fields.appSelfAdultsOnly') : undefined,
+                  },
                   { value: 'father', label: t('fields.appFather') },
                   { value: 'mother', label: t('fields.appMother') },
                   { value: 'other', label: t('fields.appOther') },
@@ -1466,7 +1481,15 @@ export function BirthWizard() {
               <div className="no-print border-border-subtle flex flex-wrap gap-3 border-t pt-5">
                 <Button asChild variant="primary">
                   <Link
-                    href={`/pay?appId=${encodeURIComponent(DEMO_APP_ID)}&fee=${feeBdt}&kind=birth&mission=${isMission ? '1' : '0'}`}
+                    href="/pay"
+                    onClick={() =>
+                      setPayHandoff({
+                        appId: DEMO_APP_ID,
+                        fee: feeBdt,
+                        kind: 'birth',
+                        mission: isMission,
+                      })
+                    }
                   >
                     <CreditCard className="h-4 w-4" aria-hidden="true" />
                     <span>{tWiz('confirmation.payOnlineBtn')}</span>

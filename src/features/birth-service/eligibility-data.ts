@@ -1,38 +1,22 @@
 'use client';
 
 import * as React from 'react';
+import {
+  resolveBirthEligibilityPlan,
+  type BirthAgeCategory,
+  type BirthApplicantRelation,
+  type BirthEligibilityInput,
+  type BirthPlaceCategory,
+  type BirthRegistrationLocation,
+  type ResolvedBirthPlan,
+} from '@/lib/registration-rules';
 
-export type AgeGroup = '0to45' | '46dTo5y' | 'over5y';
-export type BirthPlace = 'hospital' | 'home' | 'abroad';
-export type ApplicantRelation = 'parent' | 'self' | 'guardian';
-export type RegistrationLocation = 'birthplace' | 'permanent' | 'mission';
-
-export interface EligibilitySelection {
-  ageGroup: AgeGroup;
-  birthPlace: BirthPlace;
-  relation: ApplicantRelation;
-  location: RegistrationLocation;
-}
-
-export type DocumentRequirementKind = 'essential' | 'helpful' | 'afterOnline';
-
-export interface TailoredDocumentItem {
-  id: string;
-  titleKey: string;
-  descKey: string;
-  requirement: DocumentRequirementKind;
-}
-
-export interface EligibilityPlan {
-  feeBdt: number | null;
-  officeKey: 'domestic' | 'mission';
-  processingKey: 'domestic' | 'mission';
-  advisoryKeys: string[];
-  /** Pre-application documents checkable before starting the online form */
-  documents: TailoredDocumentItem[];
-  /** Post-online submission reminder (excluded from pre-application 100% progress denominator) */
-  postOnlineDoc: TailoredDocumentItem;
-}
+export type AgeGroup = BirthAgeCategory;
+export type BirthPlace = BirthPlaceCategory;
+export type ApplicantRelation = BirthApplicantRelation;
+export type RegistrationLocation = BirthRegistrationLocation;
+export type EligibilitySelection = BirthEligibilityInput;
+export type EligibilityPlan = ResolvedBirthPlan;
 
 export const DEFAULT_ELIGIBILITY: EligibilitySelection = {
   ageGroup: '0to45',
@@ -42,139 +26,7 @@ export const DEFAULT_ELIGIBILITY: EligibilitySelection = {
 };
 
 export function computeEligibilityPlan(sel: EligibilitySelection): EligibilityPlan {
-  const isMission = sel.location === 'mission';
-  const feeBdt = isMission
-    ? null
-    : sel.ageGroup === '0to45'
-      ? 0
-      : sel.ageGroup === '46dTo5y'
-        ? 25
-        : 50;
-
-  const advisoryKeys: string[] = [];
-  if (sel.ageGroup === '0to45' && !isMission) {
-    advisoryKeys.push('free45Days');
-  }
-  if (isMission || sel.birthPlace === 'abroad') {
-    advisoryKeys.push('missionRule');
-  }
-  if (sel.relation === 'self' && sel.ageGroup !== 'over5y') {
-    advisoryKeys.push('minorSelfHint');
-  }
-  if (sel.ageGroup === 'over5y') {
-    advisoryKeys.push('post2001Rule');
-  } else {
-    advisoryKeys.push('parentsUbrnRequired');
-  }
-
-  const documents: TailoredDocumentItem[] = [];
-
-  // 1. Primary birth proof by place of birth
-  if (sel.birthPlace === 'hospital') {
-    documents.push({
-      id: 'hospital-discharge',
-      titleKey: 'hospitalDischarge.title',
-      descKey: 'hospitalDischarge.desc',
-      requirement: 'essential',
-    });
-  } else if (sel.birthPlace === 'home') {
-    documents.push({
-      id: 'home-birth-attestation',
-      titleKey: 'homeBirthAttestation.title',
-      descKey: 'homeBirthAttestation.desc',
-      requirement: 'essential',
-    });
-  } else {
-    documents.push({
-      id: 'foreign-birth-cert',
-      titleKey: 'foreignBirthCert.title',
-      descKey: 'foreignBirthCert.desc',
-      requirement: 'essential',
-    });
-  }
-
-  // 2. Age-specific supporting proof
-  if (sel.ageGroup === 'over5y') {
-    documents.push({
-      id: 'age-proof-over5',
-      titleKey: 'ageProofOver5.title',
-      descKey: 'ageProofOver5.desc',
-      requirement: 'essential',
-    });
-  } else if (sel.birthPlace !== 'abroad') {
-    documents.push({
-      id: 'epi-card',
-      titleKey: 'epiCard.title',
-      descKey: 'epiCard.desc',
-      requirement: sel.birthPlace === 'home' || sel.ageGroup === '46dTo5y' ? 'essential' : 'helpful',
-    });
-  }
-
-  // 3. Parents' UBRN & identity
-  documents.push({
-    id: 'parents-ubrn',
-    titleKey: 'parentsUbrn.title',
-    descKey: 'parentsUbrn.desc',
-    requirement: 'essential',
-  });
-
-  // 4. Applicant relationship proof
-  if (sel.relation === 'guardian') {
-    documents.push({
-      id: 'guardian-proof',
-      titleKey: 'guardianProof.title',
-      descKey: 'guardianProof.desc',
-      requirement: 'essential',
-    });
-  } else if (sel.relation === 'self' && sel.ageGroup === 'over5y') {
-    documents.push({
-      id: 'self-id',
-      titleKey: 'selfId.title',
-      descKey: 'selfId.desc',
-      requirement: 'essential',
-    });
-  }
-
-  // 5. Address / Office jurisdiction proof
-  if (sel.location === 'mission') {
-    documents.push({
-      id: 'mission-passport',
-      titleKey: 'missionPassport.title',
-      descKey: 'missionPassport.desc',
-      requirement: 'essential',
-    });
-  } else if (sel.location === 'permanent') {
-    documents.push({
-      id: 'permanent-address',
-      titleKey: 'permanentAddress.title',
-      descKey: 'permanentAddress.desc',
-      requirement: 'essential',
-    });
-  } else {
-    documents.push({
-      id: 'birthplace-address',
-      titleKey: 'birthplaceAddress.title',
-      descKey: 'birthplaceAddress.desc',
-      requirement: 'essential',
-    });
-  }
-
-  // 6. Online printout reminder (kept separate from pre-application checkable progress so 100% readiness is genuinely reachable)
-  const postOnlineDoc: TailoredDocumentItem = {
-    id: 'printed-form',
-    titleKey: 'printedForm.title',
-    descKey: 'printedForm.desc',
-    requirement: 'afterOnline',
-  };
-
-  return {
-    feeBdt,
-    officeKey: isMission ? 'mission' : 'domestic',
-    processingKey: isMission ? 'mission' : 'domestic',
-    advisoryKeys,
-    documents,
-    postOnlineDoc,
-  };
+  return resolveBirthEligibilityPlan(sel);
 }
 
 // Local browser persistence for checked documents (SSR-safe useSyncExternalStore)

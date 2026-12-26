@@ -36,15 +36,12 @@ export function VerifyCertificate() {
   const tCommon = useTranslations('common');
   const tNav = useTranslations('nav');
 
+  // Read only non-sensitive tab selector from URL; never accept personal numbers or dates via URL params
   const initialTab: VerifyTab = searchParams.get('tab') === 'death' ? 'death' : 'birth';
-  const initialReg = normalizeAsciiDigits(searchParams.get('reg') ?? '')
-    .replace(/\D/g, '')
-    .slice(0, 17);
-  const initialDate = searchParams.get('date') ?? '';
 
   const [activeTab, setActiveTab] = React.useState<VerifyTab>(initialTab);
-  const [regNumber, setRegNumber] = React.useState(initialReg);
-  const [dateIso, setDateIso] = React.useState(initialDate);
+  const [regNumber, setRegNumber] = React.useState('');
+  const [dateIso, setDateIso] = React.useState('');
   const [challengeIndex, setChallengeIndex] = React.useState(0);
   const [challengeAnswer, setChallengeAnswer] = React.useState('');
   const [fieldErrors, setFieldErrors] = React.useState<{

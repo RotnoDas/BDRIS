@@ -8,22 +8,29 @@ import {
   ArrowRight,
   BookOpen,
   Check,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   ChevronUp,
+  Contrast,
   Download,
+  Eye,
+  EyeOff,
   Glasses,
   Heading,
   Keyboard,
+  Languages,
   Link2,
   Minimize2,
   Minus,
   MousePointer2,
+  Move,
   Pause,
   PauseCircle,
   Play,
   Plus,
   RotateCcw,
+  SlidersHorizontal,
   Space,
   Sparkles,
   Square,
@@ -295,6 +302,45 @@ function saveFabPos(pos: NormalizedFabPos) {
   fabPosListeners.forEach((cb) => cb());
 }
 
+function clearFabPos() {
+  cachedFabPosRaw = null;
+  cachedFabPos = null;
+  try {
+    window.localStorage.removeItem(FAB_POS_STORAGE_KEY);
+  } catch {
+    // Ignore storage errors
+  }
+  fabPosListeners.forEach((cb) => cb());
+}
+
+function subscribeDesktopMedia(callback: () => void) {
+  if (typeof window === 'undefined' || !window.matchMedia) return () => {};
+  const mq = window.matchMedia('(min-width: 1024px)');
+  mq.addEventListener?.('change', callback);
+  return () => mq.removeEventListener?.('change', callback);
+}
+
+function getDesktopMediaSnapshot(): boolean {
+  if (typeof window === 'undefined' || !window.matchMedia) return false;
+  return window.matchMedia('(min-width: 1024px)').matches;
+}
+
+function getDesktopMediaServerSnapshot(): boolean {
+  return false;
+}
+
+function subscribeWebSpeechSupport() {
+  return () => {};
+}
+
+function getWebSpeechSupportSnapshot(): boolean {
+  return typeof window !== 'undefined' && 'speechSynthesis' in window;
+}
+
+function getWebSpeechSupportServerSnapshot(): boolean {
+  return true;
+}
+
 function resolveFabCoords(pos: NormalizedFabPos, size: number) {
   const maxX = Math.max(FAB_EDGE_PAD, window.innerWidth - size - FAB_EDGE_PAD);
   const maxY = Math.max(FAB_EDGE_PAD, window.innerHeight - size - FAB_EDGE_PAD);
@@ -419,6 +465,8 @@ export function AccessibilitySuite() {
     readingGuide,
     textSpacing,
     reduceMotion,
+    easyBangla,
+    hideFloatingFab,
     activeA11yCount,
     activePreset,
     a11yPanelOpen,
@@ -437,6 +485,9 @@ export function AccessibilitySuite() {
     toggleReadingGuide,
     toggleTextSpacing,
     toggleReduceMotion,
+    toggleEasyBangla,
+    setEasyBangla,
+    toggleHideFloatingFab,
     resetAllAccessibility,
   } = usePreferences();
 
@@ -446,6 +497,18 @@ export function AccessibilitySuite() {
   const miniBarRef = React.useRef<HTMLDivElement | null>(null);
   const [statusMessage, setStatusMessage] = React.useState('');
   const [isDraggingFab, setIsDraggingFab] = React.useState(false);
+  const isDesktopViewport = React.useSyncExternalStore(
+    subscribeDesktopMedia,
+    getDesktopMediaSnapshot,
+    getDesktopMediaServerSnapshot,
+  );
+  const hasWebSpeechSupport = React.useSyncExternalStore(
+    subscribeWebSpeechSupport,
+    getWebSpeechSupportSnapshot,
+    getWebSpeechSupportServerSnapshot,
+  );
+  const [advancedToggleOverride, setAdvancedToggleOverride] = React.useState<boolean | null>(null);
+  const isAdvancedOpen = advancedToggleOverride ?? isDesktopViewport;
 
   const savedFabPos = React.useSyncExternalStore(
     subscribeFabPos,
@@ -523,15 +586,18 @@ export function AccessibilitySuite() {
   // Keep ribbon docked cleanly below sticky header without yanking user's scroll position
   // (No scroll-to-top jump needed because #bdris-a11y-ribbon is sticky below the navigation bar.)
 
-  // Close top ribbon cleanly on Escape (leaving TTS running in Floating Mini Audio Bar!)
+  // Close top ribbon cleanly on Escape (unless Shortcuts modal is currently open on top)
   React.useEffect(() => {
-    if (!a11yPanelOpen) return undefined;
+    if (!a11yPanelOpen || shortcutsOpen) return undefined;
     const onEsc = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setA11yPanelOpen(false);
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        setA11yPanelOpen(false);
+      }
     };
     window.addEventListener('keydown', onEsc);
     return () => window.removeEventListener('keydown', onEsc);
-  }, [a11yPanelOpen, setA11yPanelOpen]);
+  }, [a11yPanelOpen, shortcutsOpen, setA11yPanelOpen]);
 
   // Load installed browser/OS speech voices reliably (async on Chrome/Edge)
   React.useEffect(() => {
@@ -1028,8 +1094,27 @@ export function AccessibilitySuite() {
 
   const handleReset = () => {
     stopSpeech();
+    clearFabPos();
     resetAllAccessibility();
     setStatusMessage(t('resetDone'));
+  };
+
+  const handleDockFab = (preset: 'bottomRight' | 'left' | 'right' | 'reset') => {
+    if (preset === 'reset') {
+      clearFabPos();
+      setStatusMessage(t('fabPosResetDone'));
+      return;
+    }
+    if (preset === 'left') {
+      saveFabPos({ rx: 0, ry: 0.88 });
+      setStatusMessage(t('fabDockLeft'));
+    } else if (preset === 'right') {
+      saveFabPos({ rx: 1, ry: 0.5 });
+      setStatusMessage(t('fabDockRight'));
+    } else {
+      saveFabPos({ rx: 1, ry: 0.94 });
+      setStatusMessage(t('fabDockBottomRight'));
+    }
   };
 
   const presets: {
@@ -1078,13 +1163,15 @@ export function AccessibilitySuite() {
         );
 
   const showFloatingMiniBar = ttsStatus !== 'idle' && !a11yPanelOpen;
+  const shouldShowFab = !a11yPanelOpen && !hideFloatingFab;
+  const isBirthServiceRoute = pathname === '/services/birth';
 
-  const fabPresence = useAnimatedPresence(!a11yPanelOpen);
+  const fabPresence = useAnimatedPresence(shouldShowFab);
   const ribbonPresence = useAnimatedPresence(a11yPanelOpen);
   const miniBarPresence = useAnimatedPresence(showFloatingMiniBar);
   const shortcutsPresence = useAnimatedPresence(shortcutsOpen);
 
-  // Sync Draggable FAB coordinates cleanly on mount & window resize (clamped inside viewport)
+  // Sync Draggable FAB coordinates cleanly on mount, resize & orientationchange (always clamped inside viewport)
   React.useLayoutEffect(() => {
     const wrapper = fabWrapperRef.current;
     if (!wrapper || !fabPresence.mounted) return;
@@ -1092,12 +1179,14 @@ export function AccessibilitySuite() {
       wrapper.style.left = '';
       wrapper.style.top = '';
       wrapper.style.right = '';
+      wrapper.style.bottom = '';
       wrapper.style.transform = '';
       return;
     }
     const size = wrapper.offsetWidth || (window.innerWidth >= 640 ? 54 : 46);
     const { left, top } = resolveFabCoords(savedFabPos, size);
     wrapper.style.right = 'auto';
+    wrapper.style.bottom = 'auto';
     wrapper.style.left = `${left}px`;
     wrapper.style.top = `${top}px`;
     wrapper.style.transform = 'none';
@@ -1105,18 +1194,23 @@ export function AccessibilitySuite() {
 
   React.useEffect(() => {
     if (!savedFabPos) return undefined;
-    const onResize = () => {
+    const clampToViewport = () => {
       const wrapper = fabWrapperRef.current;
       if (!wrapper) return;
       const size = wrapper.offsetWidth || (window.innerWidth >= 640 ? 54 : 46);
       const { left, top } = resolveFabCoords(savedFabPos, size);
       wrapper.style.right = 'auto';
+      wrapper.style.bottom = 'auto';
       wrapper.style.left = `${left}px`;
       wrapper.style.top = `${top}px`;
       wrapper.style.transform = 'none';
     };
-    window.addEventListener('resize', onResize, { passive: true });
-    return () => window.removeEventListener('resize', onResize);
+    window.addEventListener('resize', clampToViewport, { passive: true });
+    window.addEventListener('orientationchange', clampToViewport, { passive: true });
+    return () => {
+      window.removeEventListener('resize', clampToViewport);
+      window.removeEventListener('orientationchange', clampToViewport);
+    };
   }, [savedFabPos]);
 
   const handleFabPointerDown = (e: React.PointerEvent<HTMLButtonElement>) => {
@@ -1159,6 +1253,7 @@ export function AccessibilitySuite() {
     const nextTop = Math.max(FAB_EDGE_PAD, Math.min(maxY, state.originTop + dy));
 
     wrapper.style.right = 'auto';
+    wrapper.style.bottom = 'auto';
     wrapper.style.left = `${Math.round(nextLeft)}px`;
     wrapper.style.top = `${Math.round(nextTop)}px`;
     wrapper.style.transform = 'none';
@@ -1199,7 +1294,7 @@ export function AccessibilitySuite() {
       if (!btn || !fabPresence.mounted) return;
       gsap.killTweensOf(btn);
 
-      if (!a11yPanelOpen) {
+      if (shouldShowFab) {
         if (isFormalMotionReduced()) {
           gsap.set(btn, { opacity: 1, scale: 1 });
           return;
@@ -1225,7 +1320,7 @@ export function AccessibilitySuite() {
         });
       }
     },
-    { dependencies: [a11yPanelOpen, fabPresence.mounted, fabPresence.isExiting] },
+    { dependencies: [shouldShowFab, fabPresence.mounted, fabPresence.isExiting] },
   );
 
   // Sovereign Sticky Accessibility Control Ribbon — Smooth, Unmistakable GSAP Open & Close
@@ -1352,6 +1447,12 @@ export function AccessibilitySuite() {
   );
 
   const fabOnLeftHalf = Boolean(savedFabPos && savedFabPos.rx < 0.45);
+  const canReadAloud =
+    locale === 'bn' && (selectedVoiceURI === 'auto' || selectedVoiceURI === 'studio-bn')
+      ? true
+      : selectedVoiceURI === 'studio-bn'
+        ? true
+        : hasWebSpeechSupport;
 
   return (
     <>
@@ -1363,10 +1464,41 @@ export function AccessibilitySuite() {
       </p>
 
       {/* ========================================================================
-          DRAGGABLE HIGH-VISIBILITY FLOATING ACCESSIBILITY FAB (shed.gov.bd inspired)
-          Citizens can drag & place this round emerald emblem anywhere on screen
-          (mouse or touch); position persists cleanly & re-clamps on resize.
-          Uses fixed px dimensions so it never balloons at 200% font zoom.
+          EASY BANGLA ACTIVE BAR (1-click return to standard government Bengali)
+         ======================================================================== */}
+      {locale === 'bn' && easyBangla ? (
+        <div
+          role="region"
+          data-a11y-ui="true"
+          data-easy-bangla-banner="true"
+          aria-label={t('easyBanglaToggle')}
+          className="no-print border-brand-tint-border bg-brand-tint text-text-primary border-b"
+        >
+          <div className="bdris-container flex flex-wrap items-center justify-between gap-2 py-2 text-xs sm:text-sm">
+            <div className="flex min-w-0 items-center gap-2">
+              <Languages className="text-brand-primary h-4 w-4 shrink-0" aria-hidden="true" />
+              <p className="font-semibold break-words">{t('easyBanglaBannerText')}</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setEasyBangla(false);
+                setStatusMessage(t('easyBanglaReturnBtn'));
+              }}
+              className="border-brand-primary bg-surface text-brand-primary hover:bg-brand-primary hover:text-on-brand inline-flex min-h-[38px] shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-1 text-xs font-bold transition-colors"
+            >
+              <RotateCcw className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>{t('easyBanglaReturnBtn')}</span>
+            </button>
+          </div>
+        </div>
+      ) : null}
+
+      {/* ========================================================================
+          NON-OBSTRUCTIVE FLOATING ACCESSIBILITY FAB
+          Mobile (< md): docked bottom-right with safe-area awareness (never overlaps Hero Search!)
+          Desktop (md+): restrained right-edge floating control with safe edge spacing.
+          Keyboard-accessible position controls + Hide/Show available inside Advanced Accessibility.
          ======================================================================== */}
       {fabPresence.mounted ? (
         <div
@@ -1374,13 +1506,17 @@ export function AccessibilitySuite() {
           data-a11y-ui="true"
           data-a11y-fab="true"
           className={cn(
-            'no-print fixed top-1/2 right-[10px] z-40 -translate-y-1/2 sm:right-[16px]',
+            'no-print fixed right-[12px] z-40 md:top-1/2 md:right-[16px] md:bottom-auto md:-translate-y-1/2',
+            isBirthServiceRoute
+              ? 'bottom-[calc(86px+env(safe-area-inset-bottom))]'
+              : 'bottom-[calc(16px+env(safe-area-inset-bottom))]',
             fabPresence.isExiting && 'pointer-events-none',
           )}
         >
           <button
             ref={fabBtnRef}
             type="button"
+            data-a11y-fab-btn="true"
             onPointerDown={handleFabPointerDown}
             onPointerMove={handleFabPointerMove}
             onPointerUp={finishFabPointer}
@@ -1391,7 +1527,7 @@ export function AccessibilitySuite() {
             aria-label={t('fabAria')}
             title={`${t('fabLabel')} · ${t('fabDragHint')}`}
             className={cn(
-              'group relative flex h-[46px] w-[46px] touch-none select-none items-center justify-center rounded-full border-[2.5px] border-white bg-[#006A4E] text-white transition-[background-color,box-shadow] duration-200 focus-visible:ring-3 focus-visible:ring-[#E5C77B] focus-visible:outline-none sm:h-[54px] sm:w-[54px] [html[data-contrast=high]_&]:border-white [html[data-contrast=high]_&]:bg-[#7CFFB2] [html[data-contrast=high]_&]:text-[#080D0B]',
+              'group relative flex h-[48px] w-[48px] touch-none select-none items-center justify-center rounded-full border-[2.5px] border-white bg-[#006A4E] text-white transition-[background-color,box-shadow] duration-200 focus-visible:ring-3 focus-visible:ring-[#E5C77B] focus-visible:outline-none sm:h-[52px] sm:w-[52px] [html[data-contrast=high]_&]:border-white [html[data-contrast=high]_&]:bg-[#7CFFB2] [html[data-contrast=high]_&]:text-[#080D0B]',
               isDraggingFab
                 ? 'cursor-grabbing scale-110 bg-[#005844] shadow-[0_14px_34px_rgba(0,69,53,0.48),0_0_0_4px_rgba(229,199,123,0.45)]'
                 : 'cursor-grab shadow-[0_8px_24px_rgba(0,72,54,0.36),0_0_0_3px_rgba(0,106,78,0.16)] hover:scale-105 hover:bg-[#005844]',
@@ -1399,7 +1535,7 @@ export function AccessibilitySuite() {
           >
             <UniversalAccessIcon
               variant="glyph"
-              className="pointer-events-none h-[26px] w-[26px] sm:h-[31px] sm:w-[31px]"
+              className="pointer-events-none h-[26px] w-[26px] sm:h-[30px] sm:w-[30px]"
             />
 
             {/* Active Accessibility Settings Counter Pill */}
@@ -1434,106 +1570,53 @@ export function AccessibilitySuite() {
       ) : null}
 
       {/* ========================================================================
-          SOVEREIGN STICKY ACCESSIBILITY CONTROL RIBBON (GSAP Open & Close)
-          Stays cleanly docked beneath the navigation bar even while scrolled,
-          so citizens can adjust 13 font sizes & visual modes while reading live content.
+          SOVEREIGN TWO-LEVEL ACCESSIBILITY RIBBON (Quick + Collapsible Advanced)
+          Focus is captured on open & deterministically restored on Escape / Close.
          ======================================================================== */}
       {ribbonPresence.mounted ? (
         <section
           ref={ribbonRef}
           id="bdris-a11y-ribbon"
           data-a11y-ui="true"
-          aria-label={t('ribbonRegion')}
+          aria-labelledby="bdris-a11y-heading"
           className={cn(
             'no-print border-brand-primary/30 bg-surface text-text-primary sticky top-[54px] z-30 border-b-2 shadow-[var(--shadow-md)] lg:top-[50px] [html[data-contrast=high]_&]:border-white',
             ribbonPresence.isExiting && 'pointer-events-none',
           )}
         >
-          {/* Compact Sovereign Emerald Jamdani Header Strip + Inline 1-Click Citizen Profiles */}
+          {/* Compact Sovereign Emerald Header Strip */}
           <div
             data-ribbon-header="true"
             className="nakshi-pattern-dark bg-brand-dark border-b border-[#B8892B]/55 text-white [html[data-contrast=high]_&]:border-white"
           >
-            <div className="bdris-container flex flex-wrap items-center justify-between gap-3 py-2.5">
-              {/* Brand Title + Active Badge */}
-              <div className="flex flex-wrap items-center gap-3">
-                <div className="flex items-center gap-2.5">
-                  <UniversalAccessIcon variant="inverted" className="h-8 w-8" />
-                  <div className="leading-tight">
-                    <div className="flex items-center gap-2">
-                      <h2
-                        id="bdris-a11y-heading"
-                        tabIndex={-1}
-                        className="font-serif text-base font-bold text-white outline-none focus-visible:underline"
-                      >
-                        {t('title')}
-                      </h2>
-                      {activeA11yCount > 0 ? (
-                        <span className="rounded-full bg-[#E5C77B] px-2 py-0.5 text-[11px] font-bold text-[#003E30] tabular-nums">
-                          {t('activeCount', { count: formatNumber(activeA11yCount, locale) })}
-                        </span>
-                      ) : null}
-                    </div>
+            <div className="bdris-container flex flex-wrap items-center justify-between gap-2.5 py-2.5">
+              <div className="flex min-w-0 items-center gap-2.5">
+                <UniversalAccessIcon variant="inverted" className="h-8 w-8 shrink-0" />
+                <div className="min-w-0 leading-tight">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2
+                      id="bdris-a11y-heading"
+                      tabIndex={-1}
+                      className="font-serif text-base font-bold text-white outline-none focus-visible:underline"
+                    >
+                      {t('title')}
+                    </h2>
+                    {activeA11yCount > 0 ? (
+                      <span className="rounded-full bg-[#E5C77B] px-2 py-0.5 text-[11px] font-bold text-[#003E30] tabular-nums">
+                        {t('activeCount', { count: formatNumber(activeA11yCount, locale) })}
+                      </span>
+                    ) : null}
                   </div>
-                </div>
-
-                {/* Divider */}
-                <span className="hidden h-5 w-px bg-white/20 xl:inline-block" aria-hidden="true" />
-
-                {/* 1-Click Citizen Profile Pills right in the Ribbon Header */}
-                <div
-                  role="group"
-                  aria-label={t('sections.presets')}
-                  className="flex flex-wrap items-center gap-1.5"
-                >
-                  {presets.map(({ id, icon: Icon }) => {
-                    const active = activePreset === id;
-                    return (
-                      <button
-                        key={id}
-                        type="button"
-                        aria-pressed={active}
-                        onClick={() => {
-                          applyPreset(id);
-                          setStatusMessage(t(`presets.${id}.title`));
-                        }}
-                        className={cn(
-                          'inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold transition-all duration-150',
-                          active
-                            ? 'border-[#E5C77B] bg-[#E5C77B] text-[#003E30] shadow-xs'
-                            : 'border-white/25 bg-white/10 text-white hover:border-white/60 hover:bg-white/20',
-                        )}
-                      >
-                        <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                        <span>{t(`presets.${id}.title`)}</span>
-                      </button>
-                    );
-                  })}
                 </div>
               </div>
 
-              {/* Right Header Actions: Shortcuts, Screen Reader, Reset, Close */}
+              {/* Right Header Actions: Reset + Close */}
               <div className="flex flex-wrap items-center gap-1.5">
                 <button
                   type="button"
-                  onClick={() => setShortcutsOpen(true)}
-                  className="inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-[var(--radius-sm)] border border-white/25 bg-white/10 px-2.5 text-xs font-semibold text-white transition-colors hover:bg-white/20"
-                >
-                  <Keyboard className="h-3.5 w-3.5 text-[#E5C77B]" aria-hidden="true" />
-                  <span className="sr-only sm:not-sr-only">{t('tools.shortcuts')}</span>
-                  <kbd
-                    aria-hidden="true"
-                    className="rounded bg-black/25 px-1 py-0.5 font-mono text-[10px] text-white/90"
-                  >
-                    Alt+Shift+K
-                  </kbd>
-                </button>
-
-                <button
-                  type="button"
                   onClick={handleReset}
-                  disabled={activeA11yCount === 0 && ttsStatus === 'idle'}
-                  className="inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-[var(--radius-sm)] border border-white/25 bg-white/10 px-2.5 text-xs font-semibold text-white transition-colors hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-45"
+                  disabled={activeA11yCount === 0 && ttsStatus === 'idle' && !savedFabPos && !hideFloatingFab}
+                  className="inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-[var(--radius-sm)] border border-white/25 bg-white/10 px-3 text-xs font-semibold text-white transition-colors hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-45"
                 >
                   <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>{t('resetShort')}</span>
@@ -1543,7 +1626,7 @@ export function AccessibilitySuite() {
                   type="button"
                   onClick={() => setA11yPanelOpen(false)}
                   aria-label={t('closeAria')}
-                  className="inline-flex h-[34px] w-[34px] shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-sm)] border border-white/30 bg-white/10 text-white transition-colors hover:bg-white/25"
+                  className="inline-flex h-[38px] w-[38px] shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-sm)] border border-white/30 bg-white/10 text-white transition-colors hover:bg-white/25"
                 >
                   <X className="h-4 w-4" aria-hidden="true" />
                 </button>
@@ -1551,463 +1634,665 @@ export function AccessibilitySuite() {
             </div>
           </div>
 
-          {/* 3-Column Bento Control Deck (Gracefully Scrollable at 200% Zoom & Mobile) */}
-          <div className="bdris-container max-h-[calc(100dvh-132px)] overflow-y-auto py-4">
-            <div className="grid gap-4 lg:grid-cols-12">
-              {/* COLUMN 1: HYBRID BANGLA VOICE READER STUDIO */}
-              <div data-ribbon-card="true" className="border-brand-tint-border bg-brand-tint/35 flex flex-col justify-between gap-3 rounded-[var(--radius-lg)] border p-3.5 lg:col-span-4 [html[data-contrast=high]_&]:border-white [html[data-contrast=high]_&]:bg-[#122920]">
-                <div className="space-y-2.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <h3 className="text-brand-primary flex items-center gap-1.5 text-xs font-bold tracking-wider uppercase [html[data-contrast=high]_&]:text-white">
-                      <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>{t('tts.sectionTitle')}</span>
-                    </h3>
-                    <span
-                      className={cn(
-                        'inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-bold',
-                        ttsStatus === 'speaking'
-                          ? 'bg-brand-primary text-on-brand'
-                          : ttsStatus === 'paused'
-                            ? 'bg-warning-bg text-warning border-warning-border border'
-                            : 'bg-surface text-brand-primary border-brand-tint-border border',
-                      )}
-                    >
-                      <span>
-                        {ttsStatus === 'speaking'
-                          ? t('tts.statusSpeaking')
-                          : ttsStatus === 'paused'
-                            ? t('tts.statusPaused')
-                            : locale === 'bn'
-                              ? t('tts.studioBnBadge')
-                              : t('tts.statusReady')}
-                      </span>
-                    </span>
-                  </div>
-
-                  {/* Transport Controls */}
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={handleStartOrTogglePlay}
-                      className="bg-brand-primary text-on-brand hover:bg-brand-dark inline-flex min-h-[40px] flex-1 cursor-pointer items-center justify-center gap-2 rounded-[var(--radius-sm)] px-3 text-sm font-bold shadow-[var(--shadow-xs)] transition-colors"
-                    >
-                      {ttsStatus === 'speaking' ? (
-                        <>
-                          <Pause className="h-4 w-4 shrink-0" aria-hidden="true" />
-                          <span>{t('tts.pauseBtn')}</span>
-                        </>
-                      ) : ttsStatus === 'paused' ? (
-                        <>
-                          <Play className="h-4 w-4 shrink-0" aria-hidden="true" />
-                          <span>{t('tts.resumeBtn')}</span>
-                        </>
-                      ) : (
-                        <>
-                          <Play className="h-4 w-4 shrink-0" aria-hidden="true" />
-                          <span>{t('tools.readAloud')}</span>
-                        </>
-                      )}
-                    </button>
-
-                    {ttsStatus !== 'idle' ? (
-                      <>
-                        <button
-                          type="button"
-                          onClick={() => handleStepSentence(-1)}
-                          disabled={chunkIndex === 0}
-                          aria-label={t('tts.prevSentence')}
-                          className="border-border-subtle bg-surface text-text-primary hover:border-brand-primary flex h-[40px] w-9 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-sm)] border disabled:opacity-40"
-                        >
-                          <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleStepSentence(1)}
-                          disabled={chunkIndex >= captions.length - 1}
-                          aria-label={t('tts.nextSentence')}
-                          className="border-border-subtle bg-surface text-text-primary hover:border-brand-primary flex h-[40px] w-9 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-sm)] border disabled:opacity-40"
-                        >
-                          <ChevronRight className="h-4 w-4" aria-hidden="true" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setA11yPanelOpen(false)}
-                          aria-label={t('tts.minimizeToMini')}
-                          title={t('tts.minimizeToMini')}
-                          className="border-border-subtle bg-surface text-brand-primary hover:border-brand-primary flex h-[40px] w-9 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-sm)] border"
-                        >
-                          <Minimize2 className="h-3.5 w-3.5" aria-hidden="true" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={stopSpeech}
-                          aria-label={t('tools.stopReading')}
-                          className="border-error-border bg-error-bg text-error hover:bg-error hover:text-white flex h-[40px] w-9 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-sm)] border transition-colors"
-                        >
-                          <Square className="h-3.5 w-3.5" aria-hidden="true" />
-                        </button>
-                      </>
-                    ) : null}
-                  </div>
-
-                  {/* Speed Pills + Hybrid Voice Picker */}
-                  <div className="flex flex-wrap items-center gap-2">
-                    <div
-                      role="group"
-                      aria-label={t('tts.speedLabel')}
-                      className="border-border-subtle bg-surface inline-flex rounded-[6px] border p-0.5"
-                    >
-                      {SPEECH_RATES.map((r) => (
-                        <button
-                          key={r.labelKey}
-                          type="button"
-                          aria-pressed={speechRate === r.value}
-                          onClick={() => handleRateChange(r.value)}
-                          className={cn(
-                            'min-h-[28px] cursor-pointer rounded-[4px] px-2 text-[11px] font-bold transition-colors',
-                            speechRate === r.value
-                              ? 'bg-brand-primary text-on-brand'
-                              : 'text-text-secondary hover:text-text-primary',
-                          )}
-                        >
-                          {t(`tts.speeds.${r.labelKey}`)}
-                        </button>
-                      ))}
-                    </div>
-
-                    <label htmlFor="a11y-tts-voice" className="min-w-0 flex-1">
-                      <span className="sr-only">{t('tts.voiceLabel')}</span>
-                      <select
-                        id="a11y-tts-voice"
-                        name="a11y-tts-voice"
-                        value={selectedVoiceURI}
-                        onChange={(e) => handleVoiceChange(e.target.value)}
-                        className="border-border-subtle bg-surface text-text-primary min-h-[30px] w-full rounded-[6px] border px-2 text-[11px] font-medium"
-                      >
-                        {locale === 'bn' ? (
-                          <option value="auto">{t('tts.studioBnVoice')}</option>
-                        ) : (
-                          <>
-                            <option value="auto">{t('tts.autoVoice')}</option>
-                            <option value="studio-bn">{t('tts.studioBnVoice')}</option>
-                          </>
-                        )}
-                        {bnVoices.map((v) => (
-                          <option key={v.voiceURI} value={v.voiceURI}>
-                            {v.name.replace('Microsoft ', '')} ({v.lang})
-                          </option>
-                        ))}
-                        {locale === 'en'
-                          ? enVoices.slice(0, 8).map((v) => (
-                              <option key={v.voiceURI} value={v.voiceURI}>
-                                {v.name.replace('Microsoft ', '')} ({v.lang})
-                              </option>
-                            ))
-                          : null}
-                      </select>
-                    </label>
-                  </div>
-
-                  {/* Live Synced Caption Strip + Progress Bar */}
-                  {ttsStatus !== 'idle' && currentCaption ? (
-                    <div className="border-border-subtle bg-surface space-y-1.5 rounded-[var(--radius-sm)] border p-2.5 text-xs">
-                      <div className="text-brand-secondary flex items-center justify-between font-bold">
-                        <span className="inline-flex items-center gap-1.5">
-                          <span
-                            aria-hidden="true"
-                            className={cn(
-                              'inline-block h-2 w-2 rounded-full',
-                              ttsStatus === 'speaking'
-                                ? 'bg-brand-primary animate-pulse'
-                                : 'bg-warning',
-                            )}
-                          />
-                          <span>{t('tts.nowReading')}</span>
-                        </span>
-                        <span className="tabular-nums">
-                          {formatNumber(chunkIndex + 1, locale)} /{' '}
-                          {formatNumber(captions.length, locale)}
-                        </span>
-                      </div>
-                      <p className="text-text-primary line-clamp-2 leading-relaxed">
-                        {currentCaption}
-                      </p>
-                      <div
-                        aria-hidden="true"
-                        className="bg-surface-subtle h-1.5 w-full overflow-hidden rounded-full"
-                      >
-                        <FormalProgressBar
-                          percent={overallProgressPercent}
-                          className="bg-brand-primary"
-                        />
-                      </div>
-                    </div>
-                  ) : (
-                    <p className="text-text-secondary text-[11px] leading-relaxed">
-                      {locale === 'en' && selectedVoiceURI !== 'studio-bn'
-                        ? t('tts.liveEnHint')
-                        : locale === 'bn' && bnVoices.length > 0
-                          ? t('tts.liveBnAvailableHint')
-                          : t('tts.studioBnHint')}
-                    </p>
-                  )}
-
-                  {ttsError ? (
-                    <p
-                      role="alert"
-                      className="border-error-border bg-error-bg text-error rounded-[6px] border px-2.5 py-1.5 text-[11px] font-semibold"
-                    >
-                      {ttsError}
-                    </p>
-                  ) : null}
-                </div>
-              </div>
-
-              {/* COLUMN 2: 13-VARIANT FONT SIZE STUDIO (50%–200% / 8px–32px) + 4 COLOR & CONTRAST MODES */}
-              <div data-ribbon-card="true" className="border-border-subtle bg-canvas flex flex-col justify-between gap-3 rounded-[var(--radius-lg)] border p-3.5 lg:col-span-4">
-                {/* Granular 13-Step Font Scaling (matching shed.gov.bd: 8px to 32px in 2px increments) */}
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <h3 className="text-brand-primary text-xs font-bold tracking-wider uppercase [html[data-contrast=high]_&]:text-white">
-                      {t('sections.textSize')}
-                    </h3>
-                    <span className="border-brand-tint-border bg-brand-tint text-brand-primary rounded-full border px-2 py-0.5 text-[11px] font-bold tabular-nums">
-                      {formatDigits(fontSizePercent, locale)} · {formatNumber(fontSizePx, locale)}px
-                    </span>
-                  </div>
-
-                  {/* Primary Decrease / Default / Increase Buttons (13 steps, 2px per click) */}
-                  <div
-                    className="grid grid-cols-3 gap-1.5"
-                    role="group"
-                    aria-label={t('sections.textSize')}
-                  >
-                    <button
-                      type="button"
-                      onClick={() => {
-                        decreaseTextScale();
-                        setStatusMessage(
-                          `${t('textSize.fontDecrease')}: ${fontPxToPercentLabel(Math.max(MIN_FONT_PX, fontSizePx - FONT_STEP_PX))}`,
-                        );
-                      }}
-                      disabled={fontSizePx <= MIN_FONT_PX}
-                      className="border-border-subtle bg-surface text-text-primary hover:border-brand-primary hover:text-brand-primary inline-flex min-h-[38px] cursor-pointer items-center justify-center gap-1 rounded-[var(--radius-sm)] border px-2 text-xs font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-45"
-                    >
-                      <Minus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                      <span>{t('textSize.fontDecrease')}</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        resetTextScale();
-                        setStatusMessage(`${t('textSize.fontReset')}: 100%`);
-                      }}
-                      aria-pressed={fontSizePx === DEFAULT_FONT_PX}
-                      className={cn(
-                        'inline-flex min-h-[38px] cursor-pointer items-center justify-center rounded-[var(--radius-sm)] border px-2 text-xs font-bold tabular-nums transition-colors',
-                        fontSizePx === DEFAULT_FONT_PX
-                          ? 'border-brand-primary bg-brand-primary text-on-brand shadow-[var(--shadow-xs)]'
-                          : 'border-brand-primary/35 bg-brand-tint/60 text-brand-primary hover:border-brand-primary',
-                      )}
-                    >
-                      <span>{t('textSize.fontReset')}</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        increaseTextScale();
-                        setStatusMessage(
-                          `${t('textSize.fontIncrease')}: ${fontPxToPercentLabel(Math.min(MAX_FONT_PX, fontSizePx + FONT_STEP_PX))}`,
-                        );
-                      }}
-                      disabled={fontSizePx >= MAX_FONT_PX}
-                      className="border-border-subtle bg-surface text-text-primary hover:border-brand-primary hover:text-brand-primary inline-flex min-h-[38px] cursor-pointer items-center justify-center gap-1 rounded-[var(--radius-sm)] border px-2 text-xs font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-45"
-                    >
-                      <Plus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                      <span>{t('textSize.fontIncrease')}</span>
-                    </button>
-                  </div>
-
-                  {/* Continuous 13-Step Fine-Tune Slider (8px to 32px / 50% to 200%) */}
-                  <div className="space-y-1 pt-0.5">
-                    <div className="flex items-center justify-between text-[10px] font-semibold text-text-secondary tabular-nums">
-                      <span>{formatDigits('50%', locale)}</span>
-                      <span>{t('textSize.variantsHint')}</span>
-                      <span>{formatDigits('200%', locale)}</span>
-                    </div>
-                    <input
-                      type="range"
-                      min={MIN_FONT_PX}
-                      max={MAX_FONT_PX}
-                      step={FONT_STEP_PX}
-                      value={fontSizePx}
-                      aria-label={t('textSize.sliderAria')}
-                      aria-valuetext={`${formatDigits(fontSizePercent, locale)} (${formatNumber(fontSizePx, locale)}px)`}
-                      onChange={(e) => setFontSizePx(Number(e.target.value))}
-                      className="accent-brand-primary h-2 w-full cursor-pointer rounded-lg"
-                    />
-                  </div>
-
-                  {/* 6 Quick-Jump Variant Pills (75% · 100% · 125% · 150% · 175% · 200%) */}
-                  <div className="grid grid-cols-6 gap-1" role="group" aria-label={t('textSize.variantsHint')}>
-                    {FONT_SIZE_QUICK_PRESETS.map((px) => {
-                      const active = fontSizePx === px;
-                      const pctLabel = fontPxToPercentLabel(px);
-                      return (
-                        <button
-                          key={px}
-                          type="button"
-                          aria-pressed={active}
-                          onClick={() => {
-                            setFontSizePx(px);
-                            setStatusMessage(`${t('sections.textSize')}: ${pctLabel}`);
-                          }}
-                          className={cn(
-                            'flex min-h-[30px] cursor-pointer items-center justify-center rounded-[6px] border text-[11px] font-bold tabular-nums transition-colors',
-                            active
-                              ? 'border-brand-primary bg-brand-primary text-on-brand shadow-xs'
-                              : 'border-border-subtle bg-surface text-text-secondary hover:border-brand-primary hover:text-brand-primary',
-                          )}
-                        >
-                          {formatDigits(pctLabel, locale)}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* 4 Visual Color Modes with Dual-Tone Preview Swatches */}
-                <div className="space-y-2">
-                  <h3 className="text-brand-primary text-xs font-bold tracking-wider uppercase [html[data-contrast=high]_&]:text-white">
-                    {t('sections.colorModes')}
-                  </h3>
-                  <div className="grid grid-cols-2 gap-2">
-                    {colorModes.map(({ id, swatchBg, swatchAccent }) => {
-                      const active = visualColorMode === id;
-                      return (
-                        <button
-                          key={id}
-                          type="button"
-                          aria-pressed={active}
-                          onClick={() => {
-                            setVisualColorMode(id);
-                            setStatusMessage(t(`colorModes.${id}`));
-                          }}
-                          className={cn(
-                            'flex min-h-[44px] cursor-pointer items-center justify-between gap-2 rounded-[var(--radius-sm)] border-[1.5px] px-2.5 py-2 text-left transition-all duration-150',
-                            active
-                              ? 'border-brand-primary bg-brand-tint text-brand-primary shadow-[var(--shadow-xs)] [html[data-contrast=high]_&]:bg-brand-primary [html[data-contrast=high]_&]:text-[#080D0B]'
-                              : 'border-border-subtle bg-surface text-text-primary hover:border-brand-primary',
-                          )}
-                        >
-                          <span className="flex min-w-0 items-center gap-2">
-                            <span
-                              aria-hidden="true"
-                              className="border-border-strong inline-flex h-4 w-6 shrink-0 overflow-hidden rounded-full border"
-                            >
-                              <span className="h-full w-1/2" style={{ backgroundColor: swatchBg }} />
-                              <span
-                                className="h-full w-1/2"
-                                style={{ backgroundColor: swatchAccent }}
-                              />
-                            </span>
-                            <span className="text-xs leading-tight font-bold">
-                              {t(`colorModes.${id}`)}
-                            </span>
-                          </span>
-                          {active ? (
-                            <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                          ) : null}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              </div>
-
-              {/* COLUMN 3: 6 READING & NAVIGATION AIDS WITH TACTILE SWITCHES */}
-              <div data-ribbon-card="true" className="border-border-subtle bg-canvas flex flex-col justify-between gap-2.5 rounded-[var(--radius-lg)] border p-3.5 lg:col-span-4">
+          {/* Scrollable Two-Level Body (Gracefully Scrollable at 200% Zoom & 320px Mobile) */}
+          <div className="bdris-container max-h-[calc(100dvh-132px)] space-y-3.5 overflow-y-auto py-3.5">
+            {/* ==================================================================
+                LEVEL 1: QUICK ACCESSIBILITY (Always Visible)
+                Presets (Senior, Low Vision, Easy Read) + Easy Bangla + Read Aloud + Font + High Contrast
+               ================================================================== */}
+            <div
+              data-ribbon-card="true"
+              className="border-brand-tint-border bg-brand-tint/30 space-y-3 rounded-[var(--radius-lg)] border p-3.5 [html[data-contrast=high]_&]:border-white [html[data-contrast=high]_&]:bg-[#122920]"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className="text-brand-primary text-xs font-bold tracking-wider uppercase [html[data-contrast=high]_&]:text-white">
-                  {t('sections.readingAids')}
+                  {t('quickSectionTitle')}
                 </h3>
+                <span className="border-brand-tint-border bg-surface text-brand-primary rounded-full border px-2.5 py-0.5 text-[11px] font-bold tabular-nums">
+                  {formatDigits(fontSizePercent, locale)} · {formatNumber(fontSizePx, locale)}px
+                </span>
+              </div>
 
-                <div className="grid flex-1 grid-cols-2 gap-2">
-                  {readingToggles.map(({ id, active, onToggle, icon: Icon }) => (
+              {/* Row A: Citizen Presets + Dedicated Easy Bangla Toggle */}
+              <div
+                role="group"
+                aria-label={t('sections.presets')}
+                className="flex flex-wrap items-center gap-2"
+              >
+                {presets.map(({ id, icon: Icon }) => {
+                  const active = activePreset === id;
+                  return (
                     <button
                       key={id}
                       type="button"
                       aria-pressed={active}
                       onClick={() => {
-                        onToggle();
-                        setStatusMessage(
-                          `${t(`toggles.${id}`)}: ${active ? t('stateOff') : t('stateOn')}`,
-                        );
+                        applyPreset(id);
+                        setStatusMessage(t(`presets.${id}.title`));
                       }}
                       className={cn(
-                        'flex min-h-[54px] cursor-pointer flex-col justify-between rounded-[var(--radius-sm)] border-[1.5px] px-2.5 py-2 text-left transition-all duration-150',
+                        'inline-flex min-h-[42px] cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-bold transition-all duration-150',
                         active
-                          ? 'border-brand-primary bg-brand-tint text-brand-primary shadow-[var(--shadow-xs)] [html[data-contrast=high]_&]:bg-brand-primary [html[data-contrast=high]_&]:text-[#080D0B]'
-                          : 'border-border-subtle bg-surface text-text-primary hover:border-brand-primary',
+                          ? 'border-brand-primary bg-brand-primary text-on-brand shadow-xs'
+                          : 'border-border-subtle bg-surface text-text-primary hover:border-brand-primary hover:text-brand-primary',
                       )}
                     >
-                      <div className="flex w-full items-center justify-between gap-1.5">
-                        <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                        <span
-                          aria-hidden="true"
-                          className={cn(
-                            'inline-flex h-4 w-7 items-center rounded-full p-0.5 transition-colors',
-                            active
-                              ? 'bg-brand-primary justify-end [html[data-contrast=high]_&]:bg-[#080D0B]'
-                              : 'bg-border-strong/45 justify-start',
-                          )}
-                        >
-                          <span className="h-3 w-3 rounded-full bg-white shadow-xs" />
-                        </span>
-                      </div>
-                      <span className="text-xs leading-tight font-bold">{t(`toggles.${id}`)}</span>
+                      <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <span>{t(`presets.${id}.title`)}</span>
                     </button>
-                  ))}
-                </div>
+                  );
+                })}
+
+                <button
+                  type="button"
+                  aria-pressed={easyBangla}
+                  onClick={() => {
+                    toggleEasyBangla();
+                    setStatusMessage(
+                      `${t('easyBanglaToggle')}: ${easyBangla ? t('stateOff') : t('stateOn')}`,
+                    );
+                  }}
+                  className={cn(
+                    'inline-flex min-h-[42px] cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-bold transition-all duration-150',
+                    easyBangla
+                      ? 'border-brand-primary bg-brand-primary text-on-brand shadow-xs'
+                      : 'border-brand-primary/35 bg-surface text-brand-primary hover:border-brand-primary hover:bg-brand-tint',
+                  )}
+                >
+                  <Languages className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>{t('easyBanglaToggle')}</span>
+                </button>
               </div>
+
+              {/* Row B: Quick Controls Grid — Read Aloud + Font Adjust (- / 100% / +) + Quick High Contrast */}
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-12">
+                {/* Quick Read Aloud */}
+                <div className="flex min-w-0 items-center gap-1.5 lg:col-span-5">
+                  <button
+                    type="button"
+                    disabled={!canReadAloud}
+                    onClick={handleStartOrTogglePlay}
+                    className="bg-brand-primary text-on-brand hover:bg-brand-dark inline-flex min-h-[44px] min-w-0 flex-1 cursor-pointer items-center justify-center gap-2 rounded-[var(--radius-sm)] px-3 text-sm font-bold shadow-[var(--shadow-xs)] transition-colors disabled:cursor-not-allowed disabled:opacity-55"
+                  >
+                    {ttsStatus === 'speaking' ? (
+                      <>
+                        <Pause className="h-4 w-4 shrink-0" aria-hidden="true" />
+                        <span className="break-words">{t('tts.pauseBtn')}</span>
+                      </>
+                    ) : ttsStatus === 'paused' ? (
+                      <>
+                        <Play className="h-4 w-4 shrink-0" aria-hidden="true" />
+                        <span className="break-words">{t('tts.resumeBtn')}</span>
+                      </>
+                    ) : (
+                      <>
+                        <Volume2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                        <span className="break-words">
+                          {canReadAloud ? t('tools.readAloud') : t('speechUnsupported')}
+                        </span>
+                      </>
+                    )}
+                  </button>
+
+                  {ttsStatus !== 'idle' ? (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => setA11yPanelOpen(false)}
+                        aria-label={t('tts.minimizeToMini')}
+                        title={t('tts.minimizeToMini')}
+                        className="border-border-subtle bg-surface text-brand-primary hover:border-brand-primary flex h-[44px] w-10 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-sm)] border"
+                      >
+                        <Minimize2 className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={stopSpeech}
+                        aria-label={t('tools.stopReading')}
+                        className="border-error-border bg-error-bg text-error hover:bg-error hover:text-white flex h-[44px] w-10 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-sm)] border transition-colors"
+                      >
+                        <Square className="h-3.5 w-3.5" aria-hidden="true" />
+                      </button>
+                    </>
+                  ) : null}
+                </div>
+
+                {/* Quick Font Size Controls */}
+                <div
+                  className="grid grid-cols-3 gap-1.5 lg:col-span-4"
+                  role="group"
+                  aria-label={t('sections.textSize')}
+                >
+                  <button
+                    type="button"
+                    onClick={() => {
+                      decreaseTextScale();
+                      setStatusMessage(
+                        `${t('textSize.fontDecrease')}: ${fontPxToPercentLabel(Math.max(MIN_FONT_PX, fontSizePx - FONT_STEP_PX))}`,
+                      );
+                    }}
+                    disabled={fontSizePx <= MIN_FONT_PX}
+                    className="border-border-subtle bg-surface text-text-primary hover:border-brand-primary hover:text-brand-primary inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-1 rounded-[var(--radius-sm)] border px-2 text-xs font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-45"
+                  >
+                    <Minus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span>{t('textSize.decreaseShort')}</span>
+                    <span className="sr-only">{t('textSize.decreaseAria')}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      resetTextScale();
+                      setStatusMessage(`${t('textSize.fontReset')}: 100%`);
+                    }}
+                    aria-pressed={fontSizePx === DEFAULT_FONT_PX}
+                    className={cn(
+                      'inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-[var(--radius-sm)] border px-2 text-xs font-bold tabular-nums transition-colors',
+                      fontSizePx === DEFAULT_FONT_PX
+                        ? 'border-brand-primary bg-brand-primary text-on-brand shadow-[var(--shadow-xs)]'
+                        : 'border-brand-primary/35 bg-surface text-brand-primary hover:border-brand-primary',
+                    )}
+                  >
+                    <span>{t('textSize.fontReset')}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      increaseTextScale();
+                      setStatusMessage(
+                        `${t('textSize.fontIncrease')}: ${fontPxToPercentLabel(Math.min(MAX_FONT_PX, fontSizePx + FONT_STEP_PX))}`,
+                      );
+                    }}
+                    disabled={fontSizePx >= MAX_FONT_PX}
+                    className="border-border-subtle bg-surface text-text-primary hover:border-brand-primary hover:text-brand-primary inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-1 rounded-[var(--radius-sm)] border px-2 text-xs font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-45"
+                  >
+                    <Plus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span>{t('textSize.increaseShort')}</span>
+                    <span className="sr-only">{t('textSize.increaseAria')}</span>
+                  </button>
+                </div>
+
+                {/* Quick High Contrast Toggle */}
+                <button
+                  type="button"
+                  aria-pressed={visualColorMode === 'high'}
+                  onClick={() => {
+                    const nextMode = visualColorMode === 'high' ? 'default' : 'high';
+                    setVisualColorMode(nextMode);
+                    setStatusMessage(t(`colorModes.${nextMode}`));
+                  }}
+                  className={cn(
+                    'inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-2 rounded-[var(--radius-sm)] border-[1.5px] px-3 text-xs font-bold transition-all duration-150 sm:col-span-2 lg:col-span-3',
+                    visualColorMode === 'high'
+                      ? 'border-brand-primary bg-brand-primary text-on-brand shadow-xs'
+                      : 'border-border-subtle bg-surface text-text-primary hover:border-brand-primary hover:text-brand-primary',
+                  )}
+                >
+                  <Contrast className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>{t('quickHighContrast')}</span>
+                </button>
+              </div>
+
+              {/* Live Synced Caption Strip when Audio is Playing */}
+              {ttsStatus !== 'idle' && currentCaption ? (
+                <div className="border-border-subtle bg-surface space-y-1.5 rounded-[var(--radius-sm)] border p-2.5 text-xs">
+                  <div className="text-brand-secondary flex flex-wrap items-center justify-between gap-2 font-bold">
+                    <span className="inline-flex items-center gap-1.5">
+                      <span
+                        aria-hidden="true"
+                        className={cn(
+                          'inline-block h-2 w-2 rounded-full',
+                          ttsStatus === 'speaking'
+                            ? 'bg-brand-primary animate-pulse'
+                            : 'bg-warning',
+                        )}
+                      />
+                      <span>{t('tts.nowReading')}</span>
+                    </span>
+                    <span className="tabular-nums">
+                      {formatNumber(chunkIndex + 1, locale)} /{' '}
+                      {formatNumber(captions.length, locale)}
+                    </span>
+                  </div>
+                  <p className="text-text-primary leading-relaxed">{currentCaption}</p>
+                  <div
+                    aria-hidden="true"
+                    className="bg-surface-subtle h-1.5 w-full overflow-hidden rounded-full"
+                  >
+                    <FormalProgressBar
+                      percent={overallProgressPercent}
+                      className="bg-brand-primary"
+                    />
+                  </div>
+                </div>
+              ) : null}
+
+              {ttsError ? (
+                <p
+                  role="alert"
+                  className="border-error-border bg-error-bg text-error rounded-[6px] border px-2.5 py-1.5 text-[11px] font-semibold"
+                >
+                  {ttsError}
+                </p>
+              ) : null}
             </div>
 
-            {/* Direct Screen Reader Download & Compatibility Strip (matching shed.gov.bd) */}
-            <div
-              data-ribbon-card="true"
-              className="border-border-subtle bg-surface-subtle/75 mt-3 flex flex-wrap items-center justify-between gap-2.5 rounded-[var(--radius-md)] border px-3.5 py-2 text-xs"
-            >
-              <div className="flex flex-wrap items-center gap-2">
-                <a
-                  href="https://www.nvaccess.org/download/"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="bg-brand-primary text-on-brand hover:bg-brand-dark inline-flex min-h-[32px] shrink-0 items-center gap-1.5 rounded-[6px] px-2.5 py-1 text-xs font-bold transition-colors"
-                >
-                  <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>{t('screenReaderGuide.downloadNvda')}</span>
-                </a>
-                {SCREEN_READER_TOOLS.map(({ key, platform }) => (
-                  <span
-                    key={key}
-                    className="border-border-subtle bg-surface text-text-primary inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-semibold"
-                  >
-                    <span>{t(`screenReaderGuide.tools.${key}`)}</span>
-                    <span className="text-text-secondary font-mono text-[10px]">
-                      ({platform})
-                    </span>
-                  </span>
-                ))}
-              </div>
-              <Link
-                href="/accessibility"
-                onClick={() => setA11yPanelOpen(false)}
-                className="text-brand-primary inline-flex shrink-0 items-center gap-1 font-bold underline-offset-4 hover:underline"
+            {/* ==================================================================
+                LEVEL 2: ADVANCED ACCESSIBILITY (Collapsible Disclosure — Collapsed by Default on Mobile)
+               ================================================================== */}
+            <div className="border-border-subtle bg-canvas rounded-[var(--radius-lg)] border">
+              <button
+                type="button"
+                aria-expanded={isAdvancedOpen}
+                aria-controls="bdris-a11y-advanced"
+                onClick={() => setAdvancedToggleOverride(!isAdvancedOpen)}
+                className="hover:bg-brand-tint/30 flex min-h-[46px] w-full cursor-pointer items-center justify-between gap-2 rounded-[var(--radius-lg)] px-3.5 py-2.5 text-left transition-colors"
               >
-                <span>{t('screenReaderGuide.statementLink')}</span>
-                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-              </Link>
+                <span className="text-brand-primary flex items-center gap-2 text-xs font-bold tracking-wider uppercase [html[data-contrast=high]_&]:text-white">
+                  <SlidersHorizontal className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>{t('advancedSectionTitle')}</span>
+                </span>
+                <span className="text-text-secondary inline-flex items-center gap-1 text-xs font-semibold">
+                  <span>{isAdvancedOpen ? t('advancedToggleHide') : t('advancedToggleShow')}</span>
+                  <ChevronDown
+                    className={cn(
+                      'h-4 w-4 shrink-0 transition-transform duration-200',
+                      isAdvancedOpen && 'rotate-180',
+                    )}
+                    aria-hidden="true"
+                  />
+                </span>
+              </button>
+
+              {isAdvancedOpen ? (
+                <div
+                  id="bdris-a11y-advanced"
+                  className="border-border-subtle space-y-3.5 border-t p-3.5"
+                >
+                  <div className="grid gap-3.5 lg:grid-cols-12">
+                    {/* Column 1: 13-Step Font Slider + Voice Controls */}
+                    <div
+                      data-ribbon-card="true"
+                      className="border-border-subtle bg-surface flex min-w-0 flex-col justify-between gap-3 rounded-[var(--radius-md)] border p-3 lg:col-span-4"
+                    >
+                      {/* Continuous 13-Step Fine-Tune Slider (8px to 32px / 50% to 200%) */}
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between gap-2 text-xs font-bold">
+                          <span className="text-brand-primary uppercase [html[data-contrast=high]_&]:text-white">
+                            {t('sections.textSize')}
+                          </span>
+                          <span className="text-text-secondary text-[11px] font-semibold">
+                            {t('textSize.variantsHint')}
+                          </span>
+                        </div>
+                        <input
+                          type="range"
+                          min={MIN_FONT_PX}
+                          max={MAX_FONT_PX}
+                          step={FONT_STEP_PX}
+                          value={fontSizePx}
+                          aria-label={t('textSize.sliderAria')}
+                          aria-valuetext={`${formatDigits(fontSizePercent, locale)} (${formatNumber(fontSizePx, locale)}px)`}
+                          onChange={(e) => setFontSizePx(Number(e.target.value))}
+                          className="accent-brand-primary h-2 w-full cursor-pointer rounded-lg"
+                        />
+                        <div
+                          className="grid grid-cols-3 gap-1 sm:grid-cols-6"
+                          role="group"
+                          aria-label={t('textSize.variantsHint')}
+                        >
+                          {FONT_SIZE_QUICK_PRESETS.map((px) => {
+                            const active = fontSizePx === px;
+                            const pctLabel = fontPxToPercentLabel(px);
+                            return (
+                              <button
+                                key={px}
+                                type="button"
+                                aria-pressed={active}
+                                onClick={() => {
+                                  setFontSizePx(px);
+                                  setStatusMessage(`${t('sections.textSize')}: ${pctLabel}`);
+                                }}
+                                className={cn(
+                                  'flex min-h-[34px] cursor-pointer items-center justify-center rounded-[6px] border text-[11px] font-bold tabular-nums transition-colors',
+                                  active
+                                    ? 'border-brand-primary bg-brand-primary text-on-brand shadow-xs'
+                                    : 'border-border-subtle bg-canvas text-text-secondary hover:border-brand-primary hover:text-brand-primary',
+                                )}
+                              >
+                                {formatDigits(pctLabel, locale)}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      {/* Voice Speed + Voice Selector + Prev/Next */}
+                      <div className="border-border-subtle space-y-2 border-t pt-2.5">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="text-brand-primary text-xs font-bold uppercase [html[data-contrast=high]_&]:text-white">
+                            {t('tts.sectionTitle')}
+                          </span>
+                          {ttsStatus !== 'idle' ? (
+                            <div className="flex items-center gap-1">
+                              <button
+                                type="button"
+                                onClick={() => handleStepSentence(-1)}
+                                disabled={chunkIndex === 0}
+                                aria-label={t('tts.prevSentence')}
+                                className="border-border-subtle bg-canvas text-text-primary hover:border-brand-primary flex h-8 w-8 cursor-pointer items-center justify-center rounded-[6px] border disabled:opacity-40"
+                              >
+                                <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleStepSentence(1)}
+                                disabled={chunkIndex >= captions.length - 1}
+                                aria-label={t('tts.nextSentence')}
+                                className="border-border-subtle bg-canvas text-text-primary hover:border-brand-primary flex h-8 w-8 cursor-pointer items-center justify-center rounded-[6px] border disabled:opacity-40"
+                              >
+                                <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                              </button>
+                            </div>
+                          ) : null}
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-2">
+                          <div
+                            role="group"
+                            aria-label={t('tts.speedLabel')}
+                            className="border-border-subtle bg-canvas inline-flex rounded-[6px] border p-0.5"
+                          >
+                            {SPEECH_RATES.map((r) => (
+                              <button
+                                key={r.labelKey}
+                                type="button"
+                                aria-pressed={speechRate === r.value}
+                                onClick={() => handleRateChange(r.value)}
+                                className={cn(
+                                  'min-h-[30px] cursor-pointer rounded-[4px] px-2 text-[11px] font-bold transition-colors',
+                                  speechRate === r.value
+                                    ? 'bg-brand-primary text-on-brand'
+                                    : 'text-text-secondary hover:text-text-primary',
+                                )}
+                              >
+                                {t(`tts.speeds.${r.labelKey}`)}
+                              </button>
+                            ))}
+                          </div>
+
+                          <label htmlFor="a11y-tts-voice" className="min-w-0 flex-1">
+                            <span className="sr-only">{t('tts.voiceLabel')}</span>
+                            <select
+                              id="a11y-tts-voice"
+                              name="a11y-tts-voice"
+                              value={selectedVoiceURI}
+                              onChange={(e) => handleVoiceChange(e.target.value)}
+                              className="border-border-subtle bg-canvas text-text-primary min-h-[34px] w-full rounded-[6px] border px-2 text-[11px] font-medium"
+                            >
+                              {locale === 'bn' ? (
+                                <option value="auto">{t('tts.studioBnVoice')}</option>
+                              ) : (
+                                <>
+                                  {hasWebSpeechSupport ? (
+                                    <option value="auto">{t('tts.autoVoice')}</option>
+                                  ) : null}
+                                  <option value="studio-bn">{t('tts.studioBnVoice')}</option>
+                                </>
+                              )}
+                              {bnVoices.map((v) => (
+                                <option key={v.voiceURI} value={v.voiceURI}>
+                                  {v.name.replace('Microsoft ', '')} ({v.lang})
+                                </option>
+                              ))}
+                              {locale === 'en' && hasWebSpeechSupport
+                                ? enVoices.slice(0, 8).map((v) => (
+                                    <option key={v.voiceURI} value={v.voiceURI}>
+                                      {v.name.replace('Microsoft ', '')} ({v.lang})
+                                    </option>
+                                  ))
+                                : null}
+                            </select>
+                          </label>
+                        </div>
+
+                        <p className="text-text-secondary text-[11px] leading-relaxed">
+                          {!canReadAloud
+                            ? t('speechUnsupported')
+                            : locale === 'en' && selectedVoiceURI !== 'studio-bn'
+                              ? t('tts.liveEnHint')
+                              : locale === 'bn' && bnVoices.length > 0
+                                ? t('tts.liveBnAvailableHint')
+                                : t('tts.studioBnHint')}
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Column 2: 4 Color Modes + Keyboard-Accessible Floating Button Controls */}
+                    <div
+                      data-ribbon-card="true"
+                      className="border-border-subtle bg-surface flex min-w-0 flex-col justify-between gap-3 rounded-[var(--radius-md)] border p-3 lg:col-span-4"
+                    >
+                      <div className="space-y-2">
+                        <h3 className="text-brand-primary text-xs font-bold tracking-wider uppercase [html[data-contrast=high]_&]:text-white">
+                          {t('sections.colorModes')}
+                        </h3>
+                        <div className="grid grid-cols-1 gap-2 min-[360px]:grid-cols-2">
+                          {colorModes.map(({ id, swatchBg, swatchAccent }) => {
+                            const active = visualColorMode === id;
+                            return (
+                              <button
+                                key={id}
+                                type="button"
+                                aria-pressed={active}
+                                onClick={() => {
+                                  setVisualColorMode(id);
+                                  setStatusMessage(t(`colorModes.${id}`));
+                                }}
+                                className={cn(
+                                  'flex min-h-[44px] min-w-0 cursor-pointer items-center justify-between gap-2 rounded-[var(--radius-sm)] border-[1.5px] px-2.5 py-2 text-left transition-all duration-150',
+                                  active
+                                    ? 'border-brand-primary bg-brand-tint text-brand-primary shadow-[var(--shadow-xs)] [html[data-contrast=high]_&]:bg-brand-primary [html[data-contrast=high]_&]:text-[#080D0B]'
+                                    : 'border-border-subtle bg-canvas text-text-primary hover:border-brand-primary',
+                                )}
+                              >
+                                <span className="flex min-w-0 items-center gap-2">
+                                  <span
+                                    aria-hidden="true"
+                                    className="border-border-strong inline-flex h-4 w-6 shrink-0 overflow-hidden rounded-full border"
+                                  >
+                                    <span
+                                      className="h-full w-1/2"
+                                      style={{ backgroundColor: swatchBg }}
+                                    />
+                                    <span
+                                      className="h-full w-1/2"
+                                      style={{ backgroundColor: swatchAccent }}
+                                    />
+                                  </span>
+                                  <span className="text-xs leading-tight font-bold break-words">
+                                    {t(`colorModes.${id}`)}
+                                  </span>
+                                </span>
+                                {active ? (
+                                  <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                                ) : null}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      {/* Keyboard-Accessible Floating Button Controls (No Dragging Required) */}
+                      <div className="border-border-subtle space-y-2 border-t pt-2.5">
+                        <h3 className="text-brand-primary flex items-center gap-1.5 text-xs font-bold tracking-wider uppercase [html[data-contrast=high]_&]:text-white">
+                          <Move className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                          <span>{t('fabControlsTitle')}</span>
+                        </h3>
+                        <div className="flex flex-wrap gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => handleDockFab('bottomRight')}
+                            className="border-border-subtle bg-canvas text-text-primary hover:border-brand-primary inline-flex min-h-[36px] cursor-pointer items-center rounded-[6px] border px-2.5 text-[11px] font-semibold transition-colors"
+                          >
+                            {t('fabDockBottomRight')}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDockFab('left')}
+                            className="border-border-subtle bg-canvas text-text-primary hover:border-brand-primary inline-flex min-h-[36px] cursor-pointer items-center rounded-[6px] border px-2.5 text-[11px] font-semibold transition-colors"
+                          >
+                            {t('fabDockLeft')}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDockFab('right')}
+                            className="border-border-subtle bg-canvas text-text-primary hover:border-brand-primary inline-flex min-h-[36px] cursor-pointer items-center rounded-[6px] border px-2.5 text-[11px] font-semibold transition-colors"
+                          >
+                            {t('fabDockRight')}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDockFab('reset')}
+                            className="border-border-subtle bg-canvas text-text-primary hover:border-brand-primary inline-flex min-h-[36px] cursor-pointer items-center gap-1 rounded-[6px] border px-2.5 text-[11px] font-semibold transition-colors"
+                          >
+                            <RotateCcw className="h-3 w-3" aria-hidden="true" />
+                            <span>{t('fabResetPos')}</span>
+                          </button>
+                          <button
+                            type="button"
+                            aria-pressed={hideFloatingFab}
+                            onClick={() => {
+                              toggleHideFloatingFab();
+                              setStatusMessage(
+                                hideFloatingFab ? t('fabShowBtn') : t('fabHideBtn'),
+                              );
+                            }}
+                            className={cn(
+                              'inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-[6px] border px-2.5 text-[11px] font-bold transition-colors',
+                              hideFloatingFab
+                                ? 'border-brand-primary bg-brand-tint text-brand-primary'
+                                : 'border-border-subtle bg-canvas text-text-primary hover:border-brand-primary',
+                            )}
+                          >
+                            {hideFloatingFab ? (
+                              <Eye className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                            ) : (
+                              <EyeOff className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                            )}
+                            <span>{hideFloatingFab ? t('fabShowBtn') : t('fabHideBtn')}</span>
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Column 3: 6 Reading & Navigation Aids */}
+                    <div
+                      data-ribbon-card="true"
+                      className="border-border-subtle bg-surface flex min-w-0 flex-col justify-between gap-2.5 rounded-[var(--radius-md)] border p-3 lg:col-span-4"
+                    >
+                      <h3 className="text-brand-primary text-xs font-bold tracking-wider uppercase [html[data-contrast=high]_&]:text-white">
+                        {t('sections.readingAids')}
+                      </h3>
+
+                      <div className="grid flex-1 grid-cols-1 gap-2 min-[360px]:grid-cols-2">
+                        {readingToggles.map(({ id, active, onToggle, icon: Icon }) => (
+                          <button
+                            key={id}
+                            type="button"
+                            aria-pressed={active}
+                            onClick={() => {
+                              onToggle();
+                              setStatusMessage(
+                                `${t(`toggles.${id}`)}: ${active ? t('stateOff') : t('stateOn')}`,
+                              );
+                            }}
+                            className={cn(
+                              'flex min-h-[54px] min-w-0 cursor-pointer flex-col justify-between rounded-[var(--radius-sm)] border-[1.5px] px-2.5 py-2 text-left transition-all duration-150',
+                              active
+                                ? 'border-brand-primary bg-brand-tint text-brand-primary shadow-[var(--shadow-xs)] [html[data-contrast=high]_&]:bg-brand-primary [html[data-contrast=high]_&]:text-[#080D0B]'
+                                : 'border-border-subtle bg-canvas text-text-primary hover:border-brand-primary',
+                            )}
+                          >
+                            <div className="flex w-full items-center justify-between gap-1.5">
+                              <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                              <span
+                                aria-hidden="true"
+                                className={cn(
+                                  'inline-flex h-4 w-7 items-center rounded-full p-0.5 transition-colors',
+                                  active
+                                    ? 'bg-brand-primary justify-end [html[data-contrast=high]_&]:bg-[#080D0B]'
+                                    : 'bg-border-strong/45 justify-start',
+                                )}
+                              >
+                                <span className="h-3 w-3 rounded-full bg-white shadow-xs" />
+                              </span>
+                            </div>
+                            <span className="text-xs leading-tight font-bold break-words">
+                              {t(`toggles.${id}`)}
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Keyboard Shortcuts, Screen Reader Download & Accessibility Statement Strip */}
+                  <div
+                    data-ribbon-card="true"
+                    className="border-border-subtle bg-surface flex flex-wrap items-center justify-between gap-2.5 rounded-[var(--radius-md)] border px-3 py-2 text-xs"
+                  >
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setShortcutsOpen(true)}
+                        className="border-border-subtle bg-canvas text-text-primary hover:border-brand-primary inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-[6px] border px-2.5 text-xs font-semibold transition-colors"
+                      >
+                        <Keyboard className="text-brand-primary h-3.5 w-3.5" aria-hidden="true" />
+                        <span>{t('tools.shortcuts')}</span>
+                        <kbd
+                          aria-hidden="true"
+                          className="border-border-subtle bg-surface rounded border px-1 py-0.5 font-mono text-[10px]"
+                        >
+                          Alt+Shift+K
+                        </kbd>
+                      </button>
+
+                      <a
+                        href="https://www.nvaccess.org/download/"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="bg-brand-primary text-on-brand hover:bg-brand-dark inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-[6px] px-2.5 py-1 text-xs font-bold transition-colors"
+                      >
+                        <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>{t('screenReaderGuide.downloadNvda')}</span>
+                      </a>
+
+                      {SCREEN_READER_TOOLS.map(({ key, platform }) => (
+                        <span
+                          key={key}
+                          className="border-border-subtle bg-canvas text-text-primary hidden items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-semibold sm:inline-flex"
+                        >
+                          <span>{t(`screenReaderGuide.tools.${key}`)}</span>
+                          <span className="text-text-secondary font-mono text-[10px]">
+                            ({platform})
+                          </span>
+                        </span>
+                      ))}
+                    </div>
+
+                    <Link
+                      href="/accessibility"
+                      onClick={() => setA11yPanelOpen(false)}
+                      className="text-brand-primary inline-flex min-h-[36px] shrink-0 items-center gap-1 font-bold underline-offset-4 hover:underline"
+                    >
+                      <span>{t('screenReaderGuide.statementLink')}</span>
+                      <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    </Link>
+                  </div>
+                </div>
+              ) : null}
             </div>
           </div>
         </section>

@@ -14,10 +14,10 @@ export function SiteFooter() {
       <div className="bdris-container py-8 md:py-10">
         <div className="grid gap-7 md:grid-cols-2 lg:grid-cols-12 lg:gap-8">
           {/* Column 1: Government Identity & Short Portal Description */}
-          <div className="space-y-3.5 lg:col-span-4">
+          <div className="min-w-0 space-y-3.5 lg:col-span-4">
             <Link
               href="/"
-              className="inline-flex items-center gap-3 rounded-[10px] bg-white px-3.5 py-2 text-[#005844] shadow-[var(--shadow-xs)] transition-opacity hover:opacity-95 [html[data-contrast=high]_&]:border-2 [html[data-contrast=high]_&]:border-white [html[data-contrast=high]_&]:bg-[#101916] [html[data-contrast=high]_&]:text-white"
+              className="inline-flex max-w-full flex-wrap items-center gap-3 rounded-[10px] bg-white px-3.5 py-2 text-[#005844] shadow-[var(--shadow-xs)] transition-opacity hover:opacity-95 [html[data-contrast=high]_&]:border-2 [html[data-contrast=high]_&]:border-white [html[data-contrast=high]_&]:bg-[#101916] [html[data-contrast=high]_&]:text-white"
             >
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white p-0.5">
                 <Image
@@ -28,11 +28,11 @@ export function SiteFooter() {
                   className="h-full w-full object-contain"
                 />
               </span>
-              <div className="leading-tight">
+              <div className="min-w-0 leading-tight">
                 <span className="block font-serif text-base font-bold tracking-wide text-[#005844] [html[data-contrast=high]_&]:text-white">
                   BDRIS
                 </span>
-                <span className="block text-[11px] font-semibold text-[#52645C] [html[data-contrast=high]_&]:text-[#EEF5F2]">
+                <span className="block text-[11px] font-semibold break-words text-[#52645C] [html[data-contrast=high]_&]:text-[#EEF5F2]">
                   {t('header.brandTitle')}
                 </span>
               </div>
@@ -133,9 +133,9 @@ export function SiteFooter() {
                 />
                 <div>
                   <span className="block text-xs text-white/75">{t('footer.helplineLabel')}</span>
-                  <Link href="/help" className="font-semibold text-white hover:underline">
+                  <a href="tel:333" className="font-semibold text-white hover:underline">
                     {t('footer.helplineShort')}
-                  </Link>
+                  </a>
                 </div>
               </li>
               <li className="flex items-start gap-2.5">
@@ -158,7 +158,10 @@ export function SiteFooter() {
                   aria-hidden="true"
                 />
                 <div>
-                  <Link href="/services/birth" className="font-semibold text-white hover:underline">
+                  <Link
+                    href="/help#office-finder"
+                    className="font-semibold text-white hover:underline"
+                  >
                     {t('footer.supportLinks.offices')}
                   </Link>
                   <span className="block text-xs text-white/75">
@@ -189,7 +192,7 @@ export function SiteFooter() {
               <Link href="/sitemap" className="text-white/90 hover:text-white hover:underline">
                 {t('footer.legalLinks.sitemap')}
               </Link>
-              <Link href="/laws" className="text-white/90 hover:text-white hover:underline">
+              <Link href="/terms" className="text-white/90 hover:text-white hover:underline">
                 {t('footer.legalLinks.terms')}
               </Link>
             </nav>

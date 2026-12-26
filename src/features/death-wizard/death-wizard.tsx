@@ -37,14 +37,19 @@ import { useWizard, WizardShell, type WizardStepConfig } from '@/components/ui/w
 import type { Locale } from '@/i18n/config';
 import { recordDemoApplication } from '@/lib/demo-auth';
 import { useIsDemoPaid } from '@/lib/demo-submissions';
+import { setPayHandoff } from '@/lib/ephemeral-handoff';
 import {
   formatDate,
   formatDigits,
-  formatFeeBDT,
   formatNumber,
   normalizeAsciiDigits,
 } from '@/lib/format';
 import { OVERSEAS_MISSIONS, resolveGeoLabel, type AddressValue } from '@/lib/geo-data';
+import {
+  computeFeeTierFromIsoDate,
+  formatResolvedFee,
+  resolveRegistrationFee,
+} from '@/lib/registration-rules';
 import { computeAgeBracket, computeSampleFeeBdt, isValidBdMobile } from '@/lib/validation';
 import { validateAddressObject } from '@/features/birth-wizard/birth-schema';
 import {
@@ -223,14 +228,12 @@ export function DeathWizard() {
 
   const isMission = data.officeType === 'mission';
   const delayBracket = computeAgeBracket(data.dateOfDeath);
-  const feeBdt = computeSampleFeeBdt(delayBracket, isMission);
-  const feeDisplay = isMission
-    ? delayBracket === 'age0to45'
-      ? tCommon('free')
-      : locale === 'bn'
-        ? '১ মার্কিন ডলার'
-        : 'US $1'
-    : formatFeeBDT(feeBdt, locale, tCommon('free'));
+  const resolvedFeeRule = resolveRegistrationFee(
+    computeFeeTierFromIsoDate(data.dateOfDeath),
+    isMission ? 'mission' : 'domestic',
+  );
+  const feeBdt = resolvedFeeRule.amount;
+  const feeDisplay = formatResolvedFee(resolvedFeeRule, locale, tCommon('free'));
 
   const missionOptions = React.useMemo(
     () =>
@@ -1176,7 +1179,15 @@ export function DeathWizard() {
               <div className="no-print border-border-subtle flex flex-wrap gap-3 border-t pt-5">
                 <Button asChild variant="primary">
                   <Link
-                    href={`/pay?appId=${encodeURIComponent(DEMO_DEATH_APP_ID)}&fee=${feeBdt}&kind=death&mission=${isMission ? '1' : '0'}`}
+                    href="/pay"
+                    onClick={() =>
+                      setPayHandoff({
+                        appId: DEMO_DEATH_APP_ID,
+                        fee: feeBdt,
+                        kind: 'death',
+                        mission: isMission,
+                      })
+                    }
                   >
                     <CreditCard className="h-4 w-4" aria-hidden="true" />
                     <span>{tWiz('confirmation.payOnlineBtn')}</span>

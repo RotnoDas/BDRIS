@@ -44,6 +44,7 @@ import {
   type WizardFieldErrors,
   type WizardStepConfig,
 } from '@/components/ui/wizard-engine';
+import { setPayHandoff } from '@/lib/ephemeral-handoff';
 import type { Locale } from '@/i18n/config';
 import { recordDemoApplication } from '@/lib/demo-auth';
 import { useIsDemoPaid } from '@/lib/demo-submissions';
@@ -867,7 +868,15 @@ export function CorrectionWizard({ recordType }: CorrectionWizardProps) {
               <div className="no-print border-border-subtle flex flex-wrap gap-3 border-t pt-5">
                 <Button asChild variant="primary">
                   <Link
-                    href={`/pay?appId=${encodeURIComponent(DEMO_CORR_ID)}&fee=${feeBdt}&kind=${recordType}&mission=0`}
+                    href="/pay"
+                    onClick={() =>
+                      setPayHandoff({
+                        appId: DEMO_CORR_ID,
+                        fee: feeBdt,
+                        kind: recordType,
+                        mission: false,
+                      })
+                    }
                   >
                     <CreditCard className="h-4 w-4" aria-hidden="true" />
                     <span>{tWiz('confirmation.payOnlineBtn')}</span>

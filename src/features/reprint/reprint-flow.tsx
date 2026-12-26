@@ -18,6 +18,7 @@ import { StatusChip } from '@/components/ui/status-chip';
 import { useToast } from '@/components/ui/toast';
 import type { Locale } from '@/i18n/config';
 import { recordDemoApplication } from '@/lib/demo-auth';
+import { setPayHandoff } from '@/lib/ephemeral-handoff';
 import { formatDate, formatDigits } from '@/lib/format';
 import { isValidBrn17 } from '@/lib/validation';
 
@@ -331,7 +332,15 @@ export function ReprintFlow({ recordType }: ReprintFlowProps) {
                     <>
                       <Button asChild variant="primary">
                         <Link
-                          href={`/pay?appId=${encodeURIComponent(requestId)}&fee=50&kind=${recordType}&mission=0`}
+                          href="/pay"
+                          onClick={() =>
+                            setPayHandoff({
+                              appId: requestId,
+                              fee: 50,
+                              kind: recordType,
+                              mission: false,
+                            })
+                          }
                         >
                           <CreditCard className="h-4 w-4" aria-hidden="true" />
                           <span>{t('payFeeBtn')}</span>

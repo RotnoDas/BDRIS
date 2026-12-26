@@ -714,18 +714,18 @@ export function SiteHeader({ onOpenSearch }: SiteHeaderProps) {
             isMobileScrolled ? 'h-[2.5px] scale-x-100' : 'h-0 scale-x-0',
           )}
         />
-        {/* Top brand bar */}
+        {/* Top brand bar — wraps gracefully at 320px and 200% site font zoom */}
         <div
           className={cn(
-            'bdris-container flex items-center justify-between gap-2.5 transition-[padding] duration-250 sm:gap-4 sm:py-2.5',
+            'bdris-container flex flex-wrap items-center justify-between gap-2 transition-[padding] duration-250 sm:gap-4 sm:py-2.5',
             isMobileScrolled ? 'py-1.5' : 'py-2',
           )}
         >
           <Link
             href="/"
-            className="group flex min-w-0 items-center gap-2.5 rounded-[var(--radius-sm)] sm:gap-3.5"
+            className="group flex min-w-0 flex-1 items-center gap-2 rounded-[var(--radius-sm)] sm:gap-3.5"
           >
-            <span className="border-border-subtle flex h-10 w-10 shrink-0 items-center justify-center rounded-full border bg-white p-0.5 shadow-[var(--shadow-xs)] sm:h-12 sm:w-12">
+            <span className="border-border-subtle flex h-9 w-9 shrink-0 items-center justify-center rounded-full border bg-white p-0.5 shadow-[var(--shadow-xs)] min-[360px]:h-10 min-[360px]:w-10 sm:h-12 sm:w-12">
               <Image
                 src="/brand/bdris-logo.png"
                 alt={t('header.emblemAlt')}
@@ -736,17 +736,17 @@ export function SiteHeader({ onOpenSearch }: SiteHeaderProps) {
                 className="h-full w-full object-contain"
               />
             </span>
-            <div className="min-w-0">
-              <span className="text-brand-primary group-hover:text-brand-secondary block font-serif text-[14px] leading-snug font-bold min-[380px]:text-[15px] sm:text-xl [html[data-contrast=high]_&]:text-white">
+            <div className="min-w-0 flex-1">
+              <span className="text-brand-primary group-hover:text-brand-secondary block font-serif text-[13.5px] leading-snug font-bold break-words min-[360px]:text-[14.5px] sm:text-xl [html[data-contrast=high]_&]:text-white">
                 {t('header.brandTitle')}
               </span>
-              <span className="text-text-secondary hidden truncate text-xs font-medium sm:block sm:text-sm">
+              <span className="text-text-secondary hidden text-xs font-medium break-words sm:block sm:text-sm">
                 {t('header.brandSubtitle')}
               </span>
             </div>
           </Link>
 
-          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          <div className="flex max-w-full shrink-0 flex-wrap items-center gap-1.5 sm:gap-2">
             {/* Desktop Official 333 Helpline Card */}
             <Link
               href="/help"
@@ -992,7 +992,7 @@ export function SiteHeader({ onOpenSearch }: SiteHeaderProps) {
 
         <div
           className={cn(
-            'bdris-container relative flex items-center justify-between gap-2 transition-[min-height] duration-300',
+            'bdris-container relative flex items-center justify-between gap-2 transition-[min-height] duration-300 [html[data-large-text=true]_&]:flex-wrap [html[data-large-text=true]_&]:py-1.5',
             isScrolled ? 'min-h-[50px]' : 'min-h-[54px]',
           )}
         >
@@ -1028,7 +1028,7 @@ export function SiteHeader({ onOpenSearch }: SiteHeaderProps) {
               ref={navTrackRef}
               data-pill-ready="false"
               onMouseLeave={clearHoverPill}
-              className="group/nav relative flex min-w-0 items-center gap-1 py-1.5"
+              className="group/nav relative flex min-w-0 items-center gap-1 py-1.5 [html[data-large-text=true]_&]:flex-wrap"
             >
               {/* Soft Mint Floating Hover-Tracking Capsule */}
               <span

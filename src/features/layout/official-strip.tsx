@@ -137,9 +137,9 @@ export function OfficialStrip() {
       />
 
       <div className="bdris-container">
-        <div className="flex min-h-[42px] items-stretch justify-between gap-2 text-xs sm:min-h-[46px] sm:gap-3">
+        <div className="flex min-h-[42px] flex-wrap items-stretch justify-between gap-x-2 gap-y-1 text-xs sm:min-h-[46px] sm:gap-x-3">
           {/* Left: Official Government Seal + Republic & Office Title (challenge.gov.bd style) */}
-          <div className="flex min-w-0 items-center gap-2 py-1 sm:gap-2.5 sm:py-1.5">
+          <div className="flex min-w-0 flex-1 items-center gap-2 py-1 sm:gap-2.5 sm:py-1.5">
             <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white p-[1px] shadow-[var(--shadow-xs)] sm:h-7 sm:w-7">
               <Image
                 src="/brand/bd-gov-seal.webp"
@@ -152,25 +152,27 @@ export function OfficialStrip() {
               />
             </span>
 
-            <div ref={titleRef} className="min-w-0">
-              {/* Mobile (< md): concise primary government title */}
-              <span className="block truncate text-xs leading-snug font-semibold text-white md:hidden">
+            <div ref={titleRef} className="min-w-0 flex-1">
+              {/* Mobile (< md): concise primary government title — wraps cleanly at 320px / 200% text */}
+              <span className="block text-xs leading-snug font-semibold break-words text-white md:hidden">
                 {t('mobileText')}
               </span>
 
               {/* Desktop (>= md): Government · Office & Division */}
-              <p className="hidden min-w-0 items-center gap-2 text-xs leading-snug text-white md:flex lg:text-[13px]">
-                <span className="shrink-0 font-semibold text-white">{t('govName')}</span>
+              <p className="hidden min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-xs leading-snug text-white md:flex lg:text-[13px]">
+                <span className="font-semibold text-white">{t('govName')}</span>
                 <span aria-hidden="true" className="shrink-0 text-white/55">
                   ·
                 </span>
-                <span className="truncate font-normal text-white/90">{t('agencyName')}</span>
+                <span className="min-w-0 font-normal break-words text-white/90">
+                  {t('agencyName')}
+                </span>
               </p>
             </div>
           </div>
 
           {/* Right: GSAP Animated Sliding Segmented Bilingual Switcher (বাংলা | English) */}
-          <div className="relative flex shrink-0 items-center py-1 sm:py-1.5">
+          <div className="relative flex max-w-full shrink-0 items-center py-1 sm:py-1.5">
             {/* Red National Marking locked pixel-for-pixel directly over the language switcher across all viewports & font sizes */}
             <span
               aria-hidden="true"
@@ -182,7 +184,7 @@ export function OfficialStrip() {
               data-thumb-ready="false"
               role="group"
               aria-label={tUtility('languageLabel')}
-              className="group/lang relative inline-flex items-center gap-0.5 rounded-full border border-white/25 bg-[#00281F]/85 p-0.5 shadow-inner [html[data-contrast=high]_&]:border-white [html[data-contrast=high]_&]:bg-black"
+              className="group/lang relative inline-flex max-w-full items-center gap-0.5 rounded-full border border-white/25 bg-[#00281F]/85 p-0.5 shadow-inner [html[data-contrast=high]_&]:border-white [html[data-contrast=high]_&]:bg-black"
             >
               {/* GSAP Sliding Active Pill Indicator */}
               <span

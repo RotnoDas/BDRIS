@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { ArrowRight, CheckCircle2, ShieldCheck } from 'lucide-react';
+import { ArrowRight, CheckCircle2, FileCheck2, ShieldCheck } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { PageHeader } from '@/components/ui/page-header';
@@ -57,6 +57,7 @@ export function SitemapView() {
         { href: '/laws/statistics', label: t('statsPage.pageTitle') },
         { href: '/help', label: t('helpPage.pageTitle') },
         { href: '/privacy', label: t('footer.legalLinks.privacy') },
+        { href: '/terms', label: t('footer.legalLinks.terms') },
         { href: '/accessibility', label: t('footer.legalLinks.accessibility') },
         { href: '/design-system', label: t('nav.designSystem') },
       ],
@@ -133,6 +134,50 @@ export function PrivacyPolicyView() {
             </CardContent>
           </Card>
         ))}
+      </div>
+    </div>
+  );
+}
+
+export function TermsOfUseView() {
+  const t = useTranslations('legalPages');
+  const tCommon = useTranslations('common');
+  const tFooter = useTranslations('footer.legalLinks');
+
+  return (
+    <div className="pb-16">
+      <PageHeader
+        breadcrumbs={[{ label: tCommon('home'), href: '/' }, { label: t('termsTitle') }]}
+        title={t('termsTitle')}
+        lead={t('termsLead')}
+      />
+
+      <div className="bdris-container mt-10 max-w-3xl space-y-5">
+        {(['T1', 'T2', 'T3'] as const).map((k) => (
+          <Card key={k} accentTop>
+            <CardHeader>
+              <CardTitle as="h2" className="flex items-center gap-2">
+                <FileCheck2 className="text-brand-primary h-5 w-5 shrink-0" aria-hidden="true" />
+                <span>{t(`terms${k}Title`)}</span>
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <p className="text-text-secondary text-base leading-relaxed">{t(`terms${k}Body`)}</p>
+            </CardContent>
+          </Card>
+        ))}
+
+        <div className="border-border-subtle bg-surface flex flex-wrap gap-4 rounded-[var(--radius-md)] border px-5 py-4 text-sm font-semibold">
+          <Link href="/privacy" className="text-brand-primary hover:underline">
+            {tFooter('privacy')}
+          </Link>
+          <Link href="/accessibility" className="text-brand-primary hover:underline">
+            {tFooter('accessibility')}
+          </Link>
+          <Link href="/laws" className="text-brand-primary hover:underline">
+            {t('termsLawsLink')}
+          </Link>
+        </div>
       </div>
     </div>
   );

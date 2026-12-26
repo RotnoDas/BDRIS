@@ -196,7 +196,7 @@ export function AccessibleDateInput({
           <PopoverPrimitive.Content
             align="start"
             sideOffset={6}
-            className="border-border-subtle bg-surface text-text-primary z-50 w-[320px] rounded-[var(--radius-lg)] border p-4 shadow-[var(--shadow-md)]"
+            className="border-border-subtle bg-surface text-text-primary z-50 w-[min(320px,calc(100vw-1rem))] rounded-[var(--radius-lg)] border p-4 shadow-[var(--shadow-md)]"
           >
             <div className="mb-3 flex items-center justify-between gap-2">
               <button

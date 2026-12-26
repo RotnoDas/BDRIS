@@ -325,7 +325,7 @@ export function QuickVerifyWidget() {
 
   return (
     <section aria-labelledby="quick-verify-heading" className="bdris-container py-8 md:py-10">
-      <div className="border-border-subtle bg-surface border-t-brand-primary rounded-[16px] border border-t-4 p-5 shadow-[var(--shadow-sm)] sm:p-6">
+      <div className="border-border-subtle bg-surface border-t-brand-primary min-w-0 rounded-[16px] border border-t-4 p-4 shadow-[var(--shadow-sm)] sm:p-6">
         {/* Section Header + Three Accessible Service Tabs */}
         <div className="border-border-subtle flex flex-col gap-4 border-b pb-5 lg:flex-row lg:items-end lg:justify-between">
           <div className="space-y-1">
@@ -347,7 +347,7 @@ export function QuickVerifyWidget() {
           <div
             role="tablist"
             aria-label={t('tabsAria')}
-            className="border-border-subtle bg-surface-subtle grid w-full grid-cols-1 gap-1 rounded-[var(--radius-sm)] border p-1 sm:grid-cols-3 lg:inline-flex lg:w-auto"
+            className="border-border-subtle bg-surface-subtle grid w-full grid-cols-1 gap-1 rounded-[var(--radius-sm)] border p-1 sm:grid-cols-3 [html[data-large-text=true]_&]:grid-cols-1 lg:inline-flex lg:w-auto lg:flex-wrap"
           >
             {(
               [
@@ -372,7 +372,7 @@ export function QuickVerifyWidget() {
                   onClick={() => handleTabChange(id)}
                   onKeyDown={(e) => handleTabKeyDown(e, idx)}
                   className={cn(
-                    'inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-[6px] px-3.5 py-2 text-sm font-semibold whitespace-nowrap transition-colors',
+                    'inline-flex min-h-[44px] min-w-0 cursor-pointer items-center justify-center gap-1.5 rounded-[6px] px-3 py-2 text-center text-sm leading-snug font-semibold whitespace-normal break-words transition-colors',
                     selected
                       ? 'bg-surface text-brand-primary shadow-[var(--shadow-xs)] [html[data-contrast=high]_&]:bg-brand-primary [html[data-contrast=high]_&]:text-[#080D0B]'
                       : 'text-text-secondary hover:text-text-primary',
@@ -394,7 +394,7 @@ export function QuickVerifyWidget() {
           className="mt-5 grid items-stretch gap-5 lg:grid-cols-12 lg:gap-6"
         >
           {/* Left on Desktop (5 cols), Second on Mobile: Illustration, Short Guidance & Privacy Notice */}
-          <div className="border-brand-tint-border bg-brand-tint/55 order-2 flex flex-col justify-between gap-4 rounded-[12px] border p-4 sm:p-5 lg:order-1 lg:col-span-5 [html[data-contrast=high]_&]:border-white [html[data-contrast=high]_&]:bg-[#122920]">
+          <div className="border-brand-tint-border bg-brand-tint/55 order-2 flex min-w-0 flex-col justify-between gap-4 rounded-[12px] border p-4 sm:p-5 lg:order-1 lg:col-span-5 [html[data-contrast=high]_&]:border-white [html[data-contrast=high]_&]:bg-[#122920]">
             <div className="space-y-3">
               <div className="hidden justify-start sm:flex">
                 <VerificationCivicIllustration tab={activeTab} />
@@ -426,7 +426,7 @@ export function QuickVerifyWidget() {
           </div>
 
           {/* Right on Desktop (7 cols), First on Mobile: Clean White Form Card */}
-          <div className="border-border-subtle bg-canvas/55 order-1 flex flex-col justify-between rounded-[12px] border p-4 sm:p-5 lg:order-2 lg:col-span-7">
+          <div className="border-border-subtle bg-canvas/55 order-1 flex min-w-0 flex-col justify-between rounded-[12px] border p-4 sm:p-5 lg:order-2 lg:col-span-7">
             <form onSubmit={handleSubmit} noValidate className="space-y-4">
               {activeTab === 'track' ? (
                 <>
@@ -675,7 +675,7 @@ export function QuickVerifyWidget() {
                     </p>
 
                     {/* Compact 5-Stage Visual Progress Strip */}
-                    <ol className="grid grid-cols-5 gap-1.5 pt-1">
+                    <ol className="grid grid-cols-2 gap-2 pt-1 min-[380px]:grid-cols-3 sm:grid-cols-5 [html[data-large-text=true]_&]:grid-cols-2">
                       {TRACK_STAGE_KEYS.map((stageKey, idx) => {
                         const completed = idx < getCompletedStageCount(result.outcome);
                         const current = idx === getCompletedStageCount(result.outcome);

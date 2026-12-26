@@ -31,7 +31,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </MastheadUpperVeil>
           <SiteHeader onOpenSearch={() => setSearchOpen(true)} />
           <AccessibilitySuite />
-          <main id="main-content" tabIndex={-1} className="flex-1 outline-none">
+          <main id="main-content" tabIndex={-1} className="min-w-0 flex-1 outline-none">
             <RouteTransition>{children}</RouteTransition>
           </main>
           <SiteFooter />

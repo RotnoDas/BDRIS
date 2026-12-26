@@ -7,21 +7,21 @@ import { useLocale, useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import type { Locale } from '@/i18n/config';
 import { cn } from '@/lib/cn';
-import { formatFeeBDT } from '@/lib/format';
+import { formatResolvedFee, resolveRegistrationFee, type RegistrationFeeTier } from '@/lib/registration-rules';
 
 type PrepBracketKey = 'age0to45' | 'age46dTo5y' | 'ageOver5y' | 'abroad';
 
 interface PrepBracketConfig {
   key: PrepBracketKey;
-  feeBdt: number | null;
+  tier: RegistrationFeeTier | null;
   docKeys: readonly string[];
 }
 
 const PREP_BRACKETS: readonly PrepBracketConfig[] = [
-  { key: 'age0to45', feeBdt: 0, docKeys: ['doc1', 'doc2', 'doc3', 'doc4'] },
-  { key: 'age46dTo5y', feeBdt: 25, docKeys: ['doc1', 'doc2', 'doc3', 'doc4'] },
-  { key: 'ageOver5y', feeBdt: 50, docKeys: ['doc1', 'doc2', 'doc3', 'doc4'] },
-  { key: 'abroad', feeBdt: null, docKeys: ['doc1', 'doc2', 'doc3', 'doc4'] },
+  { key: 'age0to45', tier: '0to45', docKeys: ['doc1', 'doc2', 'doc3', 'doc4'] },
+  { key: 'age46dTo5y', tier: '46dTo5y', docKeys: ['doc1', 'doc2', 'doc3', 'doc4'] },
+  { key: 'ageOver5y', tier: 'over5y', docKeys: ['doc1', 'doc2', 'doc3', 'doc4'] },
+  { key: 'abroad', tier: null, docKeys: ['doc1', 'doc2', 'doc3', 'doc4'] },
 ] as const;
 
 export const ApplicationPrepSection = React.memo(function ApplicationPrepSection() {
@@ -43,9 +43,22 @@ export const ApplicationPrepSection = React.memo(function ApplicationPrepSection
     PREP_BRACKETS.find((b) => b.key === activeKey) ?? PREP_BRACKETS[0]!;
 
   const feeDisplay =
-    activeBracket.feeBdt === null
-      ? t(`brackets.${activeBracket.key}.sampleFee`)
-      : formatFeeBDT(activeBracket.feeBdt, locale, tCommon('free'));
+    activeBracket.tier === null
+      ? t('abroadRangeFee', {
+          free: tCommon('free'),
+          after45: formatResolvedFee(
+            resolveRegistrationFee('46dTo5y', 'mission'),
+            locale,
+            tCommon('free'),
+            tCommon('demoBadge'),
+          ),
+        })
+      : formatResolvedFee(
+          resolveRegistrationFee(activeBracket.tier, 'domestic'),
+          locale,
+          tCommon('free'),
+          activeBracket.tier === '0to45' ? undefined : tCommon('demoBadge'),
+        );
 
   const handleTabKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>, idx: number) => {
     const order: PrepBracketKey[] = ['age0to45', 'age46dTo5y', 'ageOver5y', 'abroad'];
@@ -94,7 +107,7 @@ export const ApplicationPrepSection = React.memo(function ApplicationPrepSection
           <div
             role="tablist"
             aria-label={tSection('title')}
-            className="border-border-subtle bg-surface-subtle grid grid-cols-2 gap-1 rounded-[10px] border p-1 sm:inline-flex"
+            className="border-border-subtle bg-surface-subtle grid w-full grid-cols-1 gap-1 rounded-[10px] border p-1 min-[360px]:grid-cols-2 [html[data-large-text=true]_&]:grid-cols-1 sm:inline-flex sm:w-auto sm:flex-wrap"
           >
             {PREP_BRACKETS.map((b, idx) => {
               const selected = activeKey === b.key;
@@ -113,7 +126,7 @@ export const ApplicationPrepSection = React.memo(function ApplicationPrepSection
                   onClick={() => setActiveKey(b.key)}
                   onKeyDown={(e) => handleTabKeyDown(e, idx)}
                   className={cn(
-                    'inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-[7px] px-3 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors sm:px-3.5 sm:text-sm',
+                    'inline-flex min-h-[44px] min-w-0 cursor-pointer items-center justify-center rounded-[7px] px-3 py-1.5 text-center text-xs leading-snug font-semibold whitespace-normal break-words transition-colors sm:px-3.5 sm:text-sm',
                     selected
                       ? 'bg-brand-primary text-on-brand shadow-[var(--shadow-xs)]'
                       : 'text-text-secondary hover:bg-surface hover:text-brand-primary',
@@ -134,7 +147,7 @@ export const ApplicationPrepSection = React.memo(function ApplicationPrepSection
           className="grid items-stretch gap-4 lg:grid-cols-12 lg:gap-5"
         >
           {/* Left 8 Cols: Interactive Required Documents Checklist (2x2 on sm+) */}
-          <div className="border-border-subtle bg-canvas/60 flex flex-col justify-between gap-3 rounded-[14px] border p-4 sm:p-5 lg:col-span-8">
+          <div className="border-border-subtle bg-canvas/60 flex min-w-0 flex-col justify-between gap-3 rounded-[14px] border p-4 sm:p-5 lg:col-span-8">
             <div className="flex items-start gap-2">
               <FileText
                 className="text-brand-primary mt-0.5 h-4 w-4 shrink-0"
@@ -145,7 +158,7 @@ export const ApplicationPrepSection = React.memo(function ApplicationPrepSection
               </p>
             </div>
 
-            <ul className="grid gap-2.5 sm:grid-cols-2">
+            <ul className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 [html[data-large-text=true]_&]:grid-cols-1">
               {activeBracket.docKeys.map((dk) => {
                 const docId = `${activeKey}-${dk}`;
                 const checked = Boolean(checkedDocs[docId]);
@@ -185,12 +198,12 @@ export const ApplicationPrepSection = React.memo(function ApplicationPrepSection
           </div>
 
           {/* Right 4 Cols: Sample Fee Summary & Primary Action */}
-          <div className="border-brand-tint-border bg-brand-tint/65 flex flex-col justify-between gap-3.5 rounded-[14px] border p-4 sm:p-5 lg:col-span-4 [html[data-contrast=high]_&]:border-white [html[data-contrast=high]_&]:bg-[#122920]">
+          <div className="border-brand-tint-border bg-brand-tint/65 flex min-w-0 flex-col justify-between gap-3.5 rounded-[14px] border p-4 sm:p-5 lg:col-span-4 [html[data-contrast=high]_&]:border-white [html[data-contrast=high]_&]:bg-[#122920]">
             <div className="space-y-1">
               <span className="text-brand-primary text-xs font-bold tracking-wider uppercase [html[data-contrast=high]_&]:text-white">
                 {t('feeHeading')}
               </span>
-              <p className="text-brand-primary font-serif text-2xl font-bold tabular-nums sm:text-[28px] [html[data-contrast=high]_&]:text-white">
+              <p className="text-brand-primary font-serif text-2xl font-bold break-words tabular-nums sm:text-[28px] [html[data-contrast=high]_&]:text-white">
                 {feeDisplay}
               </p>
               <p className="text-text-secondary text-xs leading-relaxed sm:text-sm">

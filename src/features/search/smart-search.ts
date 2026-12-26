@@ -7,13 +7,33 @@ export interface ResolvedSearchItem extends SearchEntry {
   keywords: string;
 }
 
+type IntentKind =
+  | 'action-correction'
+  | 'action-reprint'
+  | 'action-fees'
+  | 'action-track'
+  | 'action-verify'
+  | 'action-cancel'
+  | 'action-search'
+  | 'action-print'
+  | 'action-docs'
+  | 'action-help'
+  | 'action-laws'
+  | 'action-account'
+  | 'general-birth'
+  | 'general-death'
+  | 'general-cert';
+
 interface IntentRule {
+  kind: IntentKind;
+  /** True when the rule reflects a specific service action (outranks general categories) */
+  isSpecificAction?: boolean;
   /** Direct phrases or tokens in Bangla, English, or Banglish */
   triggers: readonly string[];
   /** Weighted entry IDs (higher weight ranks higher) */
   targets: readonly { id: string; weight: number }[];
-  /** If true and query mentions neither birth nor death, ensure both birth & death targets surface */
-  ambiguousPair?: readonly [string, string];
+  /** Paired [birthId, deathId] for domain-specific & ambiguous boosting */
+  domainPair?: readonly [string, string];
 }
 
 const BIRTH_SIGNALS = [
@@ -52,6 +72,8 @@ const DEATH_SIGNALS = [
  */
 const INTENT_RULES: readonly IntentRule[] = [
   {
+    kind: 'action-correction',
+    isSpecificAction: true,
     // "নাম ভুল" / "বয়স ভুল" / "তথ্য সংশোধন" / "name mistake" / "shongshodhon"
     triggers: [
       'নাম ভুল',
@@ -88,13 +110,15 @@ const INTENT_RULES: readonly IntentRule[] = [
       'poriborton',
     ],
     targets: [
-      { id: 'birth-correction', weight: 120 },
-      { id: 'death-correction', weight: 112 },
-      { id: 'faq-2001', weight: 45 },
+      { id: 'birth-correction', weight: 185 },
+      { id: 'death-correction', weight: 180 },
+      { id: 'faq-2001', weight: 40 },
     ],
-    ambiguousPair: ['birth-correction', 'death-correction'],
+    domainPair: ['birth-correction', 'death-correction'],
   },
   {
+    kind: 'action-reprint',
+    isSpecificAction: true,
     // "সনদ হারিয়েছি" / "নষ্ট" / "নকল" / "পুনঃমুদ্রণ" / "lost certificate" / "reprint"
     triggers: [
       'সনদ হারিয়েছি',
@@ -128,13 +152,15 @@ const INTENT_RULES: readonly IntentRule[] = [
       'protilipi',
     ],
     targets: [
-      { id: 'birth-reprint', weight: 120 },
-      { id: 'death-reprint', weight: 112 },
-      { id: 'print', weight: 55 },
+      { id: 'birth-reprint', weight: 185 },
+      { id: 'death-reprint', weight: 180 },
+      { id: 'print', weight: 48 },
     ],
-    ambiguousPair: ['birth-reprint', 'death-reprint'],
+    domainPair: ['birth-reprint', 'death-reprint'],
   },
   {
+    kind: 'action-fees',
+    isSpecificAction: true,
     // "কত টাকা লাগবে" / "নিবন্ধন ফি" / "বিনামূল্যে" / "fee" / "cost"
     triggers: [
       'কত টাকা লাগবে',
@@ -165,12 +191,14 @@ const INTENT_RULES: readonly IntentRule[] = [
       'binamulle',
     ],
     targets: [
-      { id: 'fees-guide', weight: 125 },
-      { id: 'pay-fee', weight: 88 },
-      { id: 'birth-service', weight: 55 },
+      { id: 'fees-guide', weight: 205 },
+      { id: 'pay-fee', weight: 95 },
+      { id: 'birth-service', weight: 42 },
     ],
   },
   {
+    kind: 'action-track',
+    isSpecificAction: true,
     // "আবেদন কোথায়" / "আবেদনের অবস্থা" / "track" / "status"
     triggers: [
       'আবেদন কোথায়',
@@ -198,12 +226,13 @@ const INTENT_RULES: readonly IntentRule[] = [
       'kotodur',
     ],
     targets: [
-      { id: 'track', weight: 165 },
-      { id: 'print', weight: 52 },
-      { id: 'my-applications', weight: 58 },
+      { id: 'track', weight: 210 },
+      { id: 'my-applications', weight: 65 },
+      { id: 'print', weight: 48 },
     ],
   },
   {
+    kind: 'general-birth',
     // "jonmo nibondhon" / "birth certificate" / "জন্ম নিবন্ধন"
     triggers: [
       'জন্ম নিবন্ধন',
@@ -226,14 +255,15 @@ const INTENT_RULES: readonly IntentRule[] = [
       'nibondon',
     ],
     targets: [
-      { id: 'birth-service', weight: 118 },
-      { id: 'birth-apply', weight: 114 },
-      { id: 'verify', weight: 70 },
-      { id: 'fees-guide', weight: 58 },
-      { id: 'how-to-apply', weight: 50 },
+      { id: 'birth-service', weight: 122 },
+      { id: 'birth-apply', weight: 118 },
+      { id: 'verify', weight: 68 },
+      { id: 'fees-guide', weight: 54 },
+      { id: 'how-to-apply', weight: 48 },
     ],
   },
   {
+    kind: 'general-death',
     // "মৃত্যু সনদ" / "মৃত্যু নিবন্ধন" / "death certificate" / "mrittu"
     triggers: [
       'মৃত্যু সনদ',
@@ -252,14 +282,16 @@ const INTENT_RULES: readonly IntentRule[] = [
       'mrittu nibondhon',
     ],
     targets: [
-      { id: 'death-service', weight: 122 },
-      { id: 'death-apply', weight: 115 },
-      { id: 'verify', weight: 72 },
-      { id: 'death-correction', weight: 56 },
-      { id: 'death-reprint', weight: 52 },
+      { id: 'death-service', weight: 124 },
+      { id: 'death-apply', weight: 118 },
+      { id: 'verify', weight: 68 },
+      { id: 'death-correction', weight: 52 },
+      { id: 'death-reprint', weight: 48 },
     ],
   },
   {
+    kind: 'action-verify',
+    isSpecificAction: true,
     // Verify / check authenticity
     triggers: [
       'যাচাই',
@@ -279,12 +311,14 @@ const INTENT_RULES: readonly IntentRule[] = [
       'sonod jachai',
     ],
     targets: [
-      { id: 'verify', weight: 128 },
-      { id: 'birth-search', weight: 65 },
-      { id: 'death-search', weight: 60 },
+      { id: 'verify', weight: 205 },
+      { id: 'birth-search', weight: 62 },
+      { id: 'death-search', weight: 58 },
     ],
   },
   {
+    kind: 'action-cancel',
+    isSpecificAction: true,
     // Cancellation / duplicate registration
     triggers: [
       'বাতিল',
@@ -297,12 +331,14 @@ const INTENT_RULES: readonly IntentRule[] = [
       'batil',
     ],
     targets: [
-      { id: 'birth-cancel', weight: 118 },
-      { id: 'death-cancel', weight: 112 },
+      { id: 'birth-cancel', weight: 185 },
+      { id: 'death-cancel', weight: 180 },
     ],
-    ambiguousPair: ['birth-cancel', 'death-cancel'],
+    domainPair: ['birth-cancel', 'death-cancel'],
   },
   {
+    kind: 'action-search',
+    isSpecificAction: true,
     // Record search
     triggers: [
       'রেকর্ড',
@@ -314,22 +350,26 @@ const INTENT_RULES: readonly IntentRule[] = [
       'record',
     ],
     targets: [
-      { id: 'birth-search', weight: 110 },
-      { id: 'death-search', weight: 104 },
-      { id: 'verify', weight: 70 },
+      { id: 'birth-search', weight: 180 },
+      { id: 'death-search', weight: 175 },
+      { id: 'verify', weight: 65 },
     ],
-    ambiguousPair: ['birth-search', 'death-search'],
+    domainPair: ['birth-search', 'death-search'],
   },
   {
+    kind: 'action-print',
+    isSpecificAction: true,
     // Print application
     triggers: ['প্রিন্ট', 'ডাউনলোড', 'আবেদনপত্র', 'print', 'download', 'pdf'],
     targets: [
-      { id: 'print', weight: 122 },
+      { id: 'print', weight: 190 },
       { id: 'birth-reprint', weight: 72 },
-      { id: 'death-reprint', weight: 66 },
+      { id: 'death-reprint', weight: 68 },
     ],
   },
   {
+    kind: 'action-docs',
+    isSpecificAction: true,
     // Required documents / how to apply / process
     triggers: [
       'কাগজপত্র',
@@ -354,12 +394,13 @@ const INTENT_RULES: readonly IntentRule[] = [
       'kivabe',
     ],
     targets: [
-      { id: 'fees-guide', weight: 110 },
-      { id: 'how-to-apply', weight: 105 },
-      { id: 'birth-service', weight: 72 },
+      { id: 'fees-guide', weight: 160 },
+      { id: 'how-to-apply', weight: 150 },
+      { id: 'birth-service', weight: 70 },
     ],
   },
   {
+    kind: 'general-cert',
     // Generic ambiguous "সনদ" / "certificate" / "sonod"
     triggers: ['সনদ', 'সার্টিফিকেট', 'certificate', 'cirtificate', 'sertificate', 'sonod'],
     targets: [
@@ -369,23 +410,29 @@ const INTENT_RULES: readonly IntentRule[] = [
       { id: 'birth-reprint', weight: 58 },
       { id: 'death-reprint', weight: 54 },
     ],
-    ambiguousPair: ['birth-service', 'death-service'],
+    domainPair: ['birth-service', 'death-service'],
   },
   {
+    kind: 'action-help',
+    isSpecificAction: true,
     // Helpline / Contact / Laws / Login
-    triggers: ['হেল্পলাইন', 'যোগাযোগ', 'সাহায্য', '৩৩৩', '333', 'help', 'contact', 'support'],
-    targets: [{ id: 'contact-help', weight: 120 }],
+    triggers: ['হেল্পলাইন', 'যোগাযোগ', 'সাহায্য', '৩৩৩', '333', 'help', 'contact', 'support', 'অফিস', 'কার্যালয়', 'office'],
+    targets: [{ id: 'contact-help', weight: 185 }],
   },
   {
+    kind: 'action-laws',
+    isSpecificAction: true,
     triggers: ['আইন', 'বিধিমালা', 'নির্দেশিকা', '২০০৪', '২০১৮', '২০২১', 'act', 'law', 'rules'],
-    targets: [{ id: 'laws-guide', weight: 118 }],
+    targets: [{ id: 'laws-guide', weight: 185 }],
   },
   {
+    kind: 'action-account',
+    isSpecificAction: true,
     triggers: ['লগইন', 'অ্যাকাউন্ট', 'ড্যাশবোর্ড', 'login', 'account', 'dashboard', 'sign in'],
     targets: [
-      { id: 'login', weight: 112 },
-      { id: 'my-applications', weight: 96 },
-      { id: 'create-account', weight: 84 },
+      { id: 'login', weight: 175 },
+      { id: 'my-applications', weight: 145 },
+      { id: 'create-account', weight: 115 },
     ],
   },
 ];
@@ -535,7 +582,8 @@ export function runSmartSearch(
     scores.set(id, (scores.get(id) ?? 0) + delta);
   };
 
-  // 1. Intent & Synonym Rule Matching
+  // 1. Intent & Synonym Rule Matching (evaluate specific action intents before general categories)
+  const matchedRules: { rule: IntentRule; score: number }[] = [];
   for (const rule of INTENT_RULES) {
     let bestTriggerScore = 0;
 
@@ -546,11 +594,10 @@ export function runSmartSearch(
       if (normQuery === trig || foldedQuery === trigFold) {
         bestTriggerScore = Math.max(bestTriggerScore, 1.0);
       } else if (normQuery.includes(trig) || foldedQuery.includes(trigFold)) {
-        bestTriggerScore = Math.max(bestTriggerScore, trig.includes(' ') ? 0.95 : 0.85);
+        bestTriggerScore = Math.max(bestTriggerScore, trig.includes(' ') ? 0.96 : 0.88);
       } else if (trig.includes(normQuery) && normQuery.length >= 3) {
         bestTriggerScore = Math.max(bestTriggerScore, 0.72);
       } else {
-        // Check token-level typo match against single-word triggers
         const trigTokens = trig.split(' ');
         if (trigTokens.length === 1) {
           for (const qt of queryTokens) {
@@ -564,14 +611,35 @@ export function runSmartSearch(
     }
 
     if (bestTriggerScore > 0) {
-      for (const target of rule.targets) {
-        addScore(target.id, Math.round(target.weight * bestTriggerScore));
-      }
-      // Ambiguous query disambiguation: ensure BOTH Birth and Death options rank near top
-      if (rule.ambiguousPair && !hasBirthIntent && !hasDeathIntent) {
-        const [birthId, deathId] = rule.ambiguousPair;
-        addScore(birthId, 24);
-        addScore(deathId, 22);
+      matchedRules.push({ rule, score: bestTriggerScore });
+    }
+  }
+
+  const hasSpecificAction = matchedRules.some((m) => m.rule.isSpecificAction);
+
+  for (const { rule, score } of matchedRules) {
+    // When an explicit action intent (e.g. correction, reprint, fee, track) is present,
+    // dampen broad category overview rules so specific action routes always rank #1.
+    const dampening = hasSpecificAction && !rule.isSpecificAction ? 0.3 : 1.0;
+
+    for (const target of rule.targets) {
+      addScore(target.id, Math.round(target.weight * score * dampening));
+    }
+
+    if (rule.domainPair) {
+      const [birthId, deathId] = rule.domainPair;
+      if (hasBirthIntent && !hasDeathIntent) {
+        // Explicit Birth + Action compound match -> boost birth action, suppress death opposite
+        addScore(birthId, rule.isSpecificAction ? 145 : 40);
+        addScore(deathId, rule.isSpecificAction ? -95 : -25);
+      } else if (hasDeathIntent && !hasBirthIntent) {
+        // Explicit Death + Action compound match -> boost death action, suppress birth opposite
+        addScore(deathId, rule.isSpecificAction ? 145 : 40);
+        addScore(birthId, rule.isSpecificAction ? -95 : -25);
+      } else if (!hasBirthIntent && !hasDeathIntent) {
+        // Ambiguous query (e.g. "সনদ হারিয়েছি" / "নাম ভুল") -> offer BOTH birth and death options at top
+        addScore(birthId, 38);
+        addScore(deathId, 36);
       }
     }
   }
@@ -583,9 +651,9 @@ export function runSmartSearch(
     const kwNorm = normalizeQueryText(item.keywords);
     const combinedTokens = `${titleNorm} ${kwNorm} ${descNorm}`.split(' ').filter(Boolean);
 
-    if (titleNorm.includes(normQuery)) addScore(item.id, 70);
-    else if (kwNorm.includes(normQuery)) addScore(item.id, 52);
-    else if (descNorm.includes(normQuery)) addScore(item.id, 30);
+    if (titleNorm.includes(normQuery)) addScore(item.id, 65);
+    else if (kwNorm.includes(normQuery)) addScore(item.id, 46);
+    else if (descNorm.includes(normQuery)) addScore(item.id, 24);
 
     for (const qt of queryTokens) {
       let bestTokenHit = 0;
@@ -597,19 +665,28 @@ export function runSmartSearch(
       if (bestTokenHit > 0) addScore(item.id, bestTokenHit);
     }
 
-    // Apply explicit birth/death polarity boost when citizen clearly named one
-    if (hasBirthIntent && !hasDeathIntent && item.id.includes('birth')) {
-      addScore(item.id, 36);
+    // Apply explicit birth/death domain alignment cleanly
+    if (hasBirthIntent && !hasDeathIntent) {
+      if (item.id.includes('birth')) addScore(item.id, 32);
+      if (item.id.includes('death')) addScore(item.id, -45);
     }
-    if (hasDeathIntent && !hasBirthIntent && item.id.includes('death')) {
-      addScore(item.id, 36);
+    if (hasDeathIntent && !hasBirthIntent) {
+      if (item.id.includes('death')) addScore(item.id, 32);
+      if (item.id.includes('birth')) addScore(item.id, -45);
     }
   }
 
-  const ranked = items
+  const scored = items
     .map((item, idx) => ({ item, score: scores.get(item.id) ?? 0, idx }))
-    .filter((entry) => entry.score >= 12)
-    .sort((a, b) => b.score - a.score || a.idx - b.idx)
+    .filter((entry) => entry.score >= 16)
+    .sort((a, b) => b.score - a.score || a.idx - b.idx);
+
+  // Prune weak peripheral noise when a clear top match exists
+  const topScore = scored[0]?.score ?? 0;
+  const minKeep = topScore >= 120 ? Math.max(32, Math.round(topScore * 0.24)) : 16;
+
+  const ranked = scored
+    .filter((entry) => entry.score >= minKeep)
     .slice(0, maxResults)
     .map((entry) => entry.item);
 

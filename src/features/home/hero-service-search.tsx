@@ -20,6 +20,10 @@ import {
   X,
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import {
+  ServiceTypePickerDialog,
+  type GenericServiceAction,
+} from '@/components/ui/service-type-picker';
 import { FormalMount } from '@/components/ui/sovereign-motion';
 import { CLIENT_SEARCH_INDEX, type SearchEntry } from '@/features/search/search-index';
 import { runSmartSearch } from '@/features/search/smart-search';
@@ -27,11 +31,12 @@ import { cn } from '@/lib/cn';
 
 const POPULAR_CHIPS: readonly {
   key: 'free45Days' | 'correction' | 'trackStatus' | 'deathReg';
-  href: string;
+  href?: string;
+  pickerAction?: GenericServiceAction;
   icon: React.ComponentType<{ className?: string }>;
 }[] = [
   { key: 'free45Days', href: '/guides/fees-documents', icon: Sparkles },
-  { key: 'correction', href: '/services/birth/correction', icon: FilePenLine },
+  { key: 'correction', pickerAction: 'correction', icon: FilePenLine },
   { key: 'trackStatus', href: '/track', icon: Activity },
   { key: 'deathReg', href: '/services/death', icon: HeartHandshake },
 ] as const;
@@ -52,6 +57,7 @@ export function HeroServiceSearch() {
   const [query, setQuery] = React.useState('');
   const [open, setOpen] = React.useState(false);
   const [activeIndex, setActiveIndex] = React.useState(0);
+  const [pickerAction, setPickerAction] = React.useState<GenericServiceAction | null>(null);
   const containerRef = React.useRef<HTMLDivElement>(null);
   const listId = React.useId();
 
@@ -141,65 +147,67 @@ export function HeroServiceSearch() {
             {t('home.hero.searchLabel')}
           </label>
 
-          {/* Elevated Sovereign Search Container */}
-          <div className="bg-surface flex items-center gap-1 rounded-[14px] border border-white/30 p-1.5 shadow-[0_14px_34px_-10px_rgba(0,22,16,0.58),0_2px_6px_rgba(0,0,0,0.16)] ring-1 ring-[#E5C77B]/20 transition-all duration-200 focus-within:border-[#E5C77B] focus-within:ring-2 focus-within:ring-[#E5C77B]/45 sm:gap-1.5 [html[data-contrast=high]_&]:border-2 [html[data-contrast=high]_&]:border-white">
-            {/* Refined Left Search Icon Tile */}
-            <span
-              aria-hidden="true"
-              className="bg-brand-tint text-brand-primary ml-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] sm:h-10 sm:w-10 sm:rounded-[10px]"
-            >
-              <Search className="h-4 w-4 sm:h-[18px] sm:w-[18px]" />
-            </span>
+          {/* Elevated Sovereign Search Container — stacks input & button cleanly at 320px and 150%–200% font scale */}
+          <div className="bg-surface flex flex-col gap-1.5 rounded-[14px] border border-white/30 p-1.5 shadow-[0_14px_34px_-10px_rgba(0,22,16,0.58),0_2px_6px_rgba(0,0,0,0.16)] ring-1 ring-[#E5C77B]/20 transition-all duration-200 focus-within:border-[#E5C77B] focus-within:ring-2 focus-within:ring-[#E5C77B]/45 min-[380px]:flex-row min-[380px]:items-center sm:gap-1.5 [html[data-contrast=high]_&]:border-2 [html[data-contrast=high]_&]:border-white [html[data-large-text=true]_&]:flex-col [html[data-large-text=true]_&]:items-stretch">
+            <div className="flex min-w-0 flex-1 items-center gap-1.5">
+              {/* Refined Left Search Icon Tile */}
+              <span
+                aria-hidden="true"
+                className="bg-brand-tint text-brand-primary ml-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] sm:h-10 sm:w-10 sm:rounded-[10px]"
+              >
+                <Search className="h-4 w-4 sm:h-[18px] sm:w-[18px]" />
+              </span>
 
-            <div className="relative flex min-w-0 flex-1 items-center">
-              <input
-                id="hero-service-search"
-                name="q"
-                type="text"
-                role="combobox"
-                data-focus-ring="parent"
-                aria-expanded={open}
-                aria-controls={listId}
-                aria-activedescendant={
-                  open && !detectedIntent && results[activeIndex]
-                    ? `${listId}-opt-${activeIndex}`
-                    : undefined
-                }
-                aria-autocomplete="list"
-                autoComplete="off"
-                value={query}
-                onFocus={() => setOpen(true)}
-                onChange={(e) => {
-                  setQuery(e.target.value);
-                  setActiveIndex(0);
-                  setOpen(true);
-                }}
-                onKeyDown={handleKeyDown}
-                placeholder={t('home.hero.searchPlaceholder')}
-                className={cn(
-                  'text-text-primary placeholder:text-text-secondary min-h-[44px] w-full bg-transparent py-2 pl-1.5 text-[13.5px] font-medium outline-none sm:min-h-[46px] sm:pl-2 sm:text-[15.5px]',
-                  query ? 'pr-9' : 'pr-1.5 sm:pr-2',
-                )}
-              />
-              {query ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setQuery('');
+              <div className="relative flex min-w-0 flex-1 items-center">
+                <input
+                  id="hero-service-search"
+                  name="q"
+                  type="text"
+                  role="combobox"
+                  data-focus-ring="parent"
+                  aria-expanded={open}
+                  aria-controls={listId}
+                  aria-activedescendant={
+                    open && !detectedIntent && results[activeIndex]
+                      ? `${listId}-opt-${activeIndex}`
+                      : undefined
+                  }
+                  aria-autocomplete="list"
+                  autoComplete="off"
+                  value={query}
+                  onFocus={() => setOpen(true)}
+                  onChange={(e) => {
+                    setQuery(e.target.value);
                     setActiveIndex(0);
+                    setOpen(true);
                   }}
-                  aria-label={t('common.clear')}
-                  className="text-text-secondary hover:bg-surface-subtle hover:text-text-primary absolute right-1 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full transition-colors"
-                >
-                  <X className="h-4 w-4" aria-hidden="true" />
-                </button>
-              ) : null}
+                  onKeyDown={handleKeyDown}
+                  placeholder={t('home.hero.searchPlaceholder')}
+                  className={cn(
+                    'text-text-primary placeholder:text-text-secondary min-h-[44px] w-full min-w-0 bg-transparent py-2 pl-1.5 text-[13.5px] font-medium outline-none sm:min-h-[46px] sm:pl-2 sm:text-[15.5px]',
+                    query ? 'pr-9' : 'pr-1.5 sm:pr-2',
+                  )}
+                />
+                {query ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setQuery('');
+                      setActiveIndex(0);
+                    }}
+                    aria-label={t('common.clear')}
+                    className="text-text-secondary hover:bg-surface-subtle hover:text-text-primary absolute right-1 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full transition-colors"
+                  >
+                    <X className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                ) : null}
+              </div>
             </div>
 
             {/* Impressive Elevated Sovereign Search Submit Button */}
             <button
               type="submit"
-              className="group inline-flex min-h-[44px] shrink-0 cursor-pointer items-center gap-1.5 rounded-[10px] bg-gradient-to-b from-[#08745B] to-[#004A38] px-3.5 text-[13.5px] font-bold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_4px_12px_-2px_rgba(0,46,35,0.45)] transition-all duration-150 hover:from-[#098266] hover:to-[#003E30] active:translate-y-px sm:min-h-[46px] sm:gap-2 sm:px-5 sm:text-[15px] [html[data-contrast=high]_&]:bg-brand-primary [html[data-contrast=high]_&]:bg-none [html[data-contrast=high]_&]:text-[#080D0B]"
+              className="group inline-flex min-h-[44px] w-full shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-[10px] bg-gradient-to-b from-[#08745B] to-[#004A38] px-3.5 text-[13.5px] font-bold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_4px_12px_-2px_rgba(0,46,35,0.45)] transition-all duration-150 hover:from-[#098266] hover:to-[#003E30] active:translate-y-px min-[380px]:w-auto sm:min-h-[46px] sm:gap-2 sm:px-5 sm:text-[15px] [html[data-contrast=high]_&]:bg-brand-primary [html[data-contrast=high]_&]:bg-none [html[data-contrast=high]_&]:text-[#080D0B] [html[data-large-text=true]_&]:w-full"
             >
               <span>{t('common.search')}</span>
               <ArrowRight
@@ -250,9 +258,29 @@ export function HeroServiceSearch() {
                   </button>
                 </div>
               ) : results.length === 0 ? (
-                <div className="px-4 py-5 text-center text-sm">
-                  <p className="text-text-primary font-semibold">{t('searchPalette.emptyTitle')}</p>
-                  <p className="text-text-secondary mt-0.5 text-xs">{t('searchPalette.emptyBody')}</p>
+                <div className="space-y-3 px-4 py-5 text-center text-sm">
+                  <div>
+                    <p className="text-text-primary font-semibold">{t('searchPalette.emptyTitle')}</p>
+                    <p className="text-text-secondary mt-0.5 text-xs">{t('searchPalette.emptyBody')}</p>
+                  </div>
+                  <div className="flex flex-wrap justify-center gap-1.5">
+                    {[
+                      { href: '/services', label: t('nav.services') },
+                      { href: '/services/birth', label: t('nav.birthService') },
+                      { href: '/services/death', label: t('nav.deathService') },
+                      { href: '/guides/fees-documents', label: t('nav.guides') },
+                      { href: '/help', label: t('nav.help') },
+                    ].map((fallback) => (
+                      <button
+                        key={fallback.href}
+                        type="button"
+                        onClick={() => navigate(fallback.href)}
+                        className="border-brand-tint-border bg-brand-tint text-brand-primary hover:bg-brand-primary hover:text-on-brand inline-flex min-h-[34px] cursor-pointer items-center rounded-full border px-3 text-xs font-semibold transition-colors"
+                      >
+                        {fallback.label}
+                      </button>
+                    ))}
+                  </div>
                 </div>
               ) : (
                 <ul
@@ -313,21 +341,46 @@ export function HeroServiceSearch() {
         <span className="mr-0.5 text-[11.5px] font-bold tracking-wide text-[#E5C77B] uppercase [html[data-contrast=high]_&]:text-white">
           {t('home.hero.popularLabel')}:
         </span>
-        {POPULAR_CHIPS.map(({ key, href, icon: ChipIcon }) => (
-          <Link
-            key={key}
-            href={href}
-            data-popular-chip="true"
-            className="group inline-flex min-h-[34px] items-center gap-1.5 rounded-full border border-white/25 bg-[#004A38]/85 px-2.5 py-1 text-[12px] font-semibold whitespace-nowrap text-white shadow-[0_2px_8px_rgba(0,18,13,0.28),inset_0_1px_0_rgba(255,255,255,0.1)] transition-all duration-150 hover:-translate-y-0.5 hover:border-[#E5C77B]/85 hover:bg-[#086750] hover:text-[#F3DFA2] [html[data-contrast=high]_&]:border-white [html[data-contrast=high]_&]:bg-[#080D0B]"
-          >
-            <ChipIcon
-              className="h-3.5 w-3.5 shrink-0 text-[#E5C77B] transition-transform duration-150 group-hover:scale-110"
-              aria-hidden="true"
-            />
-            <span>{t(`home.hero.popular.${key}`)}</span>
-          </Link>
-        ))}
+        {POPULAR_CHIPS.map(({ key, href, pickerAction: action, icon: ChipIcon }) => {
+          const chipClass =
+            'group inline-flex min-h-[34px] max-w-full cursor-pointer items-center gap-1.5 rounded-full border border-white/25 bg-[#004A38]/85 px-2.5 py-1 text-left text-[12px] font-semibold text-white shadow-[0_2px_8px_rgba(0,18,13,0.28),inset_0_1px_0_rgba(255,255,255,0.1)] transition-all duration-150 hover:-translate-y-0.5 hover:border-[#E5C77B]/85 hover:bg-[#086750] hover:text-[#F3DFA2] [html[data-contrast=high]_&]:border-white [html[data-contrast=high]_&]:bg-[#080D0B]';
+          const chipInner = (
+            <>
+              <ChipIcon
+                className="h-3.5 w-3.5 shrink-0 text-[#E5C77B] transition-transform duration-150 group-hover:scale-110"
+                aria-hidden="true"
+              />
+              <span>{t(`home.hero.popular.${key}`)}</span>
+            </>
+          );
+          if (action) {
+            return (
+              <button
+                key={key}
+                type="button"
+                aria-haspopup="dialog"
+                data-popular-chip="true"
+                onClick={() => setPickerAction(action)}
+                className={chipClass}
+              >
+                {chipInner}
+              </button>
+            );
+          }
+          return (
+            <Link key={key} href={href ?? '/services'} data-popular-chip="true" className={chipClass}>
+              {chipInner}
+            </Link>
+          );
+        })}
       </div>
+
+      <ServiceTypePickerDialog
+        action={pickerAction}
+        onOpenChange={(isOpen) => {
+          if (!isOpen) setPickerAction(null);
+        }}
+      />
     </div>
   );
 }

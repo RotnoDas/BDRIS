@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { FeeDocumentFinder } from '@/components/ui/fee-document-finder';
 import { PageHeader } from '@/components/ui/page-header';
@@ -14,63 +14,31 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import type { Locale } from '@/i18n/config';
+import { formatFeeBDT, formatNumber } from '@/lib/format';
+import { FEE_SCHEDULE_SCENARIOS } from '@/lib/registration-rules';
 
 export function DocumentsFeesView() {
+  const locale = useLocale() as Locale;
   const t = useTranslations('guidesHub.feesPage');
   const tHomeFee = useTranslations('home.feeSection');
   const tCommon = useTranslations('common');
   const tNav = useTranslations('nav');
 
-  const rows = [
-    {
-      id: 's1',
-      scenario: t('s1Name'),
-      docs: t('s1Docs'),
-      domestic: tCommon('free'),
-      abroad: tCommon('free'),
-      auth: t('s1Auth'),
-    },
-    {
-      id: 's2',
-      scenario: t('s2Name'),
-      docs: t('s2Docs'),
-      domestic: t('fee25'),
-      abroad: t('usd1'),
-      auth: t('s2Auth'),
-    },
-    {
-      id: 's3',
-      scenario: t('s3Name'),
-      docs: t('s3Docs'),
-      domestic: t('fee50'),
-      abroad: t('usd1'),
-      auth: t('s3Auth'),
-    },
-    {
-      id: 's4',
-      scenario: t('s4Name'),
-      docs: t('s4Docs'),
-      domestic: t('fee100'),
-      abroad: t('usd2'),
-      auth: t('s4Auth'),
-    },
-    {
-      id: 's5',
-      scenario: t('s5Name'),
-      docs: t('s5Docs'),
-      domestic: t('fee50'),
-      abroad: t('usd1'),
-      auth: t('s5Auth'),
-    },
-    {
-      id: 's6',
-      scenario: t('s6Name'),
-      docs: t('s6Docs'),
-      domestic: t('fee50'),
-      abroad: t('usd1'),
-      auth: t('s6Auth'),
-    },
-  ];
+  const rows = FEE_SCHEDULE_SCENARIOS.map((s) => ({
+    id: s.id,
+    scenario: t(`${s.id}Name`),
+    docs: t(`${s.id}Docs`),
+    domestic: s.isVerifiedFree
+      ? tCommon('free')
+      : formatFeeBDT(s.domesticFeeBdt, locale, tCommon('free')),
+    abroad: s.isVerifiedFree
+      ? tCommon('free')
+      : locale === 'bn'
+        ? `${formatNumber(s.abroadFeeUsd, 'bn')} মার্কিন ডলার`
+        : `US $${s.abroadFeeUsd}`,
+    auth: t(`${s.id}Auth`),
+  }));
 
   return (
     <div className="pb-16">

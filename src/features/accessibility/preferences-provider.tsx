@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { NextIntlClientProvider } from 'next-intl';
 import type { AbstractIntlMessages } from 'next-intl';
 import { LOCALE_COOKIE, type Locale } from '@/i18n/config';
+import { EASY_BANGLA_OVERRIDES, mergeIntlMessages } from '@/i18n/easy-bangla-overrides';
 
 export type ContrastMode = 'light' | 'high';
 export type ColorFilterMode = 'none' | 'monochrome' | 'invert';
@@ -67,6 +68,8 @@ interface StoredPreferences {
   readingGuide: boolean;
   textSpacing: boolean;
   reduceMotion: boolean;
+  easyBangla: boolean;
+  hideFloatingFab: boolean;
 }
 
 const STORAGE_KEY = 'bdris.prefs.v2';
@@ -80,6 +83,8 @@ const DEFAULT_PREFS: StoredPreferences = {
   readingGuide: false,
   textSpacing: false,
   reduceMotion: false,
+  easyBangla: false,
+  hideFloatingFab: false,
 };
 
 const prefListeners = new Set<() => void>();
@@ -107,6 +112,8 @@ function parsePrefs(raw: string | null): StoredPreferences {
       readingGuide: Boolean(p.readingGuide),
       textSpacing: Boolean(p.textSpacing),
       reduceMotion: Boolean(p.reduceMotion),
+      easyBangla: Boolean(p.easyBangla),
+      hideFloatingFab: Boolean(p.hideFloatingFab),
     };
   } catch {
     return DEFAULT_PREFS;
@@ -163,6 +170,7 @@ function applyPrefsToDom(prefs: StoredPreferences): void {
     else el.removeAttribute(attr);
   };
 
+  setToggleAttr('data-large-text', prefs.fontSizePx >= 22);
   setToggleAttr('data-a11y-monochrome', prefs.colorFilter === 'monochrome');
   setToggleAttr('data-a11y-invert', prefs.colorFilter === 'invert');
   setToggleAttr('data-a11y-big-cursor', prefs.bigCursor);
@@ -170,6 +178,7 @@ function applyPrefsToDom(prefs: StoredPreferences): void {
   setToggleAttr('data-a11y-show-headings', prefs.showHeadings);
   setToggleAttr('data-a11y-text-spacing', prefs.textSpacing);
   setToggleAttr('data-a11y-reduce-motion', prefs.reduceMotion);
+  setToggleAttr('data-a11y-easy-bangla', prefs.easyBangla);
 }
 
 function updateStoredPrefs(next: StoredPreferences): void {
@@ -200,6 +209,8 @@ interface PreferencesContextValue {
   readingGuide: boolean;
   textSpacing: boolean;
   reduceMotion: boolean;
+  easyBangla: boolean;
+  hideFloatingFab: boolean;
   activeA11yCount: number;
   activePreset: AccessibilityPreset | null;
   locale: Locale;
@@ -222,6 +233,9 @@ interface PreferencesContextValue {
   toggleReadingGuide: () => void;
   toggleTextSpacing: () => void;
   toggleReduceMotion: () => void;
+  toggleEasyBangla: () => void;
+  setEasyBangla: (enabled: boolean) => void;
+  toggleHideFloatingFab: () => void;
   resetAllAccessibility: () => void;
   setLocale: (locale: Locale) => void;
   toggleLocale: () => void;
@@ -242,9 +256,48 @@ export function PreferencesProvider({
 }: PreferencesProviderProps) {
   const router = useRouter();
   const [locale, setLocaleState] = React.useState<Locale>(initialLocale);
-  const [a11yPanelOpen, setA11yPanelOpen] = React.useState(false);
+  const [a11yPanelOpen, setA11yPanelOpenState] = React.useState(false);
   const [shortcutsOpen, setShortcutsOpen] = React.useState(false);
+  const lastA11yTriggerRef = React.useRef<HTMLElement | null>(null);
   const prefs = React.useSyncExternalStore(subscribePrefs, getClientSnapshot, getServerSnapshot);
+
+  // Remember triggering control on open & restore keyboard focus reliably on close (never drops to BODY)
+  const setA11yPanelOpen = React.useCallback((nextOpen: boolean) => {
+    if (nextOpen) {
+      if (typeof document !== 'undefined') {
+        const active = document.activeElement;
+        if (active instanceof HTMLElement && active !== document.body && !active.closest('#bdris-a11y-ribbon')) {
+          lastA11yTriggerRef.current = active;
+        }
+      }
+      setA11yPanelOpenState(true);
+      window.setTimeout(() => {
+        const heading = document.getElementById('bdris-a11y-heading');
+        heading?.focus({ preventScroll: true });
+      }, 90);
+    } else {
+      setA11yPanelOpenState(false);
+      window.setTimeout(() => {
+        const trigger = lastA11yTriggerRef.current;
+        if (trigger && trigger.isConnected && trigger.offsetParent !== null) {
+          trigger.focus({ preventScroll: true });
+          return;
+        }
+        const fabBtn = document.querySelector<HTMLElement>('[data-a11y-fab-btn="true"]');
+        if (fabBtn && fabBtn.offsetParent !== null) {
+          fabBtn.focus({ preventScroll: true });
+          return;
+        }
+        const utilityTriggers = document.querySelectorAll<HTMLElement>('[data-a11y-trigger="utility"]');
+        for (const el of utilityTriggers) {
+          if (el.offsetParent !== null) {
+            el.focus({ preventScroll: true });
+            return;
+          }
+        }
+      }, 60);
+    }
+  }, []);
 
   React.useEffect(() => {
     applyPrefsToDom(prefs);
@@ -367,7 +420,9 @@ export function PreferencesProvider({
         | 'showHeadings'
         | 'readingGuide'
         | 'textSpacing'
-        | 'reduceMotion',
+        | 'reduceMotion'
+        | 'easyBangla'
+        | 'hideFloatingFab',
     ) => {
       const current = getClientSnapshot();
       updateStoredPrefs({ ...current, [key]: !current[key] });
@@ -381,6 +436,15 @@ export function PreferencesProvider({
   const toggleReadingGuide = React.useCallback(() => toggleFlag('readingGuide'), [toggleFlag]);
   const toggleTextSpacing = React.useCallback(() => toggleFlag('textSpacing'), [toggleFlag]);
   const toggleReduceMotion = React.useCallback(() => toggleFlag('reduceMotion'), [toggleFlag]);
+  const toggleEasyBangla = React.useCallback(() => toggleFlag('easyBangla'), [toggleFlag]);
+  const toggleHideFloatingFab = React.useCallback(
+    () => toggleFlag('hideFloatingFab'),
+    [toggleFlag],
+  );
+  const setEasyBangla = React.useCallback((enabled: boolean) => {
+    const current = getClientSnapshot();
+    updateStoredPrefs({ ...current, easyBangla: enabled });
+  }, []);
 
   const resetAllAccessibility = React.useCallback(() => {
     updateStoredPrefs({ ...DEFAULT_PREFS });
@@ -401,6 +465,7 @@ export function PreferencesProvider({
         current.contrast === 'high' &&
         current.highlightLinks) ||
       (preset === 'easyRead' &&
+        current.easyBangla &&
         current.textSpacing &&
         current.readingGuide &&
         current.reduceMotion &&
@@ -430,6 +495,7 @@ export function PreferencesProvider({
     } else {
       updateStoredPrefs({
         ...DEFAULT_PREFS,
+        easyBangla: true,
         textSpacing: true,
         readingGuide: true,
         reduceMotion: true,
@@ -473,7 +539,8 @@ export function PreferencesProvider({
     (prefs.showHeadings ? 1 : 0) +
     (prefs.readingGuide ? 1 : 0) +
     (prefs.textSpacing ? 1 : 0) +
-    (prefs.reduceMotion ? 1 : 0);
+    (prefs.reduceMotion ? 1 : 0) +
+    (prefs.easyBangla ? 1 : 0);
 
   const activePreset: AccessibilityPreset | null =
     prefs.fontSizePx === 20 &&
@@ -485,13 +552,22 @@ export function PreferencesProvider({
       ? 'senior'
       : prefs.fontSizePx === 24 && prefs.contrast === 'high' && prefs.highlightLinks
         ? 'lowVision'
-        : prefs.textSpacing &&
+        : prefs.easyBangla &&
+            prefs.textSpacing &&
             prefs.readingGuide &&
             prefs.reduceMotion &&
             prefs.contrast === 'light' &&
             prefs.colorFilter === 'none'
           ? 'easyRead'
           : null;
+
+  const activeMessages = React.useMemo(() => {
+    const base = messagesByLocale[locale];
+    if (locale === 'bn' && prefs.easyBangla) {
+      return mergeIntlMessages(base, EASY_BANGLA_OVERRIDES);
+    }
+    return base;
+  }, [locale, messagesByLocale, prefs.easyBangla]);
 
   const value = React.useMemo<PreferencesContextValue>(
     () => ({
@@ -507,6 +583,8 @@ export function PreferencesProvider({
       readingGuide: prefs.readingGuide,
       textSpacing: prefs.textSpacing,
       reduceMotion: prefs.reduceMotion,
+      easyBangla: prefs.easyBangla,
+      hideFloatingFab: prefs.hideFloatingFab,
       activeA11yCount,
       activePreset,
       locale,
@@ -529,6 +607,9 @@ export function PreferencesProvider({
       toggleReadingGuide,
       toggleTextSpacing,
       toggleReduceMotion,
+      toggleEasyBangla,
+      setEasyBangla,
+      toggleHideFloatingFab,
       resetAllAccessibility,
       setLocale,
       toggleLocale,
@@ -546,10 +627,13 @@ export function PreferencesProvider({
       prefs.readingGuide,
       prefs.textSpacing,
       prefs.reduceMotion,
+      prefs.easyBangla,
+      prefs.hideFloatingFab,
       activeA11yCount,
       activePreset,
       locale,
       a11yPanelOpen,
+      setA11yPanelOpen,
       shortcutsOpen,
       setContrast,
       toggleContrast,
@@ -566,6 +650,9 @@ export function PreferencesProvider({
       toggleReadingGuide,
       toggleTextSpacing,
       toggleReduceMotion,
+      toggleEasyBangla,
+      setEasyBangla,
+      toggleHideFloatingFab,
       resetAllAccessibility,
       setLocale,
       toggleLocale,
@@ -576,7 +663,7 @@ export function PreferencesProvider({
     <PreferencesContext.Provider value={value}>
       <NextIntlClientProvider
         locale={locale}
-        messages={messagesByLocale[locale]}
+        messages={activeMessages}
         timeZone="Asia/Dhaka"
       >
         {children}

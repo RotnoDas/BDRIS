@@ -6,8 +6,10 @@ import {
   ArrowRight,
   Check,
   Clock,
+  Laptop,
   RotateCcw,
   Save,
+  ShieldAlert,
   Sparkles,
   Trash2,
 } from 'lucide-react';
@@ -81,6 +83,38 @@ function readRawDraft(key: string): string | null {
   }
 }
 
+export type DevicePrivacyMode = 'personal' | 'shared';
+
+const DEVICE_MODE_SESSION_KEY = 'bdris.devicePrivacyMode.v1';
+const deviceModeListeners = new Set<() => void>();
+
+function subscribeDeviceMode(listener: () => void): () => void {
+  deviceModeListeners.add(listener);
+  return () => {
+    deviceModeListeners.delete(listener);
+  };
+}
+
+function getDeviceModeSnapshot(): DevicePrivacyMode {
+  if (typeof window === 'undefined') return 'personal';
+  try {
+    return window.sessionStorage.getItem(DEVICE_MODE_SESSION_KEY) === 'shared'
+      ? 'shared'
+      : 'personal';
+  } catch {
+    return 'personal';
+  }
+}
+
+function writeDeviceMode(next: DevicePrivacyMode): void {
+  try {
+    window.sessionStorage.setItem(DEVICE_MODE_SESSION_KEY, next);
+  } catch {
+    // Ignore
+  }
+  for (const listener of deviceModeListeners) listener();
+}
+
 export function useWizard<TData>({
   storageKey,
   initialData,
@@ -93,10 +127,27 @@ export function useWizard<TData>({
   const dataRef = React.useRef<TData>(initialData);
   const [errors, setErrors] = React.useState<WizardFieldErrors>({});
   const [completedSteps, setCompletedSteps] = React.useState<Set<number>>(() => new Set());
+  const deviceMode = React.useSyncExternalStore(
+    subscribeDeviceMode,
+    getDeviceModeSnapshot,
+    (): DevicePrivacyMode => 'personal',
+  );
   const [draftDismissed, setDraftDismissed] = React.useState(false);
   const [draftSavedNotice, setDraftSavedNotice] = React.useState(false);
   const [submitted, setSubmitted] = React.useState(false);
   const [validationTick, setValidationTick] = React.useState(0);
+
+  // If shared-device mode is active on mount, purge any leftover localStorage draft cleanly
+  React.useEffect(() => {
+    if (deviceMode === 'shared') {
+      try {
+        window.localStorage.removeItem(storageKey);
+        notifyDraft(storageKey);
+      } catch {
+        // Ignore
+      }
+    }
+  }, [deviceMode, storageKey]);
 
   const rawStoredDraft = React.useSyncExternalStore(
     React.useCallback((listener) => subscribeDraft(storageKey, listener), [storageKey]),
@@ -104,10 +155,18 @@ export function useWizard<TData>({
     () => null,
   );
 
-  const hasStoredDraft = Boolean(rawStoredDraft && !submitted);
+  const hasStoredDraft = Boolean(rawStoredDraft && !submitted && deviceMode === 'personal');
 
   const savedDraft = React.useMemo<StoredWizardDraft<TData> | null>(() => {
-    if (draftDismissed || draftSavedNotice || submitted || !rawStoredDraft) return null;
+    if (
+      deviceMode === 'shared' ||
+      draftDismissed ||
+      draftSavedNotice ||
+      submitted ||
+      !rawStoredDraft
+    ) {
+      return null;
+    }
     try {
       const parsed = JSON.parse(rawStoredDraft) as Partial<StoredWizardDraft<TData>>;
       if (parsed && parsed.data && typeof parsed.stepIndex === 'number') {
@@ -122,10 +181,37 @@ export function useWizard<TData>({
       return null;
     }
     return null;
-  }, [draftDismissed, draftSavedNotice, submitted, rawStoredDraft, steps.length, initialData]);
+  }, [
+    deviceMode,
+    draftDismissed,
+    draftSavedNotice,
+    submitted,
+    rawStoredDraft,
+    steps.length,
+    initialData,
+  ]);
+
+  const setDeviceMode = React.useCallback(
+    (nextMode: DevicePrivacyMode) => {
+      writeDeviceMode(nextMode);
+      if (nextMode === 'shared') {
+        // Immediately purge persisted sensitive draft data from localStorage on shared devices
+        try {
+          window.localStorage.removeItem(storageKey);
+          notifyDraft(storageKey);
+        } catch {
+          // Ignore
+        }
+        setDraftSavedNotice(false);
+        setDraftDismissed(true);
+      }
+    },
+    [storageKey],
+  );
 
   const persistDraft = React.useCallback(
     (nextStep: number, nextData: TData) => {
+      if (getDeviceModeSnapshot() === 'shared') return;
       if (nextStep >= steps.length - 1) return;
       try {
         const payload: StoredWizardDraft<TData> = {
@@ -303,6 +389,8 @@ export function useWizard<TData>({
     clearFieldError,
     updateData,
     completedSteps,
+    deviceMode,
+    setDeviceMode,
     savedDraft,
     hasStoredDraft,
     draftSavedNotice,
@@ -429,29 +517,73 @@ export function WizardShell<TData>({
               <p className="text-text-secondary max-w-[65ch] text-sm sm:text-base">{pageLead}</p>
             </div>
 
-            {/* Draft Status + Explicit Clear Local Draft Action */}
-            {!isConfirmationStep && (wizard.draftSavedNotice || wizard.hasStoredDraft) ? (
-              <div className="flex flex-wrap items-center gap-2">
-                {wizard.draftSavedNotice ? (
-                  <div
-                    role="status"
-                    aria-live="polite"
-                    className="border-success-border bg-success-bg text-success inline-flex min-h-[36px] items-center gap-1.5 rounded-[6px] border px-3 py-1 text-xs font-semibold"
-                  >
-                    <Save className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>{t('draftSaved')}</span>
-                  </div>
-                ) : null}
-                {wizard.hasStoredDraft ? (
+            {/* Personal vs Shared Device Privacy Mode + Clear Draft Control */}
+            {!isConfirmationStep ? (
+              <div className="flex flex-col items-start gap-2 sm:items-end">
+                <div
+                  role="group"
+                  aria-label={t('deviceModeLabel')}
+                  className="border-border-subtle bg-canvas inline-flex items-center gap-1 rounded-[8px] border p-1"
+                >
                   <button
                     type="button"
-                    onClick={wizard.discardDraft}
-                    className="border-border-subtle bg-surface text-text-secondary hover:border-error hover:bg-error-bg hover:text-error inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-[6px] border px-3 py-1 text-xs font-semibold transition-colors"
+                    aria-pressed={wizard.deviceMode === 'personal'}
+                    onClick={() => wizard.setDeviceMode('personal')}
+                    className={
+                      wizard.deviceMode === 'personal'
+                        ? 'bg-brand-primary text-on-brand inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-[6px] px-2.5 text-xs font-bold transition-colors'
+                        : 'text-text-secondary hover:text-text-primary inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-[6px] px-2.5 text-xs font-semibold transition-colors'
+                    }
                   >
-                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>{t('clearDraftBtn')}</span>
+                    <Laptop className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>{t('devicePersonal')}</span>
                   </button>
-                ) : null}
+                  <button
+                    type="button"
+                    aria-pressed={wizard.deviceMode === 'shared'}
+                    onClick={() => wizard.setDeviceMode('shared')}
+                    className={
+                      wizard.deviceMode === 'shared'
+                        ? 'bg-warning text-white inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-[6px] px-2.5 text-xs font-bold transition-colors [html[data-contrast=high]_&]:bg-white [html[data-contrast=high]_&]:text-black'
+                        : 'text-text-secondary hover:text-text-primary inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-[6px] px-2.5 text-xs font-semibold transition-colors'
+                    }
+                  >
+                    <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>{t('deviceShared')}</span>
+                  </button>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  {wizard.deviceMode === 'shared' ? (
+                    <div
+                      role="status"
+                      aria-live="polite"
+                      className="border-warning-border bg-warning-bg text-warning inline-flex min-h-[34px] items-center gap-1.5 rounded-[6px] border px-2.5 py-1 text-xs font-semibold"
+                    >
+                      <ShieldAlert className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <span>{t('sharedNoSaveNotice')}</span>
+                    </div>
+                  ) : wizard.draftSavedNotice ? (
+                    <div
+                      role="status"
+                      aria-live="polite"
+                      className="border-success-border bg-success-bg text-success inline-flex min-h-[34px] items-center gap-1.5 rounded-[6px] border px-2.5 py-1 text-xs font-semibold"
+                    >
+                      <Save className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>{t('draftSaved')}</span>
+                    </div>
+                  ) : null}
+                  {wizard.hasStoredDraft || wizard.deviceMode === 'shared' ? (
+                    <button
+                      type="button"
+                      onClick={wizard.discardDraft}
+                      className="border-border-subtle bg-surface text-text-secondary hover:border-error hover:bg-error-bg hover:text-error inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-[6px] border px-2.5 py-1 text-xs font-semibold transition-colors"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>{t('clearDraftBtn')}</span>
+                    </button>
+                  ) : null}
+                </div>
               </div>
             ) : null}
           </div>

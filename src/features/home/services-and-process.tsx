@@ -290,7 +290,7 @@ export function AllServicesSection() {
         <div
           role="tablist"
           aria-label={t('tabsAria')}
-          className="border-border-subtle bg-surface-subtle grid grid-cols-2 gap-1.5 rounded-[12px] border p-1.5 sm:inline-flex sm:flex-wrap"
+          className="border-border-subtle bg-surface-subtle grid w-full grid-cols-1 gap-1.5 rounded-[12px] border p-1.5 min-[360px]:grid-cols-2 [html[data-large-text=true]_&]:grid-cols-1 sm:inline-flex sm:w-auto sm:flex-wrap"
         >
           {SERVICE_CATEGORY_TABS.map(({ key, icon: TabIcon }, idx) => {
             const selected = activeCat === key;
@@ -309,7 +309,7 @@ export function AllServicesSection() {
                 onClick={() => setActiveCat(key)}
                 onKeyDown={(e) => handleTabKeyDown(e, idx)}
                 className={cn(
-                  'inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-2 rounded-[9px] px-3.5 py-2 text-sm font-semibold whitespace-nowrap transition-colors sm:px-4',
+                  'inline-flex min-h-[44px] min-w-0 cursor-pointer items-center justify-center gap-2 rounded-[9px] px-3 py-2 text-center text-sm leading-snug font-semibold whitespace-normal break-words transition-colors sm:px-4',
                   selected
                     ? 'bg-brand-primary text-on-brand shadow-[var(--shadow-xs)]'
                     : 'text-text-secondary hover:bg-surface hover:text-brand-primary',
@@ -327,23 +327,23 @@ export function AllServicesSection() {
           id="all-services-panel"
           role="tabpanel"
           aria-labelledby={`all-services-tab-${activeCat}`}
-          className="grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-4"
+          className="grid grid-cols-1 gap-3 md:grid-cols-2 [html[data-large-text=true]_&]:grid-cols-1 md:gap-4"
         >
           {activeConfig.links.map(({ key, href, icon: ItemIcon }) => (
             <Link
               key={key}
               href={href}
-              className="group border-border-subtle bg-surface hover:border-brand-primary hover:bg-brand-tint/35 flex min-h-[68px] items-center gap-3.5 rounded-[12px] border px-4 py-3 shadow-[var(--shadow-xs)] transition-all duration-150 hover:shadow-[var(--shadow-sm)] sm:px-4.5"
+              className="group border-border-subtle bg-surface hover:border-brand-primary hover:bg-brand-tint/35 flex min-h-[68px] min-w-0 items-center gap-3.5 rounded-[12px] border px-4 py-3 shadow-[var(--shadow-xs)] transition-all duration-150 hover:shadow-[var(--shadow-sm)] sm:px-4.5"
             >
               <span className="border-brand-tint-border bg-brand-tint/70 text-brand-primary group-hover:border-brand-primary group-hover:bg-brand-primary group-hover:text-on-brand flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] border transition-colors duration-150">
                 <ItemIcon className="h-5 w-5" aria-hidden="true" />
               </span>
 
               <div className="min-w-0 flex-1 space-y-0.5">
-                <h3 className="text-text-primary group-hover:text-brand-primary text-[15.5px] leading-snug font-bold transition-colors sm:text-[17px]">
+                <h3 className="text-text-primary group-hover:text-brand-primary text-[15.5px] leading-snug font-bold break-words transition-colors sm:text-[17px]">
                   {t(`categories.${activeCat}.items.${key}`)}
                 </h3>
-                <p className="text-text-secondary line-clamp-1 text-xs leading-relaxed sm:text-[13.5px]">
+                <p className="text-text-secondary line-clamp-1 text-xs leading-relaxed break-words sm:text-[13.5px] [html[data-large-text=true]_&]:line-clamp-none">
                   {t(`categories.${activeCat}.itemDescs.${key}`)}
                 </p>
               </div>

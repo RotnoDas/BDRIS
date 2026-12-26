@@ -83,6 +83,9 @@ const PREFS_INIT_SCRIPT = `
       if (prefs.fontSizePx !== 16) {
         root.style.fontSize = prefs.fontSizePx + 'px';
       }
+      if (prefs.fontSizePx >= 22) {
+        root.dataset.largeText = 'true';
+      }
       root.dataset.textScale =
         prefs.fontSizePx < 16 ? 'sm' : prefs.fontSizePx === 16 ? 'md' : prefs.fontSizePx <= 18 ? 'lg' : 'xl';
     } else if (prefs.textScale === 'sm' || prefs.textScale === 'md' || prefs.textScale === 'lg' || prefs.textScale === 'xl') {

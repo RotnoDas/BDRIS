@@ -30,6 +30,7 @@ import { cn } from '@/lib/cn';
 import { formatDigits, formatNumber, normalizeAsciiDigits } from '@/lib/format';
 import { GSAP_EASE, gsap, isFormalMotionReduced, useGSAP } from '@/lib/gsap';
 import { CLIENT_SEARCH_INDEX, type SearchEntry } from './search-index';
+import { runSmartSearch } from './smart-search';
 
 export interface CommandPaletteProps {
   open: boolean;
@@ -274,7 +275,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
     [t],
   );
 
-  // Smart detection: 10-17 digits -> instant verify action; BDR-/APP- -> instant track action
+  // Smart detection: 10-17 digits -> instant verify action (never place verification numbers in URLs!)
   const normalizedDigits = normalizeAsciiDigits(query).replace(/\D/g, '');
   const smartAction = React.useMemo(() => {
     const trimmed = query.trim();
@@ -282,7 +283,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
       const displayNum = locale === 'bn' ? formatDigits(normalizedDigits, 'bn') : normalizedDigits;
       return {
         type: 'verify' as const,
-        href: `/verify?reg=${normalizedDigits}`,
+        href: '/verify',
         title: t('searchPalette.smartVerifyTitle'),
         desc: t('searchPalette.smartVerifyDesc', { number: displayNum }),
         icon: ShieldCheck,
@@ -301,16 +302,13 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
   }, [query, normalizedDigits, locale, t]);
 
   const filtered = React.useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return resolvedItems.filter((item) => {
-      if (groupFilter !== 'all' && item.group !== groupFilter) return false;
-      if (!q) return true;
-      return (
-        item.title.toLowerCase().includes(q) ||
-        item.desc.toLowerCase().includes(q) ||
-        item.keywords.toLowerCase().includes(q)
-      );
-    });
+    const scoped =
+      groupFilter === 'all'
+        ? resolvedItems
+        : resolvedItems.filter((item) => item.group === groupFilter);
+    const q = query.trim();
+    if (!q) return scoped;
+    return runSmartSearch(q, scoped, 5).results;
   }, [resolvedItems, query, groupFilter]);
 
   const navigateTo = (href: string) => {
@@ -503,11 +501,31 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
 
             {/* Categorized Rich Result Rows */}
             {filtered.length === 0 && !smartAction ? (
-              <div className="border-border-subtle bg-canvas rounded-[var(--radius-lg)] border border-dashed px-4 py-10 text-center">
-                <p className="text-text-primary text-base font-bold">
-                  {t('searchPalette.emptyTitle')}
-                </p>
-                <p className="text-text-secondary mt-1 text-sm">{t('searchPalette.emptyBody')}</p>
+              <div className="border-border-subtle bg-canvas space-y-4 rounded-[var(--radius-lg)] border border-dashed px-4 py-8 text-center">
+                <div>
+                  <p className="text-text-primary text-base font-bold">
+                    {t('searchPalette.emptyTitle')}
+                  </p>
+                  <p className="text-text-secondary mt-1 text-sm">{t('searchPalette.emptyBody')}</p>
+                </div>
+                <div className="flex flex-wrap justify-center gap-2">
+                  {[
+                    { href: '/services', label: t('nav.services') },
+                    { href: '/services/birth', label: t('nav.birthService') },
+                    { href: '/services/death', label: t('nav.deathService') },
+                    { href: '/guides/fees-documents', label: t('nav.guides') },
+                    { href: '/help', label: t('nav.help') },
+                  ].map((fallback) => (
+                    <button
+                      key={fallback.href}
+                      type="button"
+                      onClick={() => navigateTo(fallback.href)}
+                      className="border-brand-tint-border bg-brand-tint text-brand-primary hover:bg-brand-primary hover:text-on-brand inline-flex min-h-[36px] cursor-pointer items-center rounded-full border px-3.5 text-xs font-semibold transition-colors"
+                    >
+                      {fallback.label}
+                    </button>
+                  ))}
+                </div>
               </div>
             ) : (
               <div role="listbox" aria-label={t('searchPalette.title')}>

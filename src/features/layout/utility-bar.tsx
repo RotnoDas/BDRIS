@@ -36,9 +36,9 @@ export function UtilityBar() {
       aria-label={t('regionLabel')}
       className="no-print border-border-subtle bg-surface-subtle text-text-primary border-b"
     >
-      <div className="bdris-container flex items-center justify-between gap-2 py-1 text-sm">
+      <div className="bdris-container flex flex-wrap items-center justify-between gap-2 py-1 text-sm">
         {/* Left (Desktop >= md): Quick Text Size + myGov-style Universal Accessibility Drawer Trigger */}
-        <div className="hidden items-center gap-2.5 md:flex">
+        <div className="hidden min-w-0 flex-wrap items-center gap-2 md:flex">
           <div
             className="inline-flex items-center gap-1"
             role="group"
@@ -95,6 +95,7 @@ export function UtilityBar() {
 
           <button
             type="button"
+            data-a11y-trigger="utility"
             onClick={() => setA11yPanelOpen(!a11yPanelOpen)}
             aria-expanded={a11yPanelOpen}
             aria-controls="bdris-a11y-ribbon"
@@ -128,14 +129,15 @@ export function UtilityBar() {
         </div>
 
         {/* Left (Mobile < md): Direct myGov-style Universal Access pill trigger */}
-        <div className="flex items-center md:hidden">
+        <div className="flex min-w-0 items-center md:hidden">
           <button
             type="button"
+            data-a11y-trigger="utility"
             onClick={() => setA11yPanelOpen(!a11yPanelOpen)}
             aria-expanded={a11yPanelOpen}
             aria-controls="bdris-a11y-ribbon"
             className={cn(
-              'inline-flex min-h-[36px] cursor-pointer items-center gap-2 rounded-full border py-1 pr-3 pl-1.5 text-xs font-bold transition-colors',
+              'inline-flex min-h-[40px] max-w-full cursor-pointer items-center gap-2 rounded-full border py-1 pr-3 pl-1.5 text-xs font-bold transition-colors',
               a11yPanelOpen
                 ? 'border-brand-primary bg-brand-primary text-on-brand'
                 : activeA11yCount > 0
@@ -164,22 +166,22 @@ export function UtilityBar() {
         </div>
 
         {/* Right: Account link */}
-        <div className="flex items-center gap-1.5 sm:gap-2.5">
+        <div className="flex min-w-0 items-center gap-1.5 sm:gap-2.5">
           {session ? (
             <Link
               href="/dashboard"
-              className="border-brand-primary/35 bg-brand-tint text-brand-primary hover:border-brand-primary inline-flex min-h-[36px] items-center gap-1.5 rounded-[6px] border px-2.5 text-xs font-bold transition-colors md:min-h-[34px]"
+              className="border-brand-primary/35 bg-brand-tint text-brand-primary hover:border-brand-primary inline-flex min-h-[40px] max-w-full items-center gap-1.5 rounded-[6px] border px-2.5 text-xs font-bold transition-colors md:min-h-[34px]"
             >
               <LayoutDashboard className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span>{t('myApplications')}</span>
+              <span className="break-words">{t('myApplications')}</span>
             </Link>
           ) : (
             <Link
               href="/login"
-              className="border-border-subtle bg-surface text-text-primary hover:border-brand-primary hover:text-brand-primary inline-flex min-h-[36px] items-center gap-1.5 rounded-[6px] border px-2.5 text-xs font-semibold transition-colors md:min-h-[34px]"
+              className="border-border-subtle bg-surface text-text-primary hover:border-brand-primary hover:text-brand-primary inline-flex min-h-[40px] max-w-full items-center gap-1.5 rounded-[6px] border px-2.5 text-xs font-semibold transition-colors md:min-h-[34px]"
             >
               <LogIn className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span>{t('login')}</span>
+              <span className="break-words">{t('login')}</span>
             </Link>
           )}
         </div>

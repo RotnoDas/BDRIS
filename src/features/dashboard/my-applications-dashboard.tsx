@@ -34,6 +34,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import type { Locale } from '@/i18n/config';
+import { setPayHandoff, setPrintHandoff } from '@/lib/ephemeral-handoff';
 import {
   clearDraftByKey,
   DEFAULT_DEMO_CITIZEN,
@@ -350,7 +351,13 @@ export function MyApplicationsDashboard() {
                             </Button>
                             <Button asChild size="sm" variant="secondary">
                               <Link
-                                href={`/print?appId=${encodeURIComponent(app.id)}&type=${app.kind === 'cancel' ? 'birth' : app.kind}`}
+                                href="/print"
+                                onClick={() =>
+                                  setPrintHandoff({
+                                    appId: app.id,
+                                    type: app.kind === 'cancel' ? 'birth' : app.kind,
+                                  })
+                                }
                               >
                                 <Download className="h-3.5 w-3.5" aria-hidden="true" />
                                 <span>{t('actionDownload')}</span>
@@ -359,7 +366,15 @@ export function MyApplicationsDashboard() {
                             {!app.feePaid && app.feeBdt > 0 ? (
                               <Button asChild size="sm" variant="primary">
                                 <Link
-                                  href={`/pay?appId=${encodeURIComponent(app.id)}&fee=${app.feeBdt}&kind=${app.kind === 'death' ? 'death' : 'birth'}&mission=0`}
+                                  href="/pay"
+                                  onClick={() =>
+                                    setPayHandoff({
+                                      appId: app.id,
+                                      fee: app.feeBdt,
+                                      kind: app.kind === 'death' ? 'death' : 'birth',
+                                      mission: false,
+                                    })
+                                  }
                                 >
                                   <CreditCard className="h-3.5 w-3.5" aria-hidden="true" />
                                   <span>{t('actionPay')}</span>

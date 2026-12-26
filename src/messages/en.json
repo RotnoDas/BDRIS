@@ -33,6 +33,7 @@
     "helpTitle": "Contact and Help — BDRIS Concept",
     "sitemapTitle": "Sitemap — BDRIS Concept",
     "privacyTitle": "Privacy Policy — BDRIS Concept",
+    "termsTitle": "Terms of Use — BDRIS Concept",
     "accessibilityTitle": "Accessibility Statement — BDRIS Concept",
     "loadingTitle": "Loading — Birth & Death Registration Portal"
   },
@@ -558,6 +559,7 @@
     "feeDisclaimer": "Sample data: fee values shown here are illustrative demo figures — always confirm against the official fees page.",
     "applyCta": "Start birth registration",
     "allFeesCta": "View full fee table",
+    "abroadRangeFee": "0–45 days: {free} · 46+ days: {after45}",
     "brackets": {
       "age0to45": {
         "tab": "0–45 days",
@@ -848,6 +850,12 @@
       "subtitle": "Recent policy guidance and citizen advisories (illustrative sample data).",
       "viewAll": "View all notices & laws",
       "viewAllShort": "View all notices",
+      "showLessShort": "Show fewer notices",
+      "detailDisclaimer": "This is a sample notice prepared for concept demonstration. For official circulars and legal rulings, always verify with the Office of the Registrar General.",
+      "relatedCorrection": "Choose correction service",
+      "relatedBirthGuide": "Open birth registration guide",
+      "relatedFees": "View documents & fee schedule",
+      "relatedFaq": "Read related FAQ",
       "filters": {
         "all": "All",
         "policy": "Policy",
@@ -1200,7 +1208,11 @@
       "resumeBtn": "Resume draft",
       "startFreshBtn": "Start fresh",
       "fillDemoStep": "Fill step with sample data",
-      "submitApplication": "Submit demo application"
+      "submitApplication": "Submit demo application",
+      "deviceModeLabel": "Device privacy mode",
+      "devicePersonal": "Personal device",
+      "deviceShared": "Shared device",
+      "sharedNoSaveNotice": "Shared device mode active — sensitive draft data is not saved to this browser"
     },
     "privacy": {
       "title": "Your personal information & privacy",
@@ -1429,7 +1441,8 @@
       "sameAsBirthplace": "Permanent address is the same as birthplace address",
       "sameAsPermanent": "Present address is the same as permanent address",
       "applicantLegend": "Who is submitting this application?",
-      "appSelf": "Self (applying for own birth record)",
+      "appSelf": "Self (adult aged 18 or above)",
+      "appSelfAdultsOnly": "For minors under 18, select Father, Mother, or Legal Guardian",
       "appFather": "Father",
       "appMother": "Mother",
       "appOther": "Other (grandparent / legal guardian)",
@@ -2419,6 +2432,7 @@
     "pageTitle": "Contact and Citizen Help",
     "pageLead": "National Information & Service Helpline 333, support channels, registrar office guidance, and citizen feedback form.",
     "helplineCardTitle": "Citizen Helpline (333 Call Center)",
+    "overseasPhoneLabel": "Telephone & Abroad: +880 9666789333",
     "helplineHours": "Short Code: 333 (Any Mobile) · Long Code: +880 9666789333 (Telephone & Abroad) · 24/7, 365 days · 60 paisa/min",
     "emergencyNote": "National helplines: 333 (National Info) · 999 (Emergency) — illustrative reference.",
     "emailCardTitle": "Support Email (Placeholder)",
@@ -2445,7 +2459,20 @@
     "sentBody": "Reference Ticket: {ticket} (Demo). For instant answers to common policy questions, visit our searchable FAQ.",
     "errName": "Please enter your name.",
     "errContact": "Enter a valid mobile number or email address.",
-    "errMessage": "Please enter a message of at least 10 characters."
+    "errMessage": "Please enter a message of at least 10 characters.",
+    "officeFinder": {
+      "title": "Registration Office & Mission Guidance (Sample)",
+      "subtitle": "Identify the appropriate local registration jurisdiction or Bangladesh Mission abroad using our sample geographic reference.",
+      "modeAria": "Registration office scope",
+      "modeDomestic": "Domestic Offices",
+      "modeMission": "Bangladesh Missions Abroad",
+      "divisionLabel": "Select Division",
+      "districtLabel": "Select District",
+      "sampleJurisdictionsTitle": "Sample Registration Jurisdictions in {district}",
+      "missionCountryLabel": "Select Country",
+      "missionResultLabel": "Designated Bangladesh Mission (Sample Directory)",
+      "disclaimer": "Note: This finder displays sample geographic reference data for prototype demonstration—no fabricated real office phone numbers or staff contacts are listed. Confirm office hours directly with your local Union Parishad, Pourashava, City Corporation, or Mission."
+    }
   },
   "legalPages": {
     "sitemapTitle": "Portal Sitemap",
@@ -2458,6 +2485,15 @@
     "privacyP2Body": "Language preference, text size, high-contrast theme and unfinished wizard drafts are stored strictly inside your own browser's localStorage and can be cleared anytime.",
     "privacyP3Title": "Use Fictitious Demo Data Only",
     "privacyP3Body": "Do not enter real National ID numbers, genuine birth certificates or sensitive personal data while evaluating this concept.",
+    "termsTitle": "Terms of Use (Concept Prototype)",
+    "termsLead": "Clear terms describing the scope, sample-data boundaries, and safe usage of this competition redesign prototype.",
+    "termsT1Title": "1. Unofficial Competition Prototype",
+    "termsT1Body": "This portal is a front-end UI/UX concept redesign created for a national government website design competition. It is not the live Office of the Registrar General portal (bdris.gov.bd).",
+    "termsT2Title": "2. Sample Data & Fee References",
+    "termsT2Body": "Verification outputs, tracking timelines, notices, and post-45-day fee figures are illustrative demo data. Always verify current legal rules and fees with your designated registrar office.",
+    "termsT3Title": "3. Citizen Privacy & Device Safety",
+    "termsT3Body": "Do not enter real citizen records, NID numbers, or payment credentials. When using a public or shared computer, select Shared Device mode so no draft data is persisted locally.",
+    "termsLawsLink": "Review applicable Laws and Rules",
     "a11yTitle": "Accessibility Statement (WCAG 2.2 AA)",
     "a11yLead": "Our commitment to dignified, inclusive access for Bangladeshi citizens of every age, device and ability.",
     "a11yS1Title": "Color Contrast & High-Contrast AAA Theme",
@@ -2605,8 +2641,10 @@
       "age": {
         "0to45": "0–45 days",
         "46dTo5y": "46 days–5 years",
+        "5yTo18y": "Over 5–under 18 years",
+        "18plus": "18 years and above",
         "over5y": "Over 5 years",
-        "freeTag": "Sample fee: Free",
+        "freeTag": "Free",
         "fee25Tag": "Sample fee: BDT 25",
         "fee50Tag": "Sample fee: BDT 50"
       },
@@ -2628,28 +2666,58 @@
       "checklistTitle": "Your Personalized Document Checklist (Sample)",
       "checklistHint": "Tick each document you already have ready — progress stays saved in this browser.",
       "sampleFeeLabel": "Applicable sample fee",
+      "verifiedFreeFeeLabel": "Applicable fee (0–45 days)",
+      "sampleWord": "Sample",
       "missionFeeSample": "USD 1 (Demo)",
       "progressLabel": "Readiness progress: {done} of {total} documents ready",
-      "progressAria": "Document preparation progress",
+      "mandatoryProgressLabel": "Required documents ready: {done} of {total}",
+      "mandatorySectionTitle": "Required & Conditional Documents",
+      "supportingSectionTitle": "Supporting Documents (Optional — does not reduce readiness)",
+      "supportingCountNote": "{done} of {total} supporting selected",
+      "progressAria": "Required document readiness progress",
       "resetBtn": "Reset checklist",
       "statusReady": "Ready",
       "statusEssential": "Required",
-      "statusHelpful": "Helpful",
+      "statusConditional": "Conditional Required",
+      "statusChooseOne": "Choose 1 required",
+      "statusHelpful": "Supporting (Optional)",
       "statusAfterOnline": "After online step",
-      "readyBannerTitle": "All essential documents are ready!",
-      "readyBannerBody": "You can start your online application now — match Bangla and English spellings carefully.",
+      "readyBannerTitle": "Pre-application required checklist 100% complete",
+      "readyBannerBody": "Your required preparation items are checked. This is a preparation guide only—not legal approval; final verification rests with the registrar.",
       "savedLocallyTitle": "Checklist progress saves locally in your browser",
       "savedLocallyBody": "Gather your proofs at your own pace and return anytime to begin.",
       "startApplyBtn": "Start application",
       "demoDisclaimer": "Note: This interactive guide and fee values are illustrative demo data for concept demonstration. Local registrars may request additional supporting proof in special cases.",
       "advisories": {
-        "free45Days": "Under Rules 2018, registering a newborn within 45 days of birth is completely free of charge (illustrative demo schedule).",
+        "free45Days": "Under Rules 2018, birth registration within 0–45 days of birth is completely free of charge.",
+        "free45DaysMission": "Under Rules 2018, birth registration within 0–45 days is also free of charge at Bangladesh missions abroad.",
         "missionRule": "Applications for births abroad or via Bangladesh Missions require a valid email address, Bangladeshi passport copies, and foreign birth proof.",
-        "minorSelfHint": "For children under 5 years old, a parent or legal guardian normally submits the application on the child's behalf.",
+        "minorUnder18Rule": "For minors under 18 years old, self-application is unavailable—a parent or authorized legal guardian submits the application.",
+        "minorSelfHint": "For minors under 18 years old, a parent or legal guardian submits the application on the child's behalf.",
         "parentsUbrnRequired": "Father's and mother's 17-digit online Birth Registration Numbers are linked to the record (attach death proof if a parent is deceased).",
         "post2001Rule": "For births on or after 01/01/2001, parents' online 17-digit UBRNs apply; for earlier births, academic or medical age proofs take priority."
       },
       "docs": {
+        "ageProofGroup": {
+          "title": "Proof of Age & Date of Birth (Choose any 1 required)",
+          "desc": "Checking any accepted alternative below satisfies this mandatory requirement."
+        },
+        "ageProofAcademic": {
+          "title": "Academic Certificate (PEC / JSC / SSC or equivalent)",
+          "desc": "Board or school certificate showing official date of birth."
+        },
+        "ageProofDoctor": {
+          "title": "Registered MBBS Physician Age Certification",
+          "desc": "Accepted alternative when formal board certificates are unavailable."
+        },
+        "childBirthProofGroup": {
+          "title": "Child's Birth Proof (Choose any 1 required)",
+          "desc": "Either the hospital discharge certificate or EPI vaccination card satisfies this item."
+        },
+        "homeBirthProofGroup": {
+          "title": "Home Birth Proof (Choose any 1 required)",
+          "desc": "Local representative/health worker attestation or EPI vaccination card."
+        },
         "hospitalDischarge": {
           "title": "Hospital or Clinic Discharge / Birth Certificate",
           "desc": "Signed discharge paper or birth attestation stating date, time, and place of birth."
@@ -2699,7 +2767,7 @@
           "desc": "Sign and bring the A4 printout generated after OTP verification to the registrar office."
         }
       },
-      "selfAdultsOnly": "Ages 5+ / Adults only"
+      "selfAdultsOnly": "Adults 18+ only"
     },
     "process": {
       "eyebrow": "Step-by-Step Journey",
@@ -2865,7 +2933,13 @@
       "title": "Death Registration Document & Fee Checklist",
       "subtitle": "Select reporting delay and place of death to view the sample fee and tailored document checklist saved locally in your browser.",
       "delayLabel": "Time since death",
+      "locationLabel": "Registration office location",
+      "locations": {
+        "domestic": "Domestic office",
+        "mission": "Bangladesh mission abroad"
+      },
       "placeLabel": "Place of death",
+      "sampleWord": "Sample",
       "delays": {
         "d0_45": "0–45 days (Free)",
         "d46_5y": "46 days – 5 years",
@@ -2877,16 +2951,24 @@
         "home": "Home / Residence",
         "abroad": "Outside Bangladesh"
       },
-      "feeLabel": "Applicable sample fee",
+      "feeLabel": "Applicable fee",
       "fee25": "BDT 25",
       "fee50": "BDT 50",
       "feeUsd1": "US $1 (Demo)",
-      "progressLabel": "{checked} of {total} documents ready",
+      "progressLabel": "Required documents: {checked} of {total} ready",
       "resetBtn": "Reset",
       "badgeReady": "Ready",
       "badgeRequired": "Required",
-      "badgeHelpful": "Helpful",
+      "badgeConditional": "Conditional Required",
+      "badgeChooseOne": "Choose 1 required",
+      "badgeHelpful": "Supporting (Optional)",
+      "badgeAfterOnline": "After online step",
+      "supportingHeading": "Supporting Documents (Optional — does not reduce readiness)",
       "docs": {
+        "homeDeathProofGroup": {
+          "title": "Home Death Proof (Choose any 1 required)",
+          "desc": "Checking either a burial/cremation receipt or local representative attestation satisfies this requirement."
+        },
         "ubrn": {
           "title": "Deceased Person's 17-Digit UBRN",
           "desc": "Required under Act 2004 to link the death record to the digitized birth record."
@@ -3166,8 +3248,41 @@
     },
     "ribbonRegion": "Accessibility control panel",
     "resetShort": "Reset",
-    "fabAria": "Toggle Accessibility menu (Alt+Shift+A). Drag to reposition anywhere on screen.",
+    "fabAria": "Toggle Accessibility menu (Alt+Shift+A). Drag or use Advanced Accessibility controls to reposition or hide.",
     "fabLabel": "Accessibility",
-    "fabDragHint": "Drag to move"
+    "fabDragHint": "Drag to move",
+    "quickSectionTitle": "Quick Accessibility",
+    "advancedSectionTitle": "Advanced Accessibility",
+    "advancedToggleShow": "Show options",
+    "advancedToggleHide": "Hide options",
+    "quickHighContrast": "High Contrast",
+    "easyBanglaToggle": "Easy Bangla",
+    "easyBanglaBannerText": "Easy Bangla mode is active — showing plain-language Bengali labels while preserving legal accuracy.",
+    "easyBanglaReturnBtn": "Return to standard language",
+    "fabControlsTitle": "Floating Button Position",
+    "fabDockBottomRight": "Bottom Right",
+    "fabDockLeft": "Left Edge",
+    "fabDockRight": "Right Edge",
+    "fabResetPos": "Reset Position",
+    "fabHideBtn": "Hide Floating Button",
+    "fabShowBtn": "Show Floating Button",
+    "fabPosResetDone": "Floating accessibility button returned to default position."
+  },
+  "servicePicker": {
+    "closeAria": "Close",
+    "birthLabel": "Birth Registration",
+    "deathLabel": "Death Registration",
+    "correction": {
+      "title": "Which record would you like to correct?",
+      "subtitle": "Select Birth Registration or Death Registration to open the matching correction form.",
+      "birthDesc": "Correct name, date of birth, parents' details, or address on a birth record.",
+      "deathDesc": "Correct name, date of death, place of death, or address on a death record."
+    },
+    "reprint": {
+      "title": "Which certificate would you like to reprint?",
+      "subtitle": "Select Birth Registration or Death Registration to request a duplicate copy.",
+      "birthDesc": "Request a replacement or bilingual duplicate copy of a birth certificate.",
+      "deathDesc": "Request a replacement or bilingual duplicate copy of a death certificate."
+    }
   }
 }

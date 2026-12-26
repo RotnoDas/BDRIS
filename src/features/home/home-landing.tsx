@@ -16,6 +16,10 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
+import {
+  ServiceTypePickerDialog,
+  type GenericServiceAction,
+} from '@/components/ui/service-type-picker';
 import type { Locale } from '@/i18n/config';
 import { GSAP_EASE, gsap, isFormalMotionReduced, useGSAP } from '@/lib/gsap';
 import { ApplicationPrepSection } from './application-prep-section';
@@ -26,7 +30,8 @@ import { AllServicesSection, HowItWorksSection } from './services-and-process';
 
 interface QuickTaskConfig {
   key: 'birthApply' | 'deathApply' | 'verify' | 'track' | 'correction' | 'reprint';
-  href: string;
+  href?: string;
+  pickerAction?: GenericServiceAction;
   icon: React.ComponentType<{ className?: string }>;
   featured?: boolean;
 }
@@ -36,14 +41,15 @@ const QUICK_TASKS: readonly QuickTaskConfig[] = [
   { key: 'deathApply', href: '/services/death/apply', icon: HeartHandshake },
   { key: 'verify', href: '/verify', icon: ShieldCheck, featured: true },
   { key: 'track', href: '/track', icon: FileSearch },
-  { key: 'correction', href: '/services/birth/correction', icon: FilePenLine },
-  { key: 'reprint', href: '/services/birth/reprint', icon: Printer },
+  { key: 'correction', pickerAction: 'correction', icon: FilePenLine },
+  { key: 'reprint', pickerAction: 'reprint', icon: Printer },
 ] as const;
 
 export function HomeLanding() {
   const locale = useLocale() as Locale;
   const t = useTranslations('home');
   const heroRef = React.useRef<HTMLElement>(null);
+  const [pickerAction, setPickerAction] = React.useState<GenericServiceAction | null>(null);
 
   // Formal GSAP Hero entrance timeline (keeps H1 visible for instant LCP, settles watermark & pillars)
   useGSAP(
@@ -111,25 +117,27 @@ export function HomeLanding() {
         className="nakshi-pattern-dark bg-brand-dark relative border-b-4 border-[#B8892B]/60 text-white [html[data-contrast=high]_&]:border-white"
       >
         <div className="bdris-container relative py-9 sm:py-13 lg:py-15">
-          <div className="grid items-center gap-7 md:grid-cols-[minmax(0,1.22fr)_minmax(0,0.78fr)] md:gap-6 lg:grid-cols-[minmax(0,1.14fr)_minmax(0,0.86fr)] lg:gap-8 xl:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)] xl:gap-10">
+          <div className="grid grid-cols-1 items-center gap-7 md:grid-cols-[minmax(0,1.22fr)_minmax(0,0.78fr)] md:gap-6 lg:grid-cols-[minmax(0,1.14fr)_minmax(0,0.86fr)] lg:gap-8 xl:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)] xl:gap-10">
             {/* Left Side: Modern Sovereign Editorial Stack (Balanced across Bangla & English) */}
-            <div className="relative z-20 space-y-5 sm:space-y-6">
+            <div className="relative z-20 min-w-0 max-w-full space-y-5 sm:space-y-6">
               {/* Elevated Sovereign Institutional Kicker Pill */}
-              <div data-hero-item="true">
-                <p className="inline-flex max-w-full items-center gap-2 rounded-full border border-[#E5C77B]/35 bg-[#002D22]/75 py-1 pr-3 pl-1.5 text-[11px] font-semibold tracking-wide text-[#F3DFA2] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] sm:gap-2.5 sm:py-1.5 sm:pr-4 sm:pl-2 sm:text-[13px] [html[data-contrast=high]_&]:border-white [html[data-contrast=high]_&]:text-white">
+              <div data-hero-item="true" className="min-w-0">
+                <p className="inline-flex max-w-full items-center gap-2 rounded-full border border-[#E5C77B]/35 bg-[#002D22]/75 py-1 pr-3 pl-1.5 text-[11px] font-semibold tracking-wide text-[#F3DFA2] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] sm:gap-2.5 sm:py-1.5 sm:pr-4 sm:pl-2 sm:text-[13px] [html[data-contrast=high]_&]:border-white [html[data-contrast=high]_&]:text-white [html[data-large-text=true]_&]:rounded-[12px] [html[data-large-text=true]_&]:py-1.5">
                   <span
                     aria-hidden="true"
                     className="flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-full bg-[#C82035]/20 ring-1 ring-[#C82035]/65 sm:h-5 sm:w-5"
                   >
                     <span className="bg-accent-red h-1.5 w-1.5 rounded-full sm:h-2 sm:w-2" />
                   </span>
-                  <span className="truncate">{t('hero.badge')}</span>
+                  <span className="min-w-0 truncate [html[data-large-text=true]_&]:whitespace-normal">
+                    {t('hero.badge')}
+                  </span>
                 </p>
               </div>
 
               {/* Commanding Editorial Headline & Calm Subtitle */}
-              <div data-hero-item="true" className="space-y-3">
-                <h1 className="font-serif text-[2rem] leading-[1.3] font-bold tracking-tight text-balance text-white sm:text-[2.625rem] lg:text-[2.9rem] xl:text-[3.05rem] [html[lang=en]_&]:text-[1.95rem] [html[lang=en]_&]:leading-[1.15] [html[lang=en]_&]:tracking-[-0.02em] sm:[html[lang=en]_&]:text-[2.5rem] lg:[html[lang=en]_&]:text-[2.75rem]">
+              <div data-hero-item="true" className="min-w-0 space-y-3">
+                <h1 className="font-serif text-[1.75rem] leading-[1.3] font-bold tracking-tight break-words text-balance text-white min-[360px]:text-[2rem] sm:text-[2.625rem] lg:text-[2.9rem] xl:text-[3.05rem] [html[lang=en]_&]:text-[1.75rem] [html[lang=en]_&]:leading-[1.16] [html[lang=en]_&]:tracking-[-0.02em] min-[360px]:[html[lang=en]_&]:text-[1.95rem] sm:[html[lang=en]_&]:text-[2.5rem] lg:[html[lang=en]_&]:text-[2.75rem] [html[data-large-text=true]_&]:text-[clamp(1.35rem,7vw,2.4rem)]">
                   {t('hero.title')}
                 </h1>
                 <p className="max-w-[60ch] text-[15.5px] leading-relaxed text-pretty text-white/90 sm:text-[17px]">
@@ -138,23 +146,23 @@ export function HomeLanding() {
               </div>
 
               {/* Modern Flagship Intelligent Service Search + Popular Pills */}
-              <div data-hero-item="true" className="pt-0.5">
+              <div data-hero-item="true" className="min-w-0 pt-0.5">
                 <HeroServiceSearch />
               </div>
 
               {/* Refined Primary & Secondary Action Row + Inline Track Action */}
               <div
                 data-hero-item="true"
-                className="flex flex-col gap-2.5 pt-1 sm:flex-row sm:flex-wrap sm:items-center sm:gap-2.5"
+                className="flex flex-col gap-2.5 pt-1 sm:flex-row sm:flex-wrap sm:items-center sm:gap-2.5 [html[data-large-text=true]_&]:flex-col [html[data-large-text=true]_&]:items-stretch"
               >
                 <Link
                   href="/services/birth/apply"
-                  className="group inline-flex min-h-[52px] items-center justify-center gap-2 rounded-[10px] bg-white px-4 py-2.5 text-[14.5px] font-bold whitespace-nowrap text-[#003E30] shadow-[0_10px_24px_-8px_rgba(0,20,14,0.58)] ring-1 ring-white/80 transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#EFF7F4] sm:px-4.5 sm:text-[15px] [html[data-contrast=high]_&]:bg-brand-primary [html[data-contrast=high]_&]:text-[#080D0B]"
+                  className="group inline-flex min-h-[52px] max-w-full items-center justify-center gap-2 rounded-[10px] bg-white px-4 py-2.5 text-center text-[14.5px] font-bold text-[#003E30] shadow-[0_10px_24px_-8px_rgba(0,20,14,0.58)] ring-1 ring-white/80 transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#EFF7F4] sm:px-4.5 sm:text-[15px] [html[data-contrast=high]_&]:bg-brand-primary [html[data-contrast=high]_&]:text-[#080D0B]"
                 >
                   <span className="bg-brand-tint text-brand-primary flex h-7 w-7 shrink-0 items-center justify-center rounded-full">
                     <Baby className="h-4 w-4" aria-hidden="true" />
                   </span>
-                  <span>{t('hero.primaryCta')}</span>
+                  <span className="min-w-0 break-words">{t('hero.primaryCta')}</span>
                   <ArrowRight
                     className="h-4 w-4 shrink-0 transition-transform duration-150 group-hover:translate-x-0.5"
                     aria-hidden="true"
@@ -163,17 +171,17 @@ export function HomeLanding() {
 
                 <Link
                   href="/verify"
-                  className="group inline-flex min-h-[52px] items-center justify-center gap-2 rounded-[10px] border border-[#E5C77B]/55 bg-[#002D22]/75 px-4 py-2.5 text-[14.5px] font-semibold whitespace-nowrap text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#E5C77B] hover:bg-[#00281E] sm:px-4.5 sm:text-[15px]"
+                  className="group inline-flex min-h-[52px] max-w-full items-center justify-center gap-2 rounded-[10px] border border-[#E5C77B]/55 bg-[#002D22]/75 px-4 py-2.5 text-center text-[14.5px] font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#E5C77B] hover:bg-[#00281E] sm:px-4.5 sm:text-[15px]"
                 >
                   <ShieldCheck className="h-[18px] w-[18px] shrink-0 text-[#E5C77B]" aria-hidden="true" />
-                  <span>{t('hero.secondaryCta')}</span>
+                  <span className="min-w-0 break-words">{t('hero.secondaryCta')}</span>
                 </Link>
 
                 <Link
                   href="/track"
-                  className="group inline-flex min-h-[44px] items-center justify-center gap-1.5 px-1.5 text-sm font-semibold whitespace-nowrap text-[#F3DFA2] underline-offset-4 transition-colors hover:text-white hover:underline [html[data-contrast=high]_&]:text-white"
+                  className="group inline-flex min-h-[44px] max-w-full items-center justify-center gap-1.5 px-1.5 text-center text-sm font-semibold text-[#F3DFA2] underline-offset-4 transition-colors hover:text-white hover:underline [html[data-contrast=high]_&]:text-white"
                 >
-                  <span>{t('hero.tertiaryCta')}</span>
+                  <span className="min-w-0 break-words">{t('hero.tertiaryCta')}</span>
                   <ArrowRight
                     className="h-4 w-4 shrink-0 transition-transform duration-150 group-hover:translate-x-0.5"
                     aria-hidden="true"
@@ -185,7 +193,7 @@ export function HomeLanding() {
             {/* Right Center (Desktop/Tablet) / Below Actions & Above Pillars (Mobile): Integrated Transparent Foreground Illustration */}
             <div
               aria-hidden="true"
-              className="pointer-events-none relative z-10 flex items-center justify-center select-none md:justify-end"
+              className="pointer-events-none relative z-10 flex min-w-0 items-center justify-center select-none md:justify-end"
             >
               <Image
                 data-hero-illustration="true"
@@ -195,13 +203,13 @@ export function HomeLanding() {
                 height={680}
                 priority
                 sizes="(min-width: 1280px) 600px, (min-width: 1024px) 46vw, (min-width: 768px) 38vw, 310px"
-                className="h-auto w-full max-w-[310px] object-contain opacity-[0.96] sm:max-w-[360px] md:max-w-[680px]"
+                className="h-auto w-full max-w-[280px] object-contain opacity-[0.96] min-[360px]:max-w-[310px] sm:max-w-[360px] md:max-w-[680px]"
               />
             </div>
           </div>
 
-          {/* Airy Sovereign Statutory Pillars Strip (Calm, Uncramped, GSAP Staggered) */}
-          <div className="mt-9 grid grid-cols-2 gap-x-6 gap-y-4 border-t border-white/15 pt-6 lg:mt-11 lg:grid-cols-4">
+          {/* Airy Sovereign Statutory Pillars Strip (Stacks cleanly at 320px and enlarged text) */}
+          <div className="mt-9 grid grid-cols-1 gap-x-6 gap-y-4 border-t border-white/15 pt-6 min-[360px]:grid-cols-2 lg:mt-11 lg:grid-cols-4 [html[data-large-text=true]_&]:grid-cols-1 sm:[html[data-large-text=true]_&]:grid-cols-2">
             {[
               { key: 'free45', icon: Receipt },
               { key: 'legal19', icon: FileCheck2 },
@@ -243,36 +251,63 @@ export function HomeLanding() {
         </div>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-3.5 lg:grid-cols-3 lg:gap-4">
-          {QUICK_TASKS.map(({ key, href, icon: Icon }) => (
-            <Link
-              key={key}
-              href={href}
-              className="group border-border-subtle bg-surface hover:border-brand-primary flex min-h-[112px] flex-col justify-between gap-3 rounded-[14px] border p-4 shadow-[var(--shadow-xs)] transition-[border-color,box-shadow,transform] duration-150 hover:-translate-y-0.5 hover:shadow-[var(--shadow-sm)] sm:p-4.5"
-            >
-              <div className="flex w-full items-center justify-between gap-2">
-                <span className="border-brand-tint-border bg-brand-tint text-brand-primary group-hover:border-brand-primary group-hover:bg-brand-primary group-hover:text-on-brand flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] border transition-colors duration-150">
-                  <Icon className="h-5 w-5" aria-hidden="true" />
-                </span>
-                <span className="border-brand-tint-border bg-brand-tint/60 text-brand-primary rounded-full border px-2.5 py-0.5 text-[11px] font-semibold">
-                  {t(`hero.tasks.${key}.meta`)}
-                </span>
-              </div>
+          {QUICK_TASKS.map(({ key, href, pickerAction: action, icon: Icon }) => {
+            const cardClass =
+              'group border-border-subtle bg-surface hover:border-brand-primary flex min-h-[112px] w-full cursor-pointer flex-col justify-between gap-3 rounded-[14px] border p-4 text-left shadow-[var(--shadow-xs)] transition-[border-color,box-shadow,transform] duration-150 hover:-translate-y-0.5 hover:shadow-[var(--shadow-sm)] sm:p-4.5';
+            const content = (
+              <>
+                <div className="flex w-full items-center justify-between gap-2">
+                  <span className="border-brand-tint-border bg-brand-tint text-brand-primary group-hover:border-brand-primary group-hover:bg-brand-primary group-hover:text-on-brand flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] border transition-colors duration-150">
+                    <Icon className="h-5 w-5" aria-hidden="true" />
+                  </span>
+                  <span className="border-brand-tint-border bg-brand-tint/60 text-brand-primary rounded-full border px-2.5 py-0.5 text-[11px] font-semibold">
+                    {t(`hero.tasks.${key}.meta`)}
+                  </span>
+                </div>
 
-              <div className="min-w-0 space-y-1">
-                <h3 className="text-text-primary group-hover:text-brand-primary flex items-center justify-between gap-2 text-[16px] leading-snug font-bold transition-colors sm:text-[18px]">
-                  <span>{t(`hero.tasks.${key}.title`)}</span>
-                  <ArrowRight
-                    className="text-brand-primary h-4 w-4 shrink-0 transition-transform duration-150 group-hover:translate-x-0.5"
-                    aria-hidden="true"
-                  />
-                </h3>
-                <p className="text-text-secondary line-clamp-2 text-xs leading-relaxed sm:text-sm">
-                  {t(`hero.tasks.${key}.desc`)}
-                </p>
-              </div>
-            </Link>
-          ))}
+                <div className="min-w-0 space-y-1">
+                  <h3 className="text-text-primary group-hover:text-brand-primary flex items-center justify-between gap-2 text-[16px] leading-snug font-bold transition-colors sm:text-[18px]">
+                    <span>{t(`hero.tasks.${key}.title`)}</span>
+                    <ArrowRight
+                      className="text-brand-primary h-4 w-4 shrink-0 transition-transform duration-150 group-hover:translate-x-0.5"
+                      aria-hidden="true"
+                    />
+                  </h3>
+                  <p className="text-text-secondary line-clamp-2 text-xs leading-relaxed sm:text-sm">
+                    {t(`hero.tasks.${key}.desc`)}
+                  </p>
+                </div>
+              </>
+            );
+
+            if (action) {
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  aria-haspopup="dialog"
+                  onClick={() => setPickerAction(action)}
+                  className={cardClass}
+                >
+                  {content}
+                </button>
+              );
+            }
+
+            return (
+              <Link key={key} href={href ?? '/services'} className={cardClass}>
+                {content}
+              </Link>
+            );
+          })}
         </div>
+
+        <ServiceTypePickerDialog
+          action={pickerAction}
+          onOpenChange={(open) => {
+            if (!open) setPickerAction(null);
+          }}
+        />
       </section>
 
       {/* 4. APPLICATION PREPARATION — Compact Interactive Document Checklist & Sample Fee Finder */}
