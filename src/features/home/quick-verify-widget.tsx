@@ -291,22 +291,38 @@ export function QuickVerifyWidget() {
 
   const trackOutcomeMeta: Record<
     Exclude<TrackOutcome, 'notFound'>,
-    { badgeVariant: StatusBadgeVariant; titleKey: string; descKey: string }
+    {
+      badgeVariant: StatusBadgeVariant;
+      titleKey: string;
+      descKey: string;
+      nextActionKey: string;
+      nextActionHref: string;
+      nextActionBtnKey: string;
+    }
   > = {
     ready: {
       badgeVariant: 'approved',
       titleKey: 'result.readyBannerTitle',
       descKey: 'result.readyBannerBody',
+      nextActionKey: 'trackNextActions.ready',
+      nextActionHref: '/print',
+      nextActionBtnKey: 'trackNextBtns.ready',
     },
     underReview: {
       badgeVariant: 'inReview',
       titleKey: 'result.reviewBannerTitle',
       descKey: 'result.reviewBannerBody',
+      nextActionKey: 'trackNextActions.underReview',
+      nextActionHref: '/track',
+      nextActionBtnKey: 'trackNextBtns.underReview',
     },
     awaitingFee: {
       badgeVariant: 'pending',
       titleKey: 'result.feeBannerTitle',
       descKey: 'result.feeBannerBody',
+      nextActionKey: 'trackNextActions.awaitingFee',
+      nextActionHref: '/pay',
+      nextActionBtnKey: 'trackNextBtns.awaitingFee',
     },
   };
 
@@ -324,22 +340,22 @@ export function QuickVerifyWidget() {
         : t('guideDescTrack');
 
   return (
-    <section aria-labelledby="quick-verify-heading" className="bdris-container py-8 md:py-10">
-      <div className="border-border-subtle bg-surface border-t-brand-primary min-w-0 rounded-[16px] border border-t-4 p-4 shadow-[var(--shadow-sm)] sm:p-6">
+    <section aria-labelledby="quick-verify-heading" className="bdris-container py-5 md:py-7">
+      <div className="border-border-subtle bg-surface border-t-brand-primary min-w-0 rounded-[16px] border border-t-4 p-3.5 shadow-[var(--shadow-sm)] sm:p-5">
         {/* Section Header + Three Accessible Service Tabs */}
-        <div className="border-border-subtle flex flex-col gap-4 border-b pb-5 lg:flex-row lg:items-end lg:justify-between">
-          <div className="space-y-1">
+        <div className="border-border-subtle flex flex-col gap-3 border-b pb-3.5 lg:flex-row lg:items-end lg:justify-between">
+          <div className="space-y-0.5">
             <span className="text-brand-secondary inline-flex items-center gap-1.5 text-xs font-bold tracking-wider uppercase">
               <ShieldCheck className="h-4 w-4" aria-hidden="true" />
               <span>{t('eyebrow')}</span>
             </span>
             <h2
               id="quick-verify-heading"
-              className="text-text-primary font-serif text-[23px] leading-[1.35] font-bold md:text-[30px] md:leading-[1.32]"
+              className="text-text-primary font-serif text-[22px] leading-[1.35] font-bold md:text-[28px] md:leading-[1.32]"
             >
               {t('title')}
             </h2>
-            <p className="text-text-secondary max-w-[66ch] text-sm leading-relaxed sm:text-base">
+            <p className="text-text-secondary max-w-[66ch] text-sm leading-relaxed sm:text-[15.5px]">
               {t('subtitle')}
             </p>
           </div>
@@ -391,23 +407,23 @@ export function QuickVerifyWidget() {
           id="verify-service-panel"
           role="tabpanel"
           aria-labelledby={`verify-tab-${activeTab}`}
-          className="mt-5 grid items-stretch gap-5 lg:grid-cols-12 lg:gap-6"
+          className="mt-4 grid items-stretch gap-4 lg:grid-cols-12 lg:gap-5"
         >
-          {/* Left on Desktop (5 cols), Second on Mobile: Illustration, Short Guidance & Privacy Notice */}
-          <div className="border-brand-tint-border bg-brand-tint/55 order-2 flex min-w-0 flex-col justify-between gap-4 rounded-[12px] border p-4 sm:p-5 lg:order-1 lg:col-span-5 [html[data-contrast=high]_&]:border-white [html[data-contrast=high]_&]:bg-[#122920]">
-            <div className="space-y-3">
-              <div className="hidden justify-start sm:flex">
+          {/* Left on Desktop (5 cols), Compact Privacy Bar on Mobile (< lg): Illustration, Short Guidance & Privacy Notice */}
+          <div className="border-brand-tint-border bg-brand-tint/55 order-2 flex min-w-0 flex-col justify-between gap-3 rounded-[12px] border p-3.5 sm:p-4 lg:order-1 lg:col-span-5 [html[data-contrast=high]_&]:border-white [html[data-contrast=high]_&]:bg-[#122920]">
+            <div className="hidden space-y-2.5 lg:block">
+              <div className="flex justify-start">
                 <VerificationCivicIllustration tab={activeTab} />
               </div>
 
               <div className="space-y-1">
-                <h3 className="text-text-primary text-base font-bold sm:text-lg">{guideTitle}</h3>
+                <h3 className="text-text-primary text-base font-bold">{guideTitle}</h3>
                 <p className="text-text-secondary text-sm leading-relaxed">{guideDesc}</p>
               </div>
             </div>
 
             {/* Privacy & Simulated Demo Reassurance */}
-            <div className="border-brand-tint-border bg-surface/90 space-y-2 rounded-[10px] border p-3.5 [html[data-contrast=high]_&]:border-white [html[data-contrast=high]_&]:bg-[#080D0B]">
+            <div className="border-brand-tint-border bg-surface/90 space-y-1.5 rounded-[10px] border p-3 [html[data-contrast=high]_&]:border-white [html[data-contrast=high]_&]:bg-[#080D0B]">
               <div className="text-brand-primary flex items-center gap-2 text-xs font-bold [html[data-contrast=high]_&]:text-white">
                 <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <span>{t('privacyTitle')}</span>
@@ -463,7 +479,7 @@ export function QuickVerifyWidget() {
                       id="home-track-dob"
                       name="home-track-dob"
                       label={t('dateLabelBirth')}
-                      hint=""
+                      hint={t('dateExampleHint')}
                       value={dateValue}
                       onChange={(next) => {
                         setDateValue(next);
@@ -563,7 +579,7 @@ export function QuickVerifyWidget() {
                         id="quick-verify-date"
                         name="quick-verify-date"
                         label={activeTab === 'birth' ? t('dateLabelBirth') : t('dateLabelDeath')}
-                        hint=""
+                        hint={t('dateExampleHint')}
                         value={dateValue}
                         onChange={(next) => {
                           setDateValue(next);
@@ -651,15 +667,21 @@ export function QuickVerifyWidget() {
                   />
                 ) : (
                   <div className="border-brand-tint-border bg-surface space-y-3 rounded-[10px] border p-4">
+                    {/* Distinct Current Status Row */}
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <StatusBadge
-                          variant={trackOutcomeMeta[result.outcome].badgeVariant}
-                          label={tTrack(trackOutcomeMeta[result.outcome].titleKey)}
-                        />
-                        <span className="border-border-subtle bg-surface-subtle text-text-secondary rounded-full border px-2 py-0.5 text-[11px] font-bold">
-                          {t('demoBadge')}
+                      <div className="space-y-1">
+                        <span className="text-text-secondary block text-[11px] font-bold tracking-wider uppercase">
+                          {t('trackCurrentStatusLabel')}
                         </span>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <StatusBadge
+                            variant={trackOutcomeMeta[result.outcome].badgeVariant}
+                            label={tTrack(trackOutcomeMeta[result.outcome].titleKey)}
+                          />
+                          <span className="border-border-subtle bg-surface-subtle text-text-secondary rounded-full border px-2 py-0.5 text-[11px] font-bold">
+                            {t('demoBadge')}
+                          </span>
+                        </div>
                       </div>
                       <Link
                         href="/track"
@@ -673,6 +695,24 @@ export function QuickVerifyWidget() {
                     <p className="text-text-secondary text-xs leading-relaxed sm:text-sm">
                       {tTrack(trackOutcomeMeta[result.outcome].descKey)}
                     </p>
+
+                    {/* Distinct "What to Do Now" Action Box */}
+                    <div className="border-brand-tint-border bg-brand-tint/45 flex flex-col gap-2.5 rounded-[8px] border p-3 sm:flex-row sm:items-center sm:justify-between">
+                      <div className="min-w-0 space-y-0.5">
+                        <span className="text-brand-primary block text-[11px] font-bold tracking-wider uppercase [html[data-contrast=high]_&]:text-white">
+                          {t('trackNextStepLabel')}
+                        </span>
+                        <p className="text-text-primary text-xs leading-snug font-semibold sm:text-sm">
+                          {t(trackOutcomeMeta[result.outcome].nextActionKey)}
+                        </p>
+                      </div>
+                      <Button asChild size="sm" className="min-h-[40px] shrink-0">
+                        <Link href={trackOutcomeMeta[result.outcome].nextActionHref}>
+                          <span>{t(trackOutcomeMeta[result.outcome].nextActionBtnKey)}</span>
+                          <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                        </Link>
+                      </Button>
+                    </div>
 
                     {/* Compact 5-Stage Visual Progress Strip */}
                     <ol className="grid grid-cols-2 gap-2 pt-1 min-[380px]:grid-cols-3 sm:grid-cols-5 [html[data-large-text=true]_&]:grid-cols-2">

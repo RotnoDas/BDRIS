@@ -1164,7 +1164,6 @@ export function AccessibilitySuite() {
 
   const showFloatingMiniBar = ttsStatus !== 'idle' && !a11yPanelOpen;
   const shouldShowFab = !a11yPanelOpen && !hideFloatingFab;
-  const isBirthServiceRoute = pathname === '/services/birth';
 
   const fabPresence = useAnimatedPresence(shouldShowFab);
   const ribbonPresence = useAnimatedPresence(a11yPanelOpen);
@@ -1506,10 +1505,7 @@ export function AccessibilitySuite() {
           data-a11y-ui="true"
           data-a11y-fab="true"
           className={cn(
-            'no-print fixed right-[12px] z-40 md:top-1/2 md:right-[16px] md:bottom-auto md:-translate-y-1/2',
-            isBirthServiceRoute
-              ? 'bottom-[calc(86px+env(safe-area-inset-bottom))]'
-              : 'bottom-[calc(16px+env(safe-area-inset-bottom))]',
+            'no-print fixed right-[12px] bottom-[calc(16px+env(safe-area-inset-bottom))] z-40 md:top-1/2 md:right-[16px] md:bottom-auto md:-translate-y-1/2',
             fabPresence.isExiting && 'pointer-events-none',
           )}
         >

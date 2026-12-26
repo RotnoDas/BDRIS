@@ -14,7 +14,6 @@ import { OfficialStrip } from './official-strip';
 import { SiteFooter } from './site-footer';
 import { SiteHeader } from './site-header';
 import { SkipLink } from './skip-link';
-import { UtilityBar } from './utility-bar';
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const [searchOpen, setSearchOpen] = React.useState(false);
@@ -27,7 +26,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <MastheadUpperVeil>
             <OfficialStrip />
             <OfflineNotice />
-            <UtilityBar />
           </MastheadUpperVeil>
           <SiteHeader onOpenSearch={() => setSearchOpen(true)} />
           <AccessibilitySuite />

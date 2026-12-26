@@ -75,7 +75,8 @@
     "demoInfoBody": "This is a front-end concept prototype built for a government innovation competition. All records, fees and numbers are fictitious sample data with no connection to live government servers.",
     "sealAlt": "Government Seal of the People's Republic of Bangladesh",
     "govName": "Government of the People's Republic of Bangladesh",
-    "agencyName": "Office of the Registrar General (BDR), Local Government Division"
+    "agencyName": "Office of the Registrar General (BDR), Local Government Division",
+    "prototypeTag": "Design Prototype"
   },
   "utilityBar": {
     "regionLabel": "Accessibility and language controls",
@@ -557,9 +558,53 @@
     "documentsHeading": "Required Documents Checklist",
     "feeHeading": "Government Fee (Sample)",
     "feeDisclaimer": "Sample data: fee values shown here are illustrative demo figures — always confirm against the official fees page.",
-    "applyCta": "Start birth registration",
+    "applyCta": "Apply now",
     "allFeesCta": "View full fee table",
     "abroadRangeFee": "0–45 days: {free} · 46+ days: {after45}",
+    "preview": {
+      "serviceLabel": "Service Type",
+      "services": {
+        "birth": "Birth Registration",
+        "death": "Death Registration"
+      },
+      "locationLabel": "Location",
+      "locations": {
+        "domestic": "Bangladesh",
+        "mission": "Overseas Mission"
+      },
+      "periodLabelBirth": "Registration Age Period",
+      "periodLabelDeath": "Time Since Death",
+      "periods": {
+        "0to45": "0–45 days",
+        "46dTo5y": "46d–5 years",
+        "over5y": "Over 5 years"
+      },
+      "verifiedFreeHeading": "Government Fee (Rules 2018)",
+      "officeHeading": "Designated Registrar Office",
+      "offices": {
+        "domestic": "Union Parishad, Pourashava, City Corporation, or Cantonment Board",
+        "mission": "Designated Bangladesh Embassy, High Commission, or Consulate"
+      },
+      "docsSummaryHeading": "Essential Documents Summary",
+      "docs": {
+        "b0to45_1": "Hospital/clinic birth attestation or EPI vaccination card",
+        "b0to45_2": "Parents' 17-digit online Birth Registration Numbers (UBRN) & NIDs",
+        "b0to45_3": "Birthplace or permanent address proof (holding tax or utility bill)",
+        "b46d_1": "EPI vaccination card, medical proof, or primary school attestation",
+        "b46d_2": "Parents' 17-digit online Birth Registration Certificates & NIDs",
+        "b46d_3": "Address proof document and applicable sample fee receipt",
+        "bOver5_1": "PSC/JSC/SSC certificate or registered MBBS physician age certificate",
+        "bOver5_2": "Parents' online UBRNs if born on/after 01/01/2001",
+        "bOver5_3": "Permanent address proof and printed online application sheet",
+        "abroad1": "Local hospital or municipal birth certificate from country of birth",
+        "abroad2": "Parents' valid Bangladeshi passports and 17-digit UBRNs",
+        "abroad3": "Proof of overseas residence (visa or residence permit)",
+        "death1": "Deceased's 17-digit Birth Registration Number (UBRN) & NID (if applicable)",
+        "death2": "Hospital death certificate, physician note, or local attestation",
+        "death3": "Informant's identity document and address proof"
+      },
+      "fullChecklistCta": "View Full Personalized Checklist"
+    },
     "brackets": {
       "age0to45": {
         "tab": "0–45 days",
@@ -604,13 +649,37 @@
     "hero": {
       "badge": "Office of the Registrar General · Unified Citizen Portal",
       "title": "Birth & Death Registration Services",
-      "subtitle": "Access birth and death registration services easily, quickly, and securely.",
-      "primaryCta": "Apply for Birth Registration",
+      "subtitle": "Apply for birth or death registration, request corrections, and verify certificates in one place.",
+      "primaryCta": "Birth Registration",
+      "deathCta": "Death Registration",
       "secondaryCta": "Verify Certificate",
       "searchAria": "Search citizen services",
       "searchLabel": "Search services, fees or guidelines",
-      "searchPlaceholder": "Search services or verify...",
+      "searchPlaceholder": "Which service are you looking for?",
       "searchResultsAria": "Suggested services and guides",
+      "situationsHeading": "Choose your current situation",
+      "situations": {
+        "newborn": {
+          "prompt": "My child was just born",
+          "action": "Newborn birth registration guide & free 0–45 days application"
+        },
+        "bereavement": {
+          "prompt": "A family member passed away",
+          "action": "Death registration service, required documents & online application"
+        },
+        "mistake": {
+          "prompt": "There is a mistake on my certificate",
+          "action": "Choose birth or death certificate information correction"
+        },
+        "lost": {
+          "prompt": "My certificate is lost or damaged",
+          "action": "Choose birth or death certificate reprint request"
+        },
+        "abroad": {
+          "prompt": "I am living abroad",
+          "action": "Guidance for Bangladesh Embassies & High Commissions overseas"
+        }
+      },
       "popularLabel": "Popular",
       "popular": {
         "birthNew": "New birth registration",
@@ -766,9 +835,9 @@
       "title": "Certificate Verification & Application Status",
       "subtitle": "Verify a birth or death certificate or check the current stage of your online application.",
       "tabsAria": "Certificate verification and application tracking tabs",
-      "tabBirth": "Verify Birth Certificate",
-      "tabDeath": "Verify Death Certificate",
-      "tabTrack": "Application Status",
+      "tabBirth": "Birth Certificate",
+      "tabDeath": "Death Certificate",
+      "tabTrack": "Track Application",
       "recordTypeLabel": "Certificate type",
       "birthOption": "Birth (UBRN)",
       "deathOption": "Death (UDRN)",
@@ -777,8 +846,21 @@
       "numberPlaceholder": "e.g. 20012691043201181",
       "numberPlaceholderDeath": "e.g. 20262691088412031",
       "digitCount": "{count}/17 digits",
-      "dateLabelBirth": "Date of birth (YYYY-MM-DD)",
-      "dateLabelDeath": "Date of death (YYYY-MM-DD)",
+      "dateLabelBirth": "Date of birth",
+      "dateLabelDeath": "Date of death",
+      "dateExampleHint": "Example: 14 May 2001 → 2001-05-14",
+      "trackCurrentStatusLabel": "Current Status",
+      "trackNextStepLabel": "What to Do Now",
+      "trackNextActions": {
+        "ready": "Your certificate is ready for collection. Bring the printed copy to your registrar office.",
+        "underReview": "Verification is underway at your local registrar office. Wait for SMS confirmation.",
+        "awaitingFee": "Complete the applicable government fee payment and submit the printed copy at your office."
+      },
+      "trackNextBtns": {
+        "ready": "Print Application",
+        "underReview": "View Full Tracking",
+        "awaitingFee": "Pay Fee (Demo)"
+      },
       "appTypeLabel": "Application type",
       "appIdLabel": "Application ID",
       "appIdPlaceholder": "e.g. BDR-2026-0041",
@@ -825,16 +907,16 @@
       "guideLink": "Read detailed application guidelines",
       "steps": {
         "select": {
-          "title": "Select a Service",
-          "desc": "Choose the service you need and review applicable guidelines."
+          "title": "Prepare Required Documents",
+          "desc": "Gather the required supporting proofs based on age and registrar office."
         },
         "apply": {
-          "title": "Complete Your Application",
-          "desc": "Submit your application with accurate information and required documents."
+          "title": "Apply Online",
+          "desc": "Complete the online form accurately, verify via OTP, and print your application."
         },
         "collect": {
           "title": "Collect Your Certificate",
-          "desc": "After verification and approval, collect your certificate as instructed."
+          "desc": "After office document verification, applicable fee payment, and approval, collect your certificate."
         }
       }
     },
@@ -947,8 +1029,13 @@
         },
         "q5": {
           "q": "How can I check my application status?",
-          "a": "Use the Application Status tab above or the dedicated tracking page with your application type, application ID, and date of birth — no login required.",
+          "a": "Use the Track Application tab above or the dedicated tracking page with your application type, application ID, and date of birth — no login required.",
           "linkLabel": "Open application tracking page"
+        },
+        "q6": {
+          "q": "What information and documents are required for death registration?",
+          "a": "You need the deceased's 17-digit online Birth Registration Number (UBRN), medical or local death attestation, and the informant's identity document. Registration within 45 days of death is free.",
+          "linkLabel": "View death registration service & guide"
         }
       }
     },
@@ -2571,10 +2658,10 @@
   "birthService": {
     "breadcrumbLabel": "Birth Registration",
     "hero": {
-      "eyebrow": "Office of the Registrar General · Citizen Service Guide (Concept)",
+      "eyebrow": "Office of the Registrar General · Citizen Service Guide",
       "title": "Birth Registration Service",
-      "subtitle": "Birth registration is the legal foundation of citizen identity. Review your personalized document checklist, sample fees, and step-by-step process before starting your online application.",
-      "primaryCta": "Apply for New Birth Registration",
+      "subtitle": "Easily find your required documents, applicable fee, and application process based on your age, place of birth, and office.",
+      "primaryCta": "Start Application",
       "secondaryCta": "Check My Documents",
       "legalNote": "Recognized across 19 essential services including Passport, School Admission & NID · Birth and Death Registration Act, 2004 (Section 18)",
       "glanceTitle": "Birth Registration at a Glance",
@@ -2598,9 +2685,28 @@
         "section18": "Processed across 5,528+ local offices and Bangladesh missions abroad"
       }
     },
+    "overviewTiles": {
+      "regionAria": "Four key birth registration facts",
+      "fee": {
+        "label": "Applicable Government Fee",
+        "value": "Free within 0–45 days (46+ days sample fee)"
+      },
+      "formTime": {
+        "label": "Online Form Time",
+        "value": "About 10 minutes (drafts save locally)"
+      },
+      "office": {
+        "label": "Designated Office",
+        "value": "UP / Pourashava / City Corp / Mission"
+      },
+      "collection": {
+        "label": "Certificate Collection",
+        "value": "At your registrar office after approval"
+      }
+    },
     "overview": {
-      "eyebrow": "Service Overview",
-      "title": "Six Key Things to Know Before Applying",
+      "eyebrow": "Detailed Service Information",
+      "title": "Detailed Registration Rules & Guidance",
       "subtitle": "Clear, plain-language guidance on eligibility, documents, sample fees, and certificate collection.",
       "demoInlineNote": "Illustrative demo information — confirm final fees and timelines with your local registrar office.",
       "items": {
@@ -2631,13 +2737,41 @@
       }
     },
     "guide": {
-      "eyebrow": "Interactive Readiness Tool",
-      "title": "Smart Eligibility & Document Guide",
-      "subtitle": "Select the four options below to see your tailored sample document checklist and applicable demo fee. Check off documents you already have ready — saved locally in your browser.",
-      "qAge": "What is the person's age group?",
+      "eyebrow": "Personalized Registration Assistant",
+      "title": "What Do You Need for Birth Registration?",
+      "subtitle": "Answer four simple questions to find your required documents, applicable fee, and next step.",
+      "qAge": "How old is the person being registered?",
       "qBirthPlace": "Where did the birth take place?",
       "qRelation": "Who is submitting the application?",
-      "qLocation": "Which registration office will you apply through?",
+      "qLocation": "Which office will you apply through?",
+      "locationDistinctionNote": "Place of birth and application office can differ — for example, a person born abroad may apply at a Bangladesh mission or via their permanent address in Bangladesh.",
+      "abroadBirthplaceUnavailable": "Choose Permanent Address or Mission for births abroad",
+      "mobileStepProgress": "Question {current} of {total}",
+      "mobileSteps": {
+        "stepAge": "Age",
+        "stepPlace": "Birthplace",
+        "stepRelation": "Applicant",
+        "stepLocation": "Office"
+      },
+      "mobilePrevBtn": "Previous",
+      "mobileNextBtn": "Next",
+      "mobileViewChecklistBtn": "View Checklist",
+      "categories": {
+        "required": "Required Documents",
+        "alternative": "Any One Accepted Document",
+        "conditional": "Conditionally Required",
+        "supporting": "Supporting Documents",
+        "postSubmission": "Required After Online Submission"
+      },
+      "remainingCount": "{count} required remaining",
+      "allReadyHeadline": "All your required documents are ready.",
+      "remainingHeadline": "{count} required preparation item(s) still remaining",
+      "printChecklistBtn": "Print Checklist",
+      "downloadChecklistBtn": "Download Checklist",
+      "printShortBtn": "Print",
+      "downloadShortBtn": "Download",
+      "startOverBtn": "Start Over",
+      "resetAllAnnouncement": "All selections and checklist items have been reset to defaults.",
       "age": {
         "0to45": "0–45 days",
         "46dTo5y": "46 days–5 years",
@@ -2809,11 +2943,11 @@
       "subtitle": "Jump directly to status tracking, corrections, reprints, verification, or printing.",
       "items": {
         "track": {
-          "title": "Application Status",
+          "title": "Track Application",
           "desc": "Track live review milestones with your Application ID — no login required"
         },
         "correction": {
-          "title": "Birth Record Correction",
+          "title": "Information Correction",
           "desc": "Guided request to correct name, date of birth, parent, or address records"
         },
         "reprint": {
@@ -2860,14 +2994,21 @@
     },
     "summary": {
       "ariaLabel": "Personalized birth registration service summary",
-      "eyebrow": "Live Service Summary",
+      "eyebrow": "Actionable Live Summary",
       "title": "Based on your selections",
       "ageLabel": "Age group",
+      "birthPlaceLabel": "Place of birth",
+      "applicantLabel": "Applicant",
       "locationLabel": "Registration office",
-      "feeLabel": "Sample fee",
-      "officeLabel": "Designated office",
+      "feeLabel": "Applicable fee",
+      "officeLabel": "Registration office type",
+      "mandatoryDocsLabel": "Required documents",
       "timeLabel": "Sample timeline",
-      "docsProgressLabel": "Document readiness",
+      "docsProgressLabel": "Readiness progress",
+      "nextActionLabel": "What to do now",
+      "nextActionReady": "All your required documents are ready. You may now start your online application (final verification and approval rest with the registrar).",
+      "nextActionRemaining": "Gather and check off the remaining {count} required item(s) before starting your online application.",
+      "liveAnnouncement": "Summary updated: applicable fee {fee}, {count} mandatory requirements.",
       "officeType": {
         "domestic": "Union Parishad / Pourashava / City Corp.",
         "mission": "Bangladesh Embassy / High Commission"
@@ -2881,6 +3022,10 @@
       "demoNote": "Shown fees and timelines are illustrative demo data. No personal information is transmitted to external servers.",
       "helpTitle": "Need assistance?",
       "helpDesc": "Call helpline 333 (telephone & abroad: +880 9666789333) or visit your local registrar office for support."
+    },
+    "printSheet": {
+      "title": "Birth Registration — Personalized Document Checklist",
+      "noPersonalDataNote": "Pre-application preparation guide · No personal identifiers included (Design Prototype)"
     },
     "mobileDock": {
       "ariaLabel": "Quick birth registration application bar",

@@ -77,11 +77,12 @@ const IMPORTANT_RESOURCES = [
 ] as const;
 
 const HOME_FAQ_ITEMS: readonly {
-  key: 'q1' | 'q2' | 'q3' | 'q4' | 'q5';
+  key: 'q1' | 'q6' | 'q2' | 'q3' | 'q4' | 'q5';
   href?: string;
   pickerAction?: GenericServiceAction;
 }[] = [
   { key: 'q1', href: '/services/birth' },
+  { key: 'q6', href: '/services/death' },
   { key: 'q2', href: '/guides/fees-documents' },
   { key: 'q3', pickerAction: 'correction' },
   { key: 'q4', pickerAction: 'reprint' },
@@ -108,13 +109,13 @@ export function NoticesAndResourcesSection() {
   return (
     <section
       aria-labelledby="notices-heading"
-      className="bdris-container py-8 md:py-10"
+      className="bdris-container py-5 md:py-7"
     >
-      <div className="grid items-start gap-6 lg:grid-cols-12 lg:gap-8">
+      <div className="grid items-start gap-5 lg:grid-cols-12 lg:gap-7">
         {/* Left Column (~60% / 7 cols): Latest Notices (each opens accessible detail dialog) */}
-        <div className="min-w-0 space-y-4 lg:col-span-7">
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            <div className="space-y-1">
+        <div className="min-w-0 space-y-3.5 lg:col-span-7">
+          <div className="flex flex-wrap items-end justify-between gap-2.5">
+            <div className="space-y-0.5">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-brand-secondary inline-flex items-center gap-1.5 text-xs font-bold tracking-wider uppercase">
                   <Bell className="h-3.5 w-3.5" aria-hidden="true" />
@@ -126,7 +127,7 @@ export function NoticesAndResourcesSection() {
               </div>
               <h2
                 id="notices-heading"
-                className="text-text-primary font-serif text-[24px] leading-[1.35] font-bold md:text-[30px] md:leading-[1.32]"
+                className="text-text-primary font-serif text-[22px] leading-[1.35] font-bold md:text-[28px] md:leading-[1.32]"
               >
                 {tNotices('latestTitle')}
               </h2>
@@ -181,13 +182,13 @@ export function NoticesAndResourcesSection() {
         </div>
 
         {/* Right Column (~40% / 5 cols): Important Information & Guides */}
-        <div className="min-w-0 space-y-4 lg:col-span-5">
-          <div className="space-y-1">
+        <div className="min-w-0 space-y-3.5 lg:col-span-5">
+          <div className="space-y-0.5">
             <span className="text-brand-secondary inline-flex items-center gap-1.5 text-xs font-bold tracking-wider uppercase">
               <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{tRes('eyebrow')}</span>
             </span>
-            <h2 className="text-text-primary font-serif text-[24px] leading-[1.35] font-bold md:text-[30px] md:leading-[1.32]">
+            <h2 className="text-text-primary font-serif text-[22px] leading-[1.35] font-bold md:text-[28px] md:leading-[1.32]">
               {tRes('title')}
             </h2>
           </div>
@@ -197,7 +198,7 @@ export function NoticesAndResourcesSection() {
               <Link
                 key={key}
                 href={href}
-                className="group hover:bg-brand-tint/35 flex min-h-[54px] items-center gap-3.5 px-4 py-2.5 transition-colors sm:px-5"
+                className="group hover:bg-brand-tint/35 flex min-h-[48px] items-center gap-3 px-4 py-2 transition-colors sm:px-4.5"
               >
                 <span className="border-brand-tint-border bg-brand-tint/70 text-brand-primary group-hover:bg-brand-primary group-hover:text-on-brand flex h-9 w-9 shrink-0 items-center justify-center rounded-[9px] border transition-colors">
                   <Icon className="h-4 w-4" aria-hidden="true" />
@@ -206,7 +207,7 @@ export function NoticesAndResourcesSection() {
                   <span className="text-text-primary group-hover:text-brand-primary block text-sm font-bold transition-colors sm:text-[15px]">
                     {tRes(`items.${key}.title`)}
                   </span>
-                  <span className="text-text-secondary line-clamp-1 block text-xs">
+                  <span className="text-text-secondary hidden line-clamp-1 text-xs sm:block">
                     {tRes(`items.${key}.desc`)}
                   </span>
                 </div>
@@ -325,20 +326,20 @@ export function FaqAndSupportSection() {
   return (
     <section
       aria-labelledby="faq-heading"
-      className="border-border-subtle bg-surface border-t py-8 md:py-10"
+      className="border-border-subtle bg-surface border-t py-5 md:py-7"
     >
-      <div className="bdris-container space-y-7">
-        {/* 3. FREQUENTLY ASKED QUESTIONS (Max 5 Useful Questions) */}
-        <div className="space-y-4">
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <div className="space-y-1">
+      <div className="bdris-container space-y-5">
+        {/* 3. FREQUENTLY ASKED QUESTIONS (6 Core Citizen Topics) */}
+        <div className="space-y-3.5">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div className="space-y-0.5">
               <span className="text-brand-secondary inline-flex items-center gap-1.5 text-xs font-bold tracking-wider uppercase">
                 <HelpCircle className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>{tFaq('eyebrow')}</span>
               </span>
               <h2
                 id="faq-heading"
-                className="text-text-primary font-serif text-[24px] leading-[1.38] font-bold md:text-[30px] md:leading-[1.34]"
+                className="text-text-primary font-serif text-[22px] leading-[1.35] font-bold md:text-[28px] md:leading-[1.32]"
               >
                 {tFaq('title')}
               </h2>
@@ -353,14 +354,14 @@ export function FaqAndSupportSection() {
             </Link>
           </div>
 
-          <div className="border-border-subtle bg-canvas/50 rounded-[14px] border px-5 py-2 sm:px-6">
-            <Accordion type="single" collapsible defaultValue="q1">
+          <div className="border-border-subtle bg-canvas/50 rounded-[14px] border px-4 py-1 sm:px-5">
+            <Accordion type="single" collapsible>
               {HOME_FAQ_ITEMS.map(({ key, href, pickerAction: action }) => (
                 <AccordionItem key={key} value={key}>
-                  <AccordionTrigger className="py-3.5 text-left text-[15px] font-bold sm:text-base">
+                  <AccordionTrigger className="py-3 text-left text-[15px] font-bold sm:text-base">
                     {tFaq(`items.${key}.q`)}
                   </AccordionTrigger>
-                  <AccordionContent className="pb-3.5">
+                  <AccordionContent className="pb-3">
                     <div className="space-y-2.5 text-sm leading-relaxed">
                       <p className="text-text-secondary">{tFaq(`items.${key}.a`)}</p>
                       {action ? (
@@ -393,7 +394,7 @@ export function FaqAndSupportSection() {
         {/* 4. COMPACT DARK EMERALD CITIZEN SUPPORT BANNER */}
         <div
           aria-labelledby="citizen-support-heading"
-          className="nakshi-pattern-dark bg-brand-dark rounded-[16px] border border-[#E5C77B]/35 px-5 py-6 text-white shadow-[var(--shadow-sm)] sm:px-7 sm:py-7 [html[data-contrast=high]_&]:border-2 [html[data-contrast=high]_&]:border-white"
+          className="nakshi-pattern-dark bg-brand-dark rounded-[16px] border border-[#E5C77B]/35 px-4 py-5 text-white shadow-[var(--shadow-sm)] sm:px-6 sm:py-5 [html[data-contrast=high]_&]:border-2 [html[data-contrast=high]_&]:border-white"
         >
           <div className="grid items-center gap-6 lg:grid-cols-12">
             <div className="space-y-1.5 lg:col-span-4">
@@ -408,11 +409,11 @@ export function FaqAndSupportSection() {
               </p>
             </div>
 
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 [html[data-large-text=true]_&]:grid-cols-1 lg:col-span-8">
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3 [html[data-large-text=true]_&]:grid-cols-1 lg:col-span-8">
               {/* Mobile-usable tel:333 Helpline Action */}
               <a
                 href="tel:333"
-                className="group flex min-h-[70px] items-center gap-3 rounded-[12px] border border-white/20 bg-[#002E23]/75 px-3.5 py-3 transition-all duration-150 hover:border-[#E5C77B]/80 hover:bg-[#00281E]"
+                className="group flex min-h-[54px] items-center gap-3 rounded-[12px] border border-white/20 bg-[#002E23]/75 px-3.5 py-2.5 transition-all duration-150 hover:border-[#E5C77B]/80 hover:bg-[#00281E] sm:min-h-[64px]"
               >
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[9px] border border-[#E5C77B]/40 bg-white/10 text-[#E5C77B]">
                   <Phone className="h-4 w-4" aria-hidden="true" />
@@ -433,7 +434,7 @@ export function FaqAndSupportSection() {
 
               <Link
                 href="/help"
-                className="group flex min-h-[70px] items-center gap-3 rounded-[12px] border border-white/20 bg-[#002E23]/75 px-3.5 py-3 transition-all duration-150 hover:border-[#E5C77B]/80 hover:bg-[#00281E]"
+                className="group flex min-h-[54px] items-center gap-3 rounded-[12px] border border-white/20 bg-[#002E23]/75 px-3.5 py-2.5 transition-all duration-150 hover:border-[#E5C77B]/80 hover:bg-[#00281E] sm:min-h-[64px]"
               >
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[9px] border border-[#E5C77B]/40 bg-white/10 text-[#E5C77B]">
                   <Headphones className="h-4 w-4" aria-hidden="true" />
@@ -454,7 +455,7 @@ export function FaqAndSupportSection() {
 
               <Link
                 href="/help#office-finder"
-                className="group flex min-h-[70px] items-center gap-3 rounded-[12px] border border-white/20 bg-[#002E23]/75 px-3.5 py-3 transition-all duration-150 hover:border-[#E5C77B]/80 hover:bg-[#00281E]"
+                className="group flex min-h-[54px] items-center gap-3 rounded-[12px] border border-white/20 bg-[#002E23]/75 px-3.5 py-2.5 transition-all duration-150 hover:border-[#E5C77B]/80 hover:bg-[#00281E] sm:min-h-[64px]"
               >
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[9px] border border-[#E5C77B]/40 bg-white/10 text-[#E5C77B]">
                   <Building2 className="h-4 w-4" aria-hidden="true" />

@@ -39,10 +39,16 @@ import {
   ScrollProgressHairline,
   useAnimatedPresence,
 } from '@/components/ui/sovereign-motion';
-import { usePreferences } from '@/features/accessibility/preferences-provider';
+import {
+  DEFAULT_FONT_PX,
+  MAX_FONT_PX,
+  MIN_FONT_PX,
+  usePreferences,
+} from '@/features/accessibility/preferences-provider';
+import { UniversalAccessIcon } from '@/features/accessibility/universal-access-icon';
 import { cn } from '@/lib/cn';
 import { useDemoSession } from '@/lib/demo-auth';
-import { formatNumber } from '@/lib/format';
+import { formatDigits, formatNumber } from '@/lib/format';
 import { GSAP_EASE, gsap, isFormalMotionReduced, useGSAP } from '@/lib/gsap';
 import {
   PRIMARY_NAV_ITEMS,
@@ -118,7 +124,18 @@ export function SiteHeader({ onOpenSearch }: SiteHeaderProps) {
   const router = useRouter();
   const t = useTranslations();
   const session = useDemoSession();
-  const { locale, reduceMotion, fontSizePx } = usePreferences();
+  const {
+    locale,
+    reduceMotion,
+    fontSizePx,
+    fontSizePercent,
+    decreaseTextScale,
+    resetTextScale,
+    increaseTextScale,
+    activeA11yCount,
+    a11yPanelOpen,
+    setA11yPanelOpen,
+  } = usePreferences();
 
   const [megaOpen, setMegaOpen] = React.useState(false);
   const [megaTab, setMegaTab] = React.useState<MegaCategoryTab>('all');
@@ -747,6 +764,50 @@ export function SiteHeader({ onOpenSearch }: SiteHeaderProps) {
           </Link>
 
           <div className="flex max-w-full shrink-0 flex-wrap items-center gap-1.5 sm:gap-2">
+            {/* Desktop Quick Text Size (merged cleanly into the ~72px portal brand bar) */}
+            <div
+              className="hidden items-center gap-1 xl:inline-flex"
+              role="group"
+              aria-label={t('utilityBar.textSizeLabel')}
+            >
+              <button
+                type="button"
+                onClick={decreaseTextScale}
+                disabled={fontSizePx <= MIN_FONT_PX}
+                className="border-border-subtle bg-canvas text-text-primary hover:border-brand-primary inline-flex min-h-[34px] min-w-[34px] cursor-pointer items-center justify-center rounded-[6px] border px-2 text-xs font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-45"
+              >
+                <span aria-hidden="true">{t('utilityBar.textDecrease')}</span>
+                <span className="sr-only">{t('utilityBar.textDecreaseAria')}</span>
+              </button>
+              <button
+                type="button"
+                onClick={resetTextScale}
+                aria-pressed={fontSizePx === DEFAULT_FONT_PX}
+                className={cn(
+                  'inline-flex min-h-[34px] min-w-[40px] cursor-pointer items-center justify-center rounded-[6px] border px-2 text-xs font-bold tabular-nums transition-colors',
+                  fontSizePx === DEFAULT_FONT_PX
+                    ? 'border-brand-primary bg-brand-tint text-brand-primary'
+                    : 'border-brand-primary/45 bg-brand-tint/60 text-brand-primary hover:border-brand-primary',
+                )}
+              >
+                <span aria-hidden="true">
+                  {fontSizePx === DEFAULT_FONT_PX
+                    ? t('utilityBar.textReset')
+                    : formatDigits(fontSizePercent, locale)}
+                </span>
+                <span className="sr-only">{t('utilityBar.textResetAria')}</span>
+              </button>
+              <button
+                type="button"
+                onClick={increaseTextScale}
+                disabled={fontSizePx >= MAX_FONT_PX}
+                className="border-border-subtle bg-canvas text-text-primary hover:border-brand-primary inline-flex min-h-[34px] min-w-[34px] cursor-pointer items-center justify-center rounded-[6px] border px-2 text-xs font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-45"
+              >
+                <span aria-hidden="true">{t('utilityBar.textIncrease')}</span>
+                <span className="sr-only">{t('utilityBar.textIncreaseAria')}</span>
+              </button>
+            </div>
+
             {/* Desktop Official 333 Helpline Card */}
             <Link
               href="/help"
@@ -765,14 +826,45 @@ export function SiteHeader({ onOpenSearch }: SiteHeaderProps) {
               </span>
             </Link>
 
+            {/* Mobile Header Accessibility Trigger (< md — guarantees header a11y access even if FAB is hidden) */}
+            <button
+              type="button"
+              data-a11y-trigger="utility"
+              onClick={() => setA11yPanelOpen(!a11yPanelOpen)}
+              aria-expanded={a11yPanelOpen}
+              aria-controls="bdris-a11y-ribbon"
+              aria-label={t('utilityBar.accessibilityShort')}
+              className={cn(
+                'relative inline-flex min-h-[42px] min-w-[42px] cursor-pointer items-center justify-center rounded-[var(--radius-sm)] border transition-colors md:hidden',
+                a11yPanelOpen
+                  ? 'border-brand-primary bg-brand-primary text-on-brand'
+                  : activeA11yCount > 0
+                    ? 'border-brand-primary bg-brand-tint text-brand-primary'
+                    : 'border-border-subtle bg-canvas text-brand-primary hover:border-brand-primary',
+              )}
+            >
+              <UniversalAccessIcon
+                variant={a11yPanelOpen ? 'inverted' : 'filled'}
+                className="h-6 w-6"
+              />
+              {activeA11yCount > 0 ? (
+                <span
+                  aria-hidden="true"
+                  className="bg-accent-gold-soft text-brand-dark absolute -top-1 -right-1 flex h-4 min-w-[16px] items-center justify-center rounded-full px-1 text-[10px] font-bold tabular-nums"
+                >
+                  {formatNumber(activeA11yCount, locale)}
+                </span>
+              ) : null}
+            </button>
+
             {/* Mobile & Tablet Search icon (< lg) */}
             <button
               type="button"
               onClick={onOpenSearch}
               aria-label={t('header.searchButtonAria')}
-              className="border-border-subtle bg-canvas text-text-primary hover:border-brand-primary inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-[var(--radius-sm)] border transition-colors lg:hidden"
+              className="border-border-subtle bg-canvas text-text-primary hover:border-brand-primary inline-flex min-h-[42px] min-w-[42px] cursor-pointer items-center justify-center rounded-[var(--radius-sm)] border transition-colors lg:hidden"
             >
-              <Search className="h-5 w-5" aria-hidden="true" />
+              <Search className="h-4.5 w-4.5" aria-hidden="true" />
             </button>
 
             {/* Mobile Navigation Drawer */}
@@ -781,9 +873,9 @@ export function SiteHeader({ onOpenSearch }: SiteHeaderProps) {
                 <button
                   type="button"
                   aria-label={t('common.openMenu')}
-                  className="border-brand-primary bg-brand-tint text-brand-primary hover:bg-brand-tint-border/50 inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-[var(--radius-sm)] border-[1.5px] px-3 text-sm font-bold transition-colors lg:hidden"
+                  className="border-brand-primary bg-brand-tint text-brand-primary hover:bg-brand-tint-border/50 inline-flex min-h-[42px] cursor-pointer items-center gap-1.5 rounded-[var(--radius-sm)] border-[1.5px] px-2.5 text-sm font-bold transition-colors sm:px-3 lg:hidden"
                 >
-                  <Menu className="h-5 w-5" aria-hidden="true" />
+                  <Menu className="h-4.5 w-4.5" aria-hidden="true" />
                   <span>{t('header.menuLabel')}</span>
                 </button>
               </DialogPrimitive.Trigger>
@@ -936,12 +1028,26 @@ export function SiteHeader({ onOpenSearch }: SiteHeaderProps) {
                     </ul>
                   </nav>
 
-                  {/* Drawer Footer Account CTA */}
-                  <div className="border-border-subtle bg-surface-subtle/60 border-t p-4">
+                  {/* Drawer Footer: Helpline + Accessibility + Account CTA */}
+                  <div className="border-border-subtle bg-surface-subtle/60 space-y-2.5 border-t p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <a
+                        href="tel:333"
+                        className="text-brand-primary inline-flex min-h-[36px] items-center gap-1.5 font-bold hover:underline"
+                      >
+                        <Phone className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        <span>
+                          {t('header.helplineLabel')}: {t('header.helplineNumber')}
+                        </span>
+                      </a>
+                      <span className="border-border-subtle bg-surface text-text-secondary rounded-full border px-2 py-0.5 text-[10.5px] font-semibold">
+                        {t('officialStrip.prototypeTag')}
+                      </span>
+                    </div>
                     <Link
                       href={session ? '/dashboard' : '/login'}
                       onClick={() => setMobileOpen(false)}
-                      className="bg-brand-primary text-on-brand hover:bg-brand-dark flex min-h-[46px] w-full items-center justify-center gap-2 rounded-[var(--radius-sm)] px-4 text-sm font-bold transition-colors"
+                      className="bg-brand-primary text-on-brand hover:bg-brand-dark flex min-h-[44px] w-full items-center justify-center gap-2 rounded-[var(--radius-sm)] px-4 text-sm font-bold transition-colors"
                     >
                       {session ? (
                         <LayoutDashboard className="h-4 w-4" aria-hidden="true" />

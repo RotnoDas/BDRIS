@@ -12,8 +12,10 @@ import {
   FilePenLine,
   FileSearch,
   FileText,
+  Globe2,
   HeartHandshake,
   HelpCircle,
+  Printer,
   Search,
   ShieldCheck,
   Sparkles,
@@ -30,7 +32,7 @@ import { runSmartSearch } from '@/features/search/smart-search';
 import { cn } from '@/lib/cn';
 
 const POPULAR_CHIPS: readonly {
-  key: 'free45Days' | 'correction' | 'trackStatus' | 'deathReg';
+  key: 'free45Days' | 'correction' | 'trackStatus';
   href?: string;
   pickerAction?: GenericServiceAction;
   icon: React.ComponentType<{ className?: string }>;
@@ -38,7 +40,19 @@ const POPULAR_CHIPS: readonly {
   { key: 'free45Days', href: '/guides/fees-documents', icon: Sparkles },
   { key: 'correction', pickerAction: 'correction', icon: FilePenLine },
   { key: 'trackStatus', href: '/track', icon: Activity },
-  { key: 'deathReg', href: '/services/death', icon: HeartHandshake },
+] as const;
+
+const CITIZEN_SITUATIONS: readonly {
+  key: 'newborn' | 'bereavement' | 'mistake' | 'lost' | 'abroad';
+  href?: string;
+  pickerAction?: GenericServiceAction;
+  icon: React.ComponentType<{ className?: string }>;
+}[] = [
+  { key: 'newborn', href: '/services/birth?age=0to45#eligibility-guide', icon: Baby },
+  { key: 'bereavement', href: '/services/death', icon: HeartHandshake },
+  { key: 'mistake', pickerAction: 'correction', icon: FilePenLine },
+  { key: 'lost', pickerAction: 'reprint', icon: Printer },
+  { key: 'abroad', href: '/services/birth?loc=mission#eligibility-guide', icon: Globe2 },
 ] as const;
 
 function getResultIcon(entry: SearchEntry): React.ComponentType<{ className?: string }> {
@@ -93,8 +107,25 @@ export function HeroServiceSearch() {
     router.push(href);
   };
 
+  const isShowingSituations = open && query.trim().length === 0;
+  const activeOptionCount = isShowingSituations ? CITIZEN_SITUATIONS.length : results.length;
+
+  const activateSituation = (sit: (typeof CITIZEN_SITUATIONS)[number]) => {
+    setOpen(false);
+    if (sit.pickerAction) {
+      setPickerAction(sit.pickerAction);
+    } else if (sit.href) {
+      router.push(sit.href);
+    }
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (isShowingSituations) {
+      const targetSit = CITIZEN_SITUATIONS[activeIndex] ?? CITIZEN_SITUATIONS[0];
+      if (targetSit) activateSituation(targetSit);
+      return;
+    }
     if (detectedIntent === 'verify') {
       navigate('/verify');
       return;
@@ -122,11 +153,11 @@ export function HeroServiceSearch() {
     }
     if (e.key === 'ArrowDown') {
       e.preventDefault();
-      setActiveIndex((prev) => (results.length > 0 ? (prev + 1) % results.length : 0));
+      setActiveIndex((prev) => (activeOptionCount > 0 ? (prev + 1) % activeOptionCount : 0));
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
       setActiveIndex((prev) =>
-        results.length > 0 ? (prev - 1 + results.length) % results.length : 0,
+        activeOptionCount > 0 ? (prev - 1 + activeOptionCount) % activeOptionCount : 0,
       );
     }
   };
@@ -176,6 +207,7 @@ export function HeroServiceSearch() {
                   autoComplete="off"
                   value={query}
                   onFocus={() => setOpen(true)}
+                  onClick={() => setOpen(true)}
                   onChange={(e) => {
                     setQuery(e.target.value);
                     setActiveIndex(0);
@@ -218,15 +250,71 @@ export function HeroServiceSearch() {
           </div>
         </form>
 
-        {/* GSAP Animated Instant Autocomplete Results Dropdown */}
+        {/* GSAP Animated Instant Autocomplete + Situation-Based Discovery Dropdown */}
         {open ? (
           <div
             id={listId}
             data-lenis-prevent
             className="border-border-subtle bg-surface text-text-primary absolute inset-x-0 top-full z-30 mt-2 overflow-hidden rounded-[12px] border shadow-[var(--shadow-dock)]"
           >
-            <FormalMount variant="fade-down" triggerKey="hero-dropdown">
-              {detectedIntent === 'verify' || detectedIntent === 'track' ? (
+            <FormalMount variant="fade-down" triggerKey={isShowingSituations ? 'hero-situations' : 'hero-dropdown'}>
+              {isShowingSituations ? (
+                <div className="p-1.5">
+                  <p className="text-brand-secondary px-3 pt-1.5 pb-1 text-[11px] font-bold tracking-wider uppercase">
+                    {t('home.hero.situationsHeading')}
+                  </p>
+                  <ul
+                    role="listbox"
+                    aria-label={t('home.hero.situationsHeading')}
+                    className="divide-border-subtle max-h-72 divide-y overflow-y-auto"
+                  >
+                    {CITIZEN_SITUATIONS.map((sit, idx) => {
+                      const isActive = idx === activeIndex;
+                      const SitIcon = sit.icon;
+                      return (
+                        <li key={sit.key} role="presentation">
+                          <button
+                            id={`${listId}-opt-${idx}`}
+                            type="button"
+                            role="option"
+                            aria-selected={isActive}
+                            onMouseEnter={() => setActiveIndex(idx)}
+                            onMouseDown={(e) => e.preventDefault()}
+                            onClick={() => activateSituation(sit)}
+                            className={cn(
+                              'flex w-full cursor-pointer items-center gap-3 rounded-[8px] px-3 py-2 text-left transition-colors',
+                              isActive ? 'bg-brand-tint text-brand-primary' : 'hover:bg-surface-subtle',
+                            )}
+                          >
+                            <span
+                              className={cn(
+                                'flex h-8 w-8 shrink-0 items-center justify-center rounded-[7px] transition-colors',
+                                isActive
+                                  ? 'bg-brand-primary text-on-brand'
+                                  : 'bg-canvas text-brand-primary border-border-subtle border',
+                              )}
+                            >
+                              <SitIcon className="h-4 w-4" aria-hidden="true" />
+                            </span>
+                            <div className="min-w-0 flex-1">
+                              <p className="text-text-primary truncate text-sm font-semibold">
+                                {t(`home.hero.situations.${sit.key}.prompt`)}
+                              </p>
+                              <p className="text-text-secondary truncate text-xs">
+                                {t(`home.hero.situations.${sit.key}.action`)}
+                              </p>
+                            </div>
+                            <ArrowRight
+                              className="text-brand-primary h-4 w-4 shrink-0"
+                              aria-hidden="true"
+                            />
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              ) : detectedIntent === 'verify' || detectedIntent === 'track' ? (
                 <div className="p-2">
                   <button
                     type="button"
@@ -336,8 +424,8 @@ export function HeroServiceSearch() {
         ) : null}
       </div>
 
-      {/* Modern Icon-Backed Popular Search Pills (Clean Single-Row Desktop Rhythm in bn & en) */}
-      <div className="mt-3.5 flex flex-wrap items-center gap-1.5 text-xs sm:gap-2">
+      {/* Compact Icon-Backed Popular Search Pills (Max 3 Suggestions) */}
+      <div className="mt-2.5 flex flex-wrap items-center gap-1.5 text-xs">
         <span className="mr-0.5 text-[11.5px] font-bold tracking-wide text-[#E5C77B] uppercase [html[data-contrast=high]_&]:text-white">
           {t('home.hero.popularLabel')}:
         </span>

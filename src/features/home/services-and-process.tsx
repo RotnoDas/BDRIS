@@ -261,19 +261,19 @@ export function AllServicesSection() {
   return (
     <section
       aria-labelledby="all-services-heading"
-      className="border-border-subtle bg-surface border-y py-8 md:py-10"
+      className="border-border-subtle bg-surface border-y py-5 md:py-7"
     >
-      <div className="bdris-container space-y-5">
+      <div className="bdris-container space-y-3.5">
         {/* Section Heading + Directory CTA */}
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div className="max-w-2xl space-y-1">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div className="max-w-2xl space-y-0.5">
             <h2
               id="all-services-heading"
-              className="text-text-primary font-serif text-[24px] leading-[1.38] font-bold md:text-[30px] md:leading-[1.34]"
+              className="text-text-primary font-serif text-[22px] leading-[1.35] font-bold md:text-[28px] md:leading-[1.32]"
             >
               {t('title')}
             </h2>
-            <p className="text-text-secondary text-sm leading-relaxed sm:text-base">
+            <p className="text-text-secondary text-sm leading-relaxed sm:text-[15.5px]">
               {t('subtitle')}
             </p>
           </div>
@@ -286,11 +286,11 @@ export function AllServicesSection() {
           </Button>
         </div>
 
-        {/* Four Accessible Category Tabs */}
+        {/* Four Accessible Category Tabs (2×2 on mobile, inline on sm+) */}
         <div
           role="tablist"
           aria-label={t('tabsAria')}
-          className="border-border-subtle bg-surface-subtle grid w-full grid-cols-1 gap-1.5 rounded-[12px] border p-1.5 min-[360px]:grid-cols-2 [html[data-large-text=true]_&]:grid-cols-1 sm:inline-flex sm:w-auto sm:flex-wrap"
+          className="border-border-subtle bg-surface-subtle grid w-full grid-cols-1 gap-1.5 rounded-[12px] border p-1.5 min-[340px]:grid-cols-2 [html[data-large-text=true]_&]:grid-cols-1 sm:inline-flex sm:w-auto sm:flex-wrap"
         >
           {SERVICE_CATEGORY_TABS.map(({ key, icon: TabIcon }, idx) => {
             const selected = activeCat === key;
@@ -333,7 +333,7 @@ export function AllServicesSection() {
             <Link
               key={key}
               href={href}
-              className="group border-border-subtle bg-surface hover:border-brand-primary hover:bg-brand-tint/35 flex min-h-[68px] min-w-0 items-center gap-3.5 rounded-[12px] border px-4 py-3 shadow-[var(--shadow-xs)] transition-all duration-150 hover:shadow-[var(--shadow-sm)] sm:px-4.5"
+              className="group border-border-subtle bg-surface hover:border-brand-primary hover:bg-brand-tint/35 flex min-h-[60px] min-w-0 items-center gap-3 rounded-[12px] border px-3.5 py-2.5 shadow-[var(--shadow-xs)] transition-all duration-150 hover:shadow-[var(--shadow-sm)] sm:px-4"
             >
               <span className="border-brand-tint-border bg-brand-tint/70 text-brand-primary group-hover:border-brand-primary group-hover:bg-brand-primary group-hover:text-on-brand flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] border transition-colors duration-150">
                 <ItemIcon className="h-5 w-5" aria-hidden="true" />
@@ -367,19 +367,19 @@ export function HowItWorksSection() {
   return (
     <section
       aria-labelledby="how-it-works-heading"
-      className="border-brand-tint-border/80 bg-brand-tint/60 border-b py-8 md:py-10 [html[data-contrast=high]_&]:border-white [html[data-contrast=high]_&]:bg-[#0E1E18]"
+      className="border-brand-tint-border/80 bg-brand-tint/60 border-b py-5 md:py-7 [html[data-contrast=high]_&]:border-white [html[data-contrast=high]_&]:bg-[#0E1E18]"
     >
-      <div className="bdris-container space-y-6">
+      <div className="bdris-container space-y-4">
         {/* Header + Guidance Link */}
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div className="max-w-2xl space-y-1">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div className="max-w-2xl space-y-0.5">
             <h2
               id="how-it-works-heading"
-              className="text-text-primary font-serif text-[24px] leading-[1.38] font-bold md:text-[30px] md:leading-[1.34]"
+              className="text-text-primary font-serif text-[22px] leading-[1.35] font-bold md:text-[28px] md:leading-[1.32]"
             >
               {t('title')}
             </h2>
-            <p className="text-text-secondary text-sm leading-relaxed sm:text-base">
+            <p className="text-text-secondary text-sm leading-relaxed sm:text-[15.5px]">
               {t('subtitle')}
             </p>
           </div>
@@ -422,7 +422,7 @@ export function HowItWorksSection() {
               </div>
 
               {/* Clean White Formal Step Card */}
-              <div className="border-border-subtle bg-surface flex min-w-0 flex-1 flex-col gap-3 rounded-[14px] border p-4 shadow-[var(--shadow-xs)] sm:p-5 md:items-center md:text-center">
+              <div className="border-border-subtle bg-surface flex min-w-0 flex-1 flex-col gap-2.5 rounded-[14px] border p-4 shadow-[var(--shadow-xs)] md:items-center md:text-center">
                 <div className="hidden md:flex">
                   <ProcessStepIllustration step={key} />
                 </div>
