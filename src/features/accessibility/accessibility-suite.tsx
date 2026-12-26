@@ -1505,7 +1505,7 @@ export function AccessibilitySuite() {
           data-a11y-ui="true"
           data-a11y-fab="true"
           className={cn(
-            'no-print fixed right-[12px] bottom-[calc(16px+env(safe-area-inset-bottom))] z-40 md:top-1/2 md:right-[16px] md:bottom-auto md:-translate-y-1/2 [html[data-large-text=true]_&]:hidden md:[html[data-large-text=true]_&]:block',
+            'no-print fixed right-[16px] top-1/2 z-40 hidden -translate-y-1/2 md:block',
             fabPresence.isExiting && 'pointer-events-none',
           )}
         >

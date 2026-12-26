@@ -8,6 +8,7 @@ import {
   Bell,
   BookOpen,
   Building2,
+  ChevronDown,
   FileText,
   Headphones,
   HelpCircle,
@@ -101,6 +102,7 @@ export function NoticesAndResourcesSection() {
   const tCommon = useTranslations('common');
 
   const [showAllNotices, setShowAllNotices] = React.useState(false);
+  const [mobileResourcesOpen, setMobileResourcesOpen] = React.useState(false);
   const [selectedNotice, setSelectedNotice] = React.useState<SampleNoticeConfig | null>(null);
   const [pickerAction, setPickerAction] = React.useState<GenericServiceAction | null>(null);
 
@@ -109,11 +111,11 @@ export function NoticesAndResourcesSection() {
   return (
     <section
       aria-labelledby="notices-heading"
-      className="bdris-container py-5 md:py-7"
+      className="bdris-container py-3.5 md:py-5"
     >
-      <div className="grid items-start gap-5 lg:grid-cols-12 lg:gap-7">
+      <div className="grid items-start gap-4 lg:grid-cols-12 lg:gap-6">
         {/* Left Column (~60% / 7 cols): Latest Notices (each opens accessible detail dialog) */}
-        <div className="min-w-0 space-y-3.5 lg:col-span-7">
+        <div className="min-w-0 space-y-3 lg:col-span-7">
           <div className="flex flex-wrap items-end justify-between gap-2.5">
             <div className="space-y-0.5">
               <div className="flex flex-wrap items-center gap-2">
@@ -153,7 +155,7 @@ export function NoticesAndResourcesSection() {
                 type="button"
                 aria-haspopup="dialog"
                 onClick={() => setSelectedNotice(notice)}
-                className="group hover:bg-brand-tint/35 flex w-full cursor-pointer items-start justify-between gap-4 px-4 py-3.5 text-left transition-colors sm:px-5"
+                className="group hover:bg-brand-tint/35 flex w-full cursor-pointer items-start justify-between gap-3 px-4 py-2.5 text-left transition-colors sm:px-5"
               >
                 <div className="min-w-0 flex-1 space-y-1.5">
                   <div className="flex flex-wrap items-center gap-2">
@@ -181,24 +183,50 @@ export function NoticesAndResourcesSection() {
           </div>
         </div>
 
-        {/* Right Column (~40% / 5 cols): Important Information & Guides */}
-        <div className="min-w-0 space-y-3.5 lg:col-span-5">
-          <div className="space-y-0.5">
+        {/* Right Column (~40% / 5 cols): Important Information & Guides (Collapsible disclosure on mobile < lg) */}
+        <div className="min-w-0 space-y-3 lg:col-span-5">
+          {/* Desktop heading */}
+          <div className="hidden space-y-0.5 lg:block">
             <span className="text-brand-secondary inline-flex items-center gap-1.5 text-xs font-bold tracking-wider uppercase">
               <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{tRes('eyebrow')}</span>
             </span>
-            <h2 className="text-text-primary font-serif text-[22px] leading-[1.35] font-bold md:text-[28px] md:leading-[1.32]">
+            <h2 className="text-text-primary font-serif text-[22px] leading-[1.35] font-bold md:text-[26px] md:leading-[1.32]">
               {tRes('title')}
             </h2>
           </div>
 
-          <div className="border-border-subtle bg-surface divide-border-subtle divide-y overflow-hidden rounded-[14px] border shadow-[var(--shadow-xs)]">
+          {/* Mobile collapsible toggle (< lg) */}
+          <button
+            type="button"
+            aria-expanded={mobileResourcesOpen}
+            aria-controls="home-important-resources-list"
+            onClick={() => setMobileResourcesOpen((prev) => !prev)}
+            className="border-border-subtle bg-surface hover:border-brand-primary flex min-h-[52px] w-full cursor-pointer items-center justify-between gap-3 rounded-[14px] border px-4 py-2.5 text-left shadow-[var(--shadow-xs)] lg:hidden"
+          >
+            <span className="flex min-w-0 items-center gap-2.5">
+              <span className="bg-brand-tint text-brand-primary flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px]">
+                <BookOpen className="h-4 w-4" aria-hidden="true" />
+              </span>
+              <span className="text-text-primary font-serif text-base font-bold">
+                {tRes('title')}
+              </span>
+            </span>
+            <ChevronDown
+              className={`text-brand-primary h-5 w-5 shrink-0 transition-transform duration-150 ${mobileResourcesOpen ? 'rotate-180' : ''}`}
+              aria-hidden="true"
+            />
+          </button>
+
+          <div
+            id="home-important-resources-list"
+            className={`${mobileResourcesOpen ? 'block' : 'hidden'} border-border-subtle bg-surface divide-border-subtle divide-y overflow-hidden rounded-[14px] border shadow-[var(--shadow-xs)] lg:block`}
+          >
             {IMPORTANT_RESOURCES.map(({ key, href, icon: Icon }) => (
               <Link
                 key={key}
                 href={href}
-                className="group hover:bg-brand-tint/35 flex min-h-[48px] items-center gap-3 px-4 py-2 transition-colors sm:px-4.5"
+                className="group hover:bg-brand-tint/35 flex min-h-[44px] items-center gap-3 px-4 py-2 transition-colors sm:px-4.5"
               >
                 <span className="border-brand-tint-border bg-brand-tint/70 text-brand-primary group-hover:bg-brand-primary group-hover:text-on-brand flex h-9 w-9 shrink-0 items-center justify-center rounded-[9px] border transition-colors">
                   <Icon className="h-4 w-4" aria-hidden="true" />
@@ -326,11 +354,11 @@ export function FaqAndSupportSection() {
   return (
     <section
       aria-labelledby="faq-heading"
-      className="border-border-subtle bg-surface border-t py-5 md:py-7"
+      className="border-border-subtle bg-surface border-t py-3.5 md:py-5"
     >
-      <div className="bdris-container space-y-5">
+      <div className="bdris-container space-y-3.5">
         {/* 3. FREQUENTLY ASKED QUESTIONS (6 Core Citizen Topics) */}
-        <div className="space-y-3.5">
+        <div className="space-y-2.5">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div className="space-y-0.5">
               <span className="text-brand-secondary inline-flex items-center gap-1.5 text-xs font-bold tracking-wider uppercase">
@@ -358,10 +386,10 @@ export function FaqAndSupportSection() {
             <Accordion type="single" collapsible>
               {HOME_FAQ_ITEMS.map(({ key, href, pickerAction: action }) => (
                 <AccordionItem key={key} value={key}>
-                  <AccordionTrigger className="py-3 text-left text-[15px] font-bold sm:text-base">
+                  <AccordionTrigger className="py-2.5 text-left text-[14.5px] font-bold sm:text-base">
                     {tFaq(`items.${key}.q`)}
                   </AccordionTrigger>
-                  <AccordionContent className="pb-3">
+                  <AccordionContent className="pb-2.5">
                     <div className="space-y-2.5 text-sm leading-relaxed">
                       <p className="text-text-secondary">{tFaq(`items.${key}.a`)}</p>
                       {action ? (
@@ -394,35 +422,35 @@ export function FaqAndSupportSection() {
         {/* 4. COMPACT DARK EMERALD CITIZEN SUPPORT BANNER */}
         <div
           aria-labelledby="citizen-support-heading"
-          className="nakshi-pattern-dark bg-brand-dark rounded-[16px] border border-[#E5C77B]/35 px-4 py-5 text-white shadow-[var(--shadow-sm)] sm:px-6 sm:py-5 [html[data-contrast=high]_&]:border-2 [html[data-contrast=high]_&]:border-white"
+          className="nakshi-pattern-dark bg-brand-dark rounded-[14px] border border-[#E5C77B]/35 px-4 py-3.5 text-white shadow-[var(--shadow-sm)] sm:px-5 [html[data-contrast=high]_&]:border-2 [html[data-contrast=high]_&]:border-white"
         >
-          <div className="grid items-center gap-6 lg:grid-cols-12">
-            <div className="space-y-1.5 lg:col-span-4">
+          <div className="grid items-center gap-3.5 lg:grid-cols-12 lg:gap-5">
+            <div className="space-y-1 lg:col-span-4">
               <h2
                 id="citizen-support-heading"
-                className="font-serif text-2xl leading-snug font-bold text-white sm:text-[28px]"
+                className="font-serif text-xl leading-snug font-bold text-white sm:text-2xl"
               >
                 {tSupport('title')}
               </h2>
-              <p className="text-sm leading-relaxed text-white/85 sm:text-[15px]">
+              <p className="text-xs leading-relaxed text-white/85 sm:text-sm">
                 {tSupport('subtitle')}
               </p>
             </div>
 
-            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3 [html[data-large-text=true]_&]:grid-cols-1 lg:col-span-8">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 [html[data-large-text=true]_&]:grid-cols-1 lg:col-span-8">
               {/* Mobile-usable tel:333 Helpline Action */}
               <a
                 href="tel:333"
-                className="group flex min-h-[54px] items-center gap-3 rounded-[12px] border border-white/20 bg-[#002E23]/75 px-3.5 py-2.5 transition-all duration-150 hover:border-[#E5C77B]/80 hover:bg-[#00281E] sm:min-h-[64px]"
+                className="group flex min-h-[48px] items-center gap-2.5 rounded-[10px] border border-white/20 bg-[#002E23]/75 px-3 py-2 transition-all duration-150 hover:border-[#E5C77B]/80 hover:bg-[#00281E] sm:min-h-[56px]"
               >
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[9px] border border-[#E5C77B]/40 bg-white/10 text-[#E5C77B]">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] border border-[#E5C77B]/40 bg-white/10 text-[#E5C77B]">
                   <Phone className="h-4 w-4" aria-hidden="true" />
                 </span>
                 <div className="min-w-0 flex-1">
                   <span className="block text-sm leading-snug font-bold text-white">
                     {tSupport('options.helpline.title')}
                   </span>
-                  <span className="mt-0.5 block text-xs leading-snug text-white/80">
+                  <span className="block text-xs leading-snug text-white/80">
                     {tSupport('options.helpline.meta')}
                   </span>
                 </div>
@@ -434,16 +462,16 @@ export function FaqAndSupportSection() {
 
               <Link
                 href="/help"
-                className="group flex min-h-[54px] items-center gap-3 rounded-[12px] border border-white/20 bg-[#002E23]/75 px-3.5 py-2.5 transition-all duration-150 hover:border-[#E5C77B]/80 hover:bg-[#00281E] sm:min-h-[64px]"
+                className="group flex min-h-[48px] items-center gap-2.5 rounded-[10px] border border-white/20 bg-[#002E23]/75 px-3 py-2 transition-all duration-150 hover:border-[#E5C77B]/80 hover:bg-[#00281E] sm:min-h-[56px]"
               >
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[9px] border border-[#E5C77B]/40 bg-white/10 text-[#E5C77B]">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] border border-[#E5C77B]/40 bg-white/10 text-[#E5C77B]">
                   <Headphones className="h-4 w-4" aria-hidden="true" />
                 </span>
                 <div className="min-w-0 flex-1">
                   <span className="block text-sm leading-snug font-bold text-white">
                     {tSupport('options.contact.title')}
                   </span>
-                  <span className="mt-0.5 block text-xs leading-snug text-white/80">
+                  <span className="block text-xs leading-snug text-white/80">
                     {tSupport('options.contact.meta')}
                   </span>
                 </div>
@@ -455,16 +483,16 @@ export function FaqAndSupportSection() {
 
               <Link
                 href="/help#office-finder"
-                className="group flex min-h-[54px] items-center gap-3 rounded-[12px] border border-white/20 bg-[#002E23]/75 px-3.5 py-2.5 transition-all duration-150 hover:border-[#E5C77B]/80 hover:bg-[#00281E] sm:min-h-[64px]"
+                className="group flex min-h-[48px] items-center gap-2.5 rounded-[10px] border border-white/20 bg-[#002E23]/75 px-3 py-2 transition-all duration-150 hover:border-[#E5C77B]/80 hover:bg-[#00281E] sm:min-h-[56px]"
               >
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[9px] border border-[#E5C77B]/40 bg-white/10 text-[#E5C77B]">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] border border-[#E5C77B]/40 bg-white/10 text-[#E5C77B]">
                   <Building2 className="h-4 w-4" aria-hidden="true" />
                 </span>
                 <div className="min-w-0 flex-1">
                   <span className="block text-sm leading-snug font-bold text-white">
                     {tSupport('options.offices.title')}
                   </span>
-                  <span className="mt-0.5 block text-xs leading-snug text-white/80">
+                  <span className="block text-xs leading-snug text-white/80">
                     {tSupport('options.offices.meta')}
                   </span>
                 </div>

@@ -54,7 +54,7 @@ import {
   useBirthDocumentChecklist,
   useHasBirthDraft,
 } from './eligibility-data';
-import { SmartEligibilityGuide } from './smart-eligibility-guide';
+import { BirthAssistantQuestions, BirthDocumentChecklist } from './smart-eligibility-guide';
 
 const QUICK_OVERVIEW_TILES = [
   { key: 'fee', icon: CreditCard },
@@ -107,6 +107,10 @@ export function BirthServicePage({
     ...(initialAge ? { ageGroup: initialAge } : {}),
     ...(initialLocation ? { location: initialLocation } : {}),
   }));
+  // Explicitly distinguish preliminary default preview from confirmed/customized citizen selections
+  const [hasUserCustomized, setHasUserCustomized] = React.useState<boolean>(() =>
+    Boolean(initialAge || initialLocation),
+  );
   const [mobileStep, setMobileStep] = React.useState(0);
   const { checkedIds, toggleDoc, resetChecklist } = useBirthDocumentChecklist();
   const hasSavedDraft = useHasBirthDraft();
@@ -151,6 +155,7 @@ export function BirthServicePage({
 
   const handlePatchSelection = React.useCallback(
     (patch: Partial<EligibilitySelection>) => {
+      setHasUserCustomized(true);
       setSelection((prev) => {
         const nextAge = patch.ageGroup ?? prev.ageGroup;
         const nextBirthPlace = patch.birthPlace ?? prev.birthPlace;
@@ -186,6 +191,7 @@ export function BirthServicePage({
 
   const handleResetAll = () => {
     setSelection(DEFAULT_ELIGIBILITY);
+    setHasUserCustomized(false);
     resetChecklist();
     setMobileStep(0);
     setLiveStatus(t('guide.resetAllAnnouncement'));
@@ -288,7 +294,7 @@ export function BirthServicePage({
       </p>
 
       {/* SCREEN INTERFACE (hidden cleanly when printing the personalized A4 checklist) */}
-      <div className="no-print pb-10">
+      <div className="no-print pb-6">
         {/* 01. BREADCRUMB: হোম > জন্ম নিবন্ধন */}
         <div className="border-border-subtle bg-surface border-b">
           <div className="bdris-container">
@@ -303,10 +309,10 @@ export function BirthServicePage({
 
         {/* 02. COMPACT SERVICE INTRODUCTION HERO */}
         <section className="nakshi-pattern-dark bg-brand-dark border-b-[3px] border-[#B8892B]/60 text-white [html[data-contrast=high]_&]:border-white">
-          <div className="bdris-container py-5 md:py-6">
-            <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between lg:gap-8">
-              <div className="min-w-0 max-w-2xl space-y-2">
-                <h1 className="font-serif text-[26px] leading-[1.28] font-bold break-words text-white sm:text-[32px] lg:text-[38px]">
+          <div className="bdris-container py-4 md:py-5">
+            <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between lg:gap-8">
+              <div className="min-w-0 max-w-2xl space-y-1.5">
+                <h1 className="font-serif text-[25px] leading-[1.28] font-bold break-words text-white sm:text-[32px] lg:text-[38px]">
                   {t('hero.title')}
                 </h1>
                 <p className="text-sm leading-relaxed text-white/90 sm:text-base">
@@ -314,28 +320,28 @@ export function BirthServicePage({
                 </p>
               </div>
 
-              <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center lg:shrink-0">
+              <div className="grid grid-cols-1 gap-2 min-[360px]:grid-cols-2 sm:flex sm:flex-wrap sm:items-center lg:shrink-0 [html[data-large-text=true]_&]:grid-cols-1">
                 <Link
                   href="/services/birth/apply"
-                  className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-[var(--radius-sm)] bg-white px-5 py-2.5 text-sm font-bold text-[#003E30] shadow-[var(--shadow-sm)] transition-colors hover:bg-[#EAF4F0] sm:text-base [html[data-contrast=high]_&]:bg-brand-primary [html[data-contrast=high]_&]:text-[#080D0B]"
+                  className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-[var(--radius-sm)] bg-white px-4 py-2 text-xs font-bold text-[#003E30] shadow-[var(--shadow-sm)] transition-colors hover:bg-[#EAF4F0] sm:min-h-[48px] sm:px-5 sm:text-base [html[data-contrast=high]_&]:bg-brand-primary [html[data-contrast=high]_&]:text-[#080D0B]"
                 >
-                  <Baby className="h-4.5 w-4.5 shrink-0" aria-hidden="true" />
+                  <Baby className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span>{t('hero.primaryCta')}</span>
-                  <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 </Link>
 
                 <Link
                   href="/track"
-                  className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-[var(--radius-sm)] border-[1.5px] border-white/70 bg-white/10 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:border-white hover:bg-white/20 sm:text-base"
+                  className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-[var(--radius-sm)] border-[1.5px] border-white/70 bg-white/10 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:border-white hover:bg-white/20 sm:min-h-[48px] sm:px-4 sm:text-base"
                 >
-                  <FileSearch className="h-4.5 w-4.5 shrink-0 text-[#E5C77B]" aria-hidden="true" />
+                  <FileSearch className="h-4 w-4 shrink-0 text-[#E5C77B]" aria-hidden="true" />
                   <span>{t('hero.trackCta')}</span>
                 </Link>
               </div>
             </div>
 
             {/* Compact Quick-Jump Strip: Documents/Fee Assistant, Application Process, Registration Offices + Draft Resume */}
-            <div className="mt-3.5 flex flex-wrap items-center gap-x-5 gap-y-1.5 border-t border-white/15 pt-2.5 text-xs font-semibold sm:text-sm">
+            <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-white/15 pt-2 text-xs font-semibold sm:mt-3.5 sm:pt-2.5 sm:text-sm">
               <button
                 type="button"
                 onClick={handleJumpToAssistant}
@@ -374,15 +380,15 @@ export function BirthServicePage({
           aria-label={t('overviewTiles.regionAria')}
           className="border-border-subtle bg-surface border-b"
         >
-          <div className="bdris-container py-3.5 md:py-4">
-            <div className="grid grid-cols-1 gap-2.5 min-[360px]:grid-cols-2 [html[data-large-text=true]_&]:grid-cols-1 lg:grid-cols-4 lg:gap-3.5">
+          <div className="bdris-container py-2.5 md:py-3">
+            <div className="grid grid-cols-1 gap-2 min-[360px]:grid-cols-2 [html[data-large-text=true]_&]:grid-cols-1 lg:grid-cols-4 lg:gap-3">
               {QUICK_OVERVIEW_TILES.map(({ key, icon: Icon }) => (
                 <div
                   key={key}
-                  className="border-border-subtle bg-canvas/70 flex min-w-0 items-start gap-2.5 rounded-[10px] border px-3 py-2.5"
+                  className="border-border-subtle bg-canvas/70 flex min-w-0 items-start gap-2 rounded-[10px] border px-2.5 py-2"
                 >
-                  <span className="bg-brand-tint text-brand-primary mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px]">
-                    <Icon className="h-4.5 w-4.5" aria-hidden="true" />
+                  <span className="bg-brand-tint text-brand-primary mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px]">
+                    <Icon className="h-4 w-4" aria-hidden="true" />
                   </span>
                   <div className="min-w-0">
                     <p className="text-text-secondary text-xs font-semibold">
@@ -399,173 +405,224 @@ export function BirthServicePage({
         </section>
 
         {/* MAIN CONTENT WORKSPACE */}
-        <div className="bdris-container mt-5 space-y-7 md:mt-6 md:space-y-8">
-          {/* 04 & 05. SIGNATURE PERSONALIZED REGISTRATION ASSISTANT (~58% Left) + ACTIONABLE STICKY SUMMARY (~42% Right) */}
-          <div className="grid items-start gap-6 lg:grid-cols-12 lg:gap-7">
-            {/* Left ~58%: Guided Questions + Smart Document Checklist */}
-            <div className="min-w-0 lg:col-span-7">
-              <SmartEligibilityGuide
-                selection={selection}
-                onPatchSelection={handlePatchSelection}
-                plan={plan}
-                checkedIds={checkedIds}
-                onToggleDoc={toggleDoc}
-                onResetChecklist={resetChecklist}
-                onResetAll={handleResetAll}
-                onPrintChecklist={handlePrintChecklist}
-                onDownloadChecklist={handleDownloadChecklist}
-                mobileStep={mobileStep}
-                onMobileStepChange={setMobileStep}
-              />
+        <div className="bdris-container mt-3 space-y-4 md:mt-5 md:space-y-5">
+          {/* 04. SIGNATURE PERSONALIZED REGISTRATION ASSISTANT — Balanced Equal-Height 2-Col Row (ZERO Empty Right Void!) */}
+          <section
+            id="eligibility-guide"
+            aria-labelledby="eligibility-guide-heading"
+            className="scroll-mt-20 space-y-3"
+          >
+            <div className="space-y-0.5">
+              <p className="text-brand-secondary text-xs font-bold tracking-wider uppercase">
+                {t('guide.eyebrow')}
+              </p>
+              <h2
+                id="eligibility-guide-heading"
+                tabIndex={-1}
+                className="text-text-primary font-serif text-[22px] leading-[1.35] font-bold outline-none focus-visible:underline md:text-[26px] md:leading-[1.32]"
+              >
+                {t('guide.title')}
+              </h2>
+              <p className="text-text-secondary max-w-[65ch] text-sm sm:text-[15.5px]">
+                {t('guide.subtitle')}
+              </p>
             </div>
 
-            {/* Right ~42%: Actionable Sticky Personalized Summary */}
-            <aside
-              aria-label={t('summary.ariaLabel')}
-              className="min-w-0 lg:sticky lg:top-16 lg:col-span-5"
-            >
-              <Card accentTop variant="elevated">
-                <CardHeader className="pb-2.5">
-                  <p className="text-brand-secondary text-xs font-bold tracking-wider uppercase">
-                    {t('summary.eyebrow')}
-                  </p>
-                  <CardTitle as="h3" className="text-base sm:text-lg">
-                    {t('summary.title')}
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-3.5">
-                  {/* Dynamic 6-Row Selected Conditions & Fee */}
-                  <dl className="border-border-subtle bg-canvas divide-border-subtle divide-y rounded-[var(--radius-md)] border px-3 text-xs sm:text-sm">
-                    <div className="flex items-baseline justify-between gap-2 py-2">
-                      <dt className="text-text-secondary shrink-0">{t('summary.ageLabel')}</dt>
-                      <dd className="text-text-primary text-right font-semibold">
-                        {t(`guide.age.${selection.ageGroup}`)}
-                      </dd>
-                    </div>
-                    <div className="flex items-baseline justify-between gap-2 py-2">
-                      <dt className="text-text-secondary shrink-0">
-                        {t('summary.birthPlaceLabel')}
-                      </dt>
-                      <dd className="text-text-primary text-right font-semibold">
-                        {t(`guide.place.${selection.birthPlace}`)}
-                      </dd>
-                    </div>
-                    <div className="flex items-baseline justify-between gap-2 py-2">
-                      <dt className="text-text-secondary shrink-0">
-                        {t('summary.applicantLabel')}
-                      </dt>
-                      <dd className="text-text-primary text-right font-semibold">
-                        {t(`guide.relation.${selection.relation}`)}
-                      </dd>
-                    </div>
-                    <div className="flex items-baseline justify-between gap-2 py-2">
-                      <dt className="text-text-secondary shrink-0">{t('summary.officeLabel')}</dt>
-                      <dd className="text-text-primary text-right text-xs font-semibold">
-                        {t(`summary.officeType.${plan.officeKey}`)}
-                      </dd>
-                    </div>
-                    <div className="flex items-baseline justify-between gap-2 py-2">
-                      <dt className="text-text-secondary shrink-0">{t('summary.feeLabel')}</dt>
-                      <dd className="text-brand-primary font-serif text-base font-bold tabular-nums sm:text-lg [html[data-contrast=high]_&]:text-white">
-                        {feeDisplay}
-                      </dd>
-                    </div>
-                    <div className="flex items-baseline justify-between gap-2 py-2">
-                      <dt className="text-text-secondary shrink-0">
-                        {t('summary.mandatoryDocsLabel')}
-                      </dt>
-                      <dd className="text-text-primary text-right font-semibold tabular-nums">
-                        {formatNumber(completedCount, locale)} /{' '}
-                        {formatNumber(totalMandatory, locale)}
-                      </dd>
-                    </div>
-                  </dl>
+            <div className="grid items-stretch gap-3.5 lg:grid-cols-12 lg:gap-5">
+              {/* Left ~58%: Guided 4-Question Selection Panel */}
+              <div id="birth-assistant-questions" className="min-w-0 lg:col-span-7">
+                <BirthAssistantQuestions
+                  selection={selection}
+                  onPatchSelection={handlePatchSelection}
+                  onResetAll={handleResetAll}
+                  mobileStep={mobileStep}
+                  onMobileStepChange={setMobileStep}
+                />
+              </div>
 
-                  {/* 7. Readiness Progress Meter */}
-                  <div className="space-y-1.5">
-                    <div className="flex items-center justify-between text-xs font-semibold">
-                      <span className="text-text-secondary">
-                        {t('guide.readyRatioLabel', {
-                          done: formatNumber(completedCount, locale),
-                          total: formatNumber(totalMandatory, locale),
-                        })}
+              {/* Right ~42%: Single Authoritative Personalized Result Summary (No Duplicate Mobile Fee/Buttons!) */}
+              <aside aria-label={t('summary.ariaLabel')} className="min-w-0 lg:col-span-5">
+                <Card accentTop variant="elevated" className="flex h-full flex-col justify-between">
+                  <CardHeader className="pb-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span
+                        className={
+                          hasUserCustomized
+                            ? 'border-success-border bg-success-bg text-success inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-bold'
+                            : 'border-warning-border bg-warning-bg text-warning inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-bold'
+                        }
+                      >
+                        {hasUserCustomized
+                          ? t('summary.confirmedBadge')
+                          : t('summary.preliminaryBadge')}
                       </span>
-                      <span className="text-brand-primary font-bold tabular-nums">
-                        {formatNumber(progressPct, locale)}%
-                      </span>
+                      {!hasUserCustomized ? (
+                        <button
+                          type="button"
+                          onClick={() => setHasUserCustomized(true)}
+                          className="text-brand-primary cursor-pointer text-xs font-bold underline underline-offset-4 hover:opacity-80"
+                        >
+                          {t('summary.confirmDefaultBtn')}
+                        </button>
+                      ) : null}
                     </div>
-                    <div className="bg-surface-subtle h-2 w-full overflow-hidden rounded-full">
+                    <CardTitle as="h3" className="pt-1 text-base sm:text-lg">
+                      {hasUserCustomized ? t('summary.title') : t('summary.preliminaryTitle')}
+                    </CardTitle>
+                    {!hasUserCustomized ? (
+                      <p className="text-text-secondary text-xs leading-relaxed">
+                        {t('summary.preliminaryNote')}
+                      </p>
+                    ) : null}
+                  </CardHeader>
+
+                  <CardContent className="flex flex-1 flex-col justify-between space-y-3">
+                    {/* Compact 2-Col Metadata Grid + Fee */}
+                    <dl className="border-border-subtle bg-canvas grid grid-cols-2 gap-x-3 gap-y-2 rounded-[var(--radius-md)] border p-3 text-xs sm:text-sm">
+                      <div className="min-w-0">
+                        <dt className="text-text-secondary text-xs font-medium">
+                          {t('summary.ageLabel')}
+                        </dt>
+                        <dd className="text-text-primary font-bold">
+                          {t(`guide.age.${selection.ageGroup}`)}
+                        </dd>
+                      </div>
+                      <div className="min-w-0">
+                        <dt className="text-text-secondary text-xs font-medium">
+                          {t('summary.birthPlaceLabel')}
+                        </dt>
+                        <dd className="text-text-primary font-bold">
+                          {t(`guide.place.${selection.birthPlace}`)}
+                        </dd>
+                      </div>
+                      <div className="min-w-0">
+                        <dt className="text-text-secondary text-xs font-medium">
+                          {t('summary.applicantLabel')}
+                        </dt>
+                        <dd className="text-text-primary font-bold">
+                          {t(`guide.relation.${selection.relation}`)}
+                        </dd>
+                      </div>
+                      <div className="min-w-0">
+                        <dt className="text-text-secondary text-xs font-medium">
+                          {t('summary.feeLabel')}
+                        </dt>
+                        <dd className="text-brand-primary font-serif text-base font-bold tabular-nums [html[data-contrast=high]_&]:text-white">
+                          {feeDisplay}
+                        </dd>
+                      </div>
+                      <div className="border-border-subtle col-span-2 border-t pt-2">
+                        <dt className="text-text-secondary text-xs font-medium">
+                          {t('summary.officeLabel')}
+                        </dt>
+                        <dd className="text-text-primary text-xs font-bold sm:text-sm">
+                          {t(`summary.officeType.${plan.officeKey}`)}
+                        </dd>
+                      </div>
+                    </dl>
+
+                    {/* Readiness Progress Meter (Single Instance across Page) */}
+                    <div className="space-y-1">
+                      <div className="flex items-center justify-between text-xs font-semibold">
+                        <span className="text-text-secondary">
+                          {t('guide.readyRatioLabel', {
+                            done: formatNumber(completedCount, locale),
+                            total: formatNumber(totalMandatory, locale),
+                          })}
+                        </span>
+                        <span className="text-brand-primary font-bold tabular-nums">
+                          {formatNumber(progressPct, locale)}%
+                        </span>
+                      </div>
                       <div
-                        className="bg-brand-primary h-full rounded-full transition-all duration-200"
-                        style={{ width: `${progressPct}%` }}
-                      />
-                    </div>
-                  </div>
-
-                  {/* 8. Actionable "এখন আপনার করণীয়" Box */}
-                  <div className="border-brand-tint-border bg-brand-tint/55 rounded-[10px] border p-3">
-                    <p className="text-brand-primary text-xs font-bold tracking-wide uppercase [html[data-contrast=high]_&]:text-white">
-                      {t('summary.nextActionLabel')}
-                    </p>
-                    <p className="text-text-primary mt-0.5 text-sm leading-relaxed font-semibold">
-                      {nextActionText}
-                    </p>
-                  </div>
-
-                  {/* 4 Working Actions: Apply, Print, Download, Start Over */}
-                  <div className="space-y-2 pt-0.5">
-                    <Button asChild size="sm" className="min-h-[48px] w-full text-sm sm:text-base">
-                      <Link href="/services/birth/apply">
-                        <span>{t('hero.primaryCta')}</span>
-                        <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                      </Link>
-                    </Button>
-
-                    <div className="grid grid-cols-2 gap-2">
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={handlePrintChecklist}
-                        className="min-h-[44px] w-full text-xs"
+                        className="bg-surface-subtle h-2 w-full overflow-hidden rounded-full"
+                        role="progressbar"
+                        aria-label={t('guide.progressAria')}
+                        aria-valuenow={progressPct}
+                        aria-valuemin={0}
+                        aria-valuemax={100}
                       >
-                        <Printer className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>{t('guide.printShortBtn')}</span>
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={handleDownloadChecklist}
-                        className="min-h-[44px] w-full text-xs"
-                      >
-                        <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>{t('guide.downloadShortBtn')}</span>
-                      </Button>
+                        <div
+                          className="bg-brand-primary h-full rounded-full transition-all duration-200"
+                          style={{ width: `${progressPct}%` }}
+                        />
+                      </div>
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={handleResetAll}
-                      className="text-text-secondary hover:text-brand-primary inline-flex min-h-[40px] w-full cursor-pointer items-center justify-center gap-1.5 text-xs font-semibold underline-offset-4 hover:underline"
-                    >
-                      <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>{t('guide.startOverBtn')}</span>
-                    </button>
-                  </div>
+                    {/* Actionable "এখন আপনার করণীয়" Box */}
+                    <div className="border-brand-tint-border bg-brand-tint/55 rounded-[10px] border p-2.5">
+                      <p className="text-brand-primary text-xs font-bold tracking-wide uppercase [html[data-contrast=high]_&]:text-white">
+                        {t('summary.nextActionLabel')}
+                      </p>
+                      <p className="text-text-primary mt-0.5 text-xs leading-relaxed font-semibold sm:text-sm">
+                        {nextActionText}
+                      </p>
+                    </div>
 
-                  <p className="text-text-secondary text-xs leading-relaxed">
-                    {t('summary.demoNote')}
-                  </p>
-                </CardContent>
-              </Card>
-            </aside>
-          </div>
+                    {/* Single Authoritative Action Set: Apply, Print, Download, Start Over */}
+                    <div className="space-y-2">
+                      <Button asChild size="sm" className="min-h-[46px] w-full text-sm sm:text-base">
+                        <Link href="/services/birth/apply">
+                          <span>{t('hero.primaryCta')}</span>
+                          <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                        </Link>
+                      </Button>
+
+                      <div className="grid grid-cols-3 gap-1.5">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={handlePrintChecklist}
+                          className="min-h-[40px] w-full px-2 text-xs"
+                        >
+                          <Printer className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                          <span>{t('guide.printShortBtn')}</span>
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={handleDownloadChecklist}
+                          className="min-h-[40px] w-full px-2 text-xs"
+                        >
+                          <Download className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                          <span>{t('guide.downloadShortBtn')}</span>
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={handleResetAll}
+                          className="min-h-[40px] w-full px-2 text-xs"
+                        >
+                          <RotateCcw className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                          <span>{t('guide.resetShortBtn')}</span>
+                        </Button>
+                      </div>
+                    </div>
+
+                    <p className="text-text-secondary text-xs leading-relaxed">
+                      {t('summary.demoNote')}
+                    </p>
+                  </CardContent>
+                </Card>
+              </aside>
+            </div>
+          </section>
+
+          {/* 05. FULL-WIDTH BALANCED DOCUMENT READINESS CHECKLIST (Directly Underneath Assistant) */}
+          <BirthDocumentChecklist
+            plan={plan}
+            checkedIds={checkedIds}
+            onToggleDoc={toggleDoc}
+            onResetChecklist={resetChecklist}
+          />
 
           {/* 06. APPLICATION JOURNEY — Connected Horizontal Desktop Timeline / Vertical Mobile Timeline */}
           <section
             aria-labelledby="process-timeline-heading"
-            className="border-border-subtle space-y-4 border-t pt-6"
+            className="border-border-subtle space-y-2.5 border-t pt-4"
           >
             <div className="flex flex-wrap items-end justify-between gap-2">
               <div className="min-w-0 space-y-0.5">
@@ -588,8 +645,8 @@ export function BirthServicePage({
               </Link>
             </div>
 
-            <div className="border-border-subtle bg-surface rounded-[14px] border p-4 shadow-[var(--shadow-xs)] sm:p-5">
-              <ol className="relative grid grid-cols-1 gap-4 lg:grid-cols-5 lg:gap-5">
+            <div className="border-border-subtle bg-surface rounded-[14px] border p-3.5 shadow-[var(--shadow-xs)] sm:p-4">
+              <ol className="relative grid grid-cols-1 gap-2.5 lg:grid-cols-5 lg:gap-4">
                 {/* Desktop horizontal connecting rail */}
                 <span
                   aria-hidden="true"
@@ -598,18 +655,18 @@ export function BirthServicePage({
                 {PROCESS_STEPS.map(({ key, icon: Icon }, idx) => (
                   <li
                     key={key}
-                    className="relative flex items-start gap-3.5 lg:flex-col lg:items-start lg:gap-2.5"
+                    className="relative flex items-start gap-3 lg:flex-col lg:items-start lg:gap-2"
                   >
                     {/* Mobile vertical connecting rail */}
                     {idx < PROCESS_STEPS.length - 1 ? (
                       <span
                         aria-hidden="true"
-                        className="border-brand-primary/35 pointer-events-none absolute top-10 bottom-[-18px] left-[19px] border-l-2 border-dashed lg:hidden"
+                        className="border-brand-primary/35 pointer-events-none absolute top-8 bottom-[-12px] left-[15px] border-l-2 border-dashed lg:hidden"
                       />
                     ) : null}
 
                     <div className="relative z-10 flex shrink-0 items-center gap-2">
-                      <span className="bg-brand-primary text-on-brand ring-brand-tint flex h-10 w-10 items-center justify-center rounded-full font-serif text-sm font-bold tabular-nums ring-4">
+                      <span className="bg-brand-primary text-on-brand ring-brand-tint flex h-8 w-8 items-center justify-center rounded-full font-serif text-xs font-bold tabular-nums ring-2 lg:h-10 lg:w-10 lg:text-sm lg:ring-4">
                         {formatNumber(idx + 1, locale)}
                       </span>
                       <span className="bg-brand-tint text-brand-primary hidden h-7 w-7 items-center justify-center rounded-[6px] lg:flex">
@@ -617,7 +674,7 @@ export function BirthServicePage({
                       </span>
                     </div>
 
-                    <div className="min-w-0 space-y-1">
+                    <div className="min-w-0 space-y-0.5">
                       <h3 className="text-text-primary text-sm leading-snug font-bold sm:text-[15px]">
                         {t(`process.steps.${key}.title`)}
                       </h3>
@@ -630,7 +687,7 @@ export function BirthServicePage({
               </ol>
 
               {/* Explicit distinction between application guidance and live status tracking */}
-              <div className="border-border-subtle mt-4 flex flex-wrap items-center justify-between gap-2 border-t pt-3 text-xs sm:text-sm">
+              <div className="border-border-subtle mt-3 flex flex-wrap items-center justify-between gap-2 border-t pt-2.5 text-xs sm:text-sm">
                 <p className="text-text-secondary">{t('process.trackDistinctionNote')}</p>
                 <Link
                   href="/track"
@@ -646,7 +703,7 @@ export function BirthServicePage({
           {/* 07. DETAILED SERVICE INFORMATION (6 Core Topics Moved Below Assistant as Accessible Compact 2-Column Accordion) */}
           <section
             aria-labelledby="service-overview-heading"
-            className="border-border-subtle space-y-3 border-t pt-6"
+            className="border-border-subtle space-y-2 border-t pt-4"
           >
             <div className="space-y-0.5">
               <p className="text-brand-secondary text-xs font-bold tracking-wider uppercase">
@@ -700,7 +757,7 @@ export function BirthServicePage({
           {/* 08. RELATED SERVICES (All 6 Consistent Compact Tiles — Distinct Reprint vs Print Copy) */}
           <section
             aria-labelledby="related-services-heading"
-            className="border-border-subtle space-y-3.5 border-t pt-6"
+            className="border-border-subtle space-y-2.5 border-t pt-4"
           >
             <div className="space-y-0.5">
               <p className="text-brand-secondary text-xs font-bold tracking-wider uppercase">
@@ -714,21 +771,21 @@ export function BirthServicePage({
               </h2>
             </div>
 
-            <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 [html[data-large-text=true]_&]:grid-cols-1 lg:grid-cols-3">
+            <div className="grid grid-cols-1 gap-2 min-[360px]:grid-cols-2 [html[data-large-text=true]_&]:grid-cols-1 sm:gap-3 lg:grid-cols-3">
               {RELATED_SERVICES.map(({ key, href, icon: Icon }) => (
                 <Link
                   key={key}
                   href={href}
-                  className="group border-border-subtle bg-surface hover:border-brand-primary flex min-w-0 items-start gap-3 rounded-[12px] border p-3.5 shadow-[var(--shadow-xs)] transition-all duration-150 hover:-translate-y-0.5 hover:shadow-[var(--shadow-sm)] sm:p-4"
+                  className="group border-border-subtle bg-surface hover:border-brand-primary flex min-w-0 items-center gap-2.5 rounded-[12px] border p-2.5 shadow-[var(--shadow-xs)] transition-all duration-150 hover:-translate-y-0.5 hover:shadow-[var(--shadow-sm)] sm:items-start sm:gap-3 sm:p-3.5"
                 >
-                  <span className="bg-brand-tint text-brand-primary group-hover:bg-brand-primary group-hover:text-on-brand flex h-11 w-11 shrink-0 items-center justify-center rounded-[10px] transition-colors">
-                    <Icon className="h-5 w-5" aria-hidden="true" />
+                  <span className="bg-brand-tint text-brand-primary group-hover:bg-brand-primary group-hover:text-on-brand flex h-9 w-9 shrink-0 items-center justify-center rounded-[9px] transition-colors sm:h-10 sm:w-10">
+                    <Icon className="h-4.5 w-4.5 sm:h-5 sm:w-5" aria-hidden="true" />
                   </span>
                   <div className="min-w-0 flex-1 space-y-0.5">
-                    <h3 className="text-text-primary group-hover:text-brand-primary flex items-center justify-between gap-1.5 text-sm leading-snug font-bold sm:text-[15.5px]">
+                    <h3 className="text-text-primary group-hover:text-brand-primary flex items-center justify-between gap-1 text-xs leading-snug font-bold sm:text-[15px]">
                       <span className="break-words">{t(`related.items.${key}.title`)}</span>
                       <ArrowRight
-                        className="text-brand-primary h-4 w-4 shrink-0 transition-transform duration-150 group-hover:translate-x-0.5"
+                        className="text-brand-primary h-3.5 w-3.5 shrink-0 transition-transform duration-150 group-hover:translate-x-0.5 sm:h-4 sm:w-4"
                         aria-hidden="true"
                       />
                     </h3>
@@ -744,7 +801,7 @@ export function BirthServicePage({
           {/* 09. FAQ AND CONTEXTUAL SUPPORT */}
           <section
             aria-labelledby="birth-faq-heading"
-            className="border-border-subtle space-y-3.5 border-t pt-6"
+            className="border-border-subtle space-y-2.5 border-t pt-4"
           >
             <div className="flex flex-wrap items-end justify-between gap-2">
               <div className="min-w-0 space-y-0.5">
@@ -767,21 +824,21 @@ export function BirthServicePage({
               </Link>
             </div>
 
-            <div className="grid items-start gap-5 lg:grid-cols-12">
+            <div className="grid items-start gap-3.5 lg:grid-cols-12 lg:gap-5">
               <Card className="lg:col-span-7">
-                <CardContent className="px-4 py-1.5 sm:px-5">
+                <CardContent className="px-4 py-1 sm:px-5">
                   <Accordion type="single" collapsible>
                     {(['1', '2', '3', '4', '5', '6'] as const).map((n) => (
                       <AccordionItem key={n} value={`q${n}`}>
-                        <AccordionTrigger className="py-3">{t(`faq.q${n}`)}</AccordionTrigger>
-                        <AccordionContent className="pb-3">{t(`faq.a${n}`)}</AccordionContent>
+                        <AccordionTrigger className="py-2.5">{t(`faq.q${n}`)}</AccordionTrigger>
+                        <AccordionContent className="pb-2.5">{t(`faq.a${n}`)}</AccordionContent>
                       </AccordionItem>
                     ))}
                   </Accordion>
                 </CardContent>
               </Card>
 
-              <div className="border-brand-tint-border bg-brand-tint/65 flex flex-col justify-between gap-4 rounded-[var(--radius-lg)] border p-4 sm:p-5 lg:col-span-5">
+              <div className="border-brand-tint-border bg-brand-tint/65 flex flex-col justify-between gap-3 rounded-[var(--radius-lg)] border p-3.5 sm:p-4 lg:col-span-5">
                 <div className="space-y-2.5">
                   <div className="flex items-center gap-2.5">
                     <span className="bg-surface text-brand-primary border-brand-tint-border flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--radius-sm)] border">

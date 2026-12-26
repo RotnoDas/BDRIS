@@ -116,16 +116,16 @@ export function HomeLanding() {
         ref={heroRef}
         className="nakshi-pattern-dark bg-brand-dark relative border-b-4 border-[#B8892B]/60 text-white [html[data-contrast=high]_&]:border-white"
       >
-        <div className="bdris-container relative py-4 sm:py-6 lg:py-7">
-          <div className="grid grid-cols-1 items-center gap-4 md:grid-cols-[minmax(0,1.22fr)_minmax(0,0.78fr)] md:gap-6 lg:grid-cols-[minmax(0,1.16fr)_minmax(0,0.84fr)] lg:gap-8 xl:grid-cols-[minmax(0,1.12fr)_minmax(0,0.88fr)]">
+        <div className="bdris-container relative py-3.5 sm:py-5 lg:py-6">
+          <div className="grid grid-cols-1 items-center gap-3 md:grid-cols-[minmax(0,1.22fr)_minmax(0,0.78fr)] md:gap-6 lg:grid-cols-[minmax(0,1.16fr)_minmax(0,0.84fr)] lg:gap-8 xl:grid-cols-[minmax(0,1.12fr)_minmax(0,0.88fr)]">
             {/* Left Side: Balanced Editorial Headline, Search & Prioritized Actions */}
-            <div className="relative z-20 min-w-0 max-w-full space-y-3.5 sm:space-y-4">
+            <div className="relative z-20 min-w-0 max-w-full space-y-2.5 sm:space-y-3.5">
               {/* Commanding Editorial Headline & Clear Citizen Subtitle */}
-              <div data-hero-item="true" className="min-w-0 space-y-2">
-                <h1 className="font-serif text-[1.65rem] leading-[1.28] font-bold tracking-tight break-words text-balance text-white min-[360px]:text-[1.8rem] sm:text-[2.35rem] lg:text-[2.75rem] xl:text-[2.95rem] [html[lang=en]_&]:text-[1.65rem] [html[lang=en]_&]:leading-[1.16] [html[lang=en]_&]:tracking-[-0.02em] min-[360px]:[html[lang=en]_&]:text-[1.8rem] sm:[html[lang=en]_&]:text-[2.35rem] lg:[html[lang=en]_&]:text-[2.7rem] [html[data-large-text=true]_&]:text-[clamp(1.35rem,7vw,2.4rem)]">
+              <div data-hero-item="true" className="min-w-0 space-y-1 sm:space-y-1.5">
+                <h1 className="font-serif text-[1.55rem] leading-[1.24] font-bold tracking-tight break-words text-balance text-white min-[360px]:text-[1.72rem] sm:text-[2.3rem] lg:text-[2.7rem] xl:text-[2.9rem] [html[lang=en]_&]:text-[1.55rem] [html[lang=en]_&]:leading-[1.15] [html[lang=en]_&]:tracking-[-0.02em] min-[360px]:[html[lang=en]_&]:text-[1.7rem] sm:[html[lang=en]_&]:text-[2.3rem] lg:[html[lang=en]_&]:text-[2.65rem] [html[data-large-text=true]_&]:text-[clamp(1.35rem,7vw,2.4rem)]">
                   {t('hero.title')}
                 </h1>
-                <p className="max-w-[58ch] text-[14.5px] leading-relaxed text-pretty text-white/90 sm:text-[16.5px]">
+                <p className="max-w-[58ch] text-[14px] leading-snug text-pretty text-white/90 sm:text-[16px] sm:leading-relaxed">
                   {t('hero.subtitle')}
                 </p>
               </div>
@@ -135,12 +135,12 @@ export function HomeLanding() {
                 <HeroServiceSearch />
               </div>
 
-              {/* Prioritized Actions: Birth Apply, Death Apply, Verify + Compact Track Link */}
-              <div data-hero-item="true" className="space-y-2 pt-0.5">
+              {/* Prioritized Primary & Secondary Actions (Compact single row on mobile & desktop, avoids duplicating 6 quick tiles) */}
+              <div data-hero-item="true" className="space-y-1.5">
                 <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center sm:gap-2.5 [html[data-large-text=true]_&]:grid-cols-1">
                   <Link
                     href="/services/birth/apply"
-                    className="group inline-flex min-h-[46px] max-w-full items-center justify-center gap-1.5 rounded-[10px] bg-white px-3 py-2 text-center text-[13px] font-bold text-[#003E30] shadow-[0_8px_20px_-8px_rgba(0,20,14,0.52)] ring-1 ring-white/80 transition-all duration-150 hover:-translate-y-0.5 hover:bg-[#EFF7F4] sm:min-h-[48px] sm:gap-2 sm:px-4 sm:text-[14.5px] [html[data-contrast=high]_&]:bg-brand-primary [html[data-contrast=high]_&]:text-[#080D0B]"
+                    className="group inline-flex min-h-[44px] max-w-full items-center justify-center gap-1.5 rounded-[10px] bg-white px-3 py-2 text-center text-[13px] font-bold text-[#003E30] shadow-[0_8px_20px_-8px_rgba(0,20,14,0.52)] ring-1 ring-white/80 transition-all duration-150 hover:-translate-y-0.5 hover:bg-[#EFF7F4] sm:min-h-[48px] sm:gap-2 sm:px-4 sm:text-[14.5px] [html[data-contrast=high]_&]:bg-brand-primary [html[data-contrast=high]_&]:text-[#080D0B]"
                   >
                     <Baby className="text-brand-primary h-4 w-4 shrink-0 [html[data-contrast=high]_&]:text-[#080D0B]" aria-hidden="true" />
                     <span className="min-w-0 break-words">{t('hero.primaryCta')}</span>
@@ -151,26 +151,26 @@ export function HomeLanding() {
                   </Link>
 
                   <Link
-                    href="/services/death/apply"
-                    className="group inline-flex min-h-[46px] max-w-full items-center justify-center gap-1.5 rounded-[10px] border border-white/35 bg-white/12 px-3 py-2 text-center text-[13px] font-semibold text-white transition-all duration-150 hover:-translate-y-0.5 hover:border-white/75 hover:bg-white/20 sm:min-h-[48px] sm:gap-2 sm:px-4 sm:text-[14.5px]"
-                  >
-                    <HeartHandshake className="h-4 w-4 shrink-0 text-[#E5C77B]" aria-hidden="true" />
-                    <span className="min-w-0 break-words">{t('hero.deathCta')}</span>
-                  </Link>
-
-                  <Link
                     href="/verify"
-                    className="group col-span-2 inline-flex min-h-[44px] max-w-full items-center justify-center gap-1.5 rounded-[10px] border border-[#E5C77B]/55 bg-[#002D22]/75 px-3.5 py-2 text-center text-[13.5px] font-semibold text-white transition-all duration-150 hover:-translate-y-0.5 hover:border-[#E5C77B] hover:bg-[#00281E] sm:col-span-1 sm:min-h-[48px] sm:px-4 sm:text-[14.5px]"
+                    className="group inline-flex min-h-[44px] max-w-full items-center justify-center gap-1.5 rounded-[10px] border border-[#E5C77B]/60 bg-[#002D22]/80 px-3 py-2 text-center text-[13px] font-semibold text-white transition-all duration-150 hover:-translate-y-0.5 hover:border-[#E5C77B] hover:bg-[#00281E] sm:min-h-[48px] sm:px-4 sm:text-[14.5px]"
                   >
                     <ShieldCheck className="h-4 w-4 shrink-0 text-[#E5C77B]" aria-hidden="true" />
                     <span className="min-w-0 break-words">{t('hero.secondaryCta')}</span>
                   </Link>
+
+                  <Link
+                    href="/services/death/apply"
+                    className="group hidden min-h-[48px] max-w-full items-center justify-center gap-1.5 rounded-[10px] border border-white/35 bg-white/12 px-4 py-2 text-center text-[14.5px] font-semibold text-white transition-all duration-150 hover:-translate-y-0.5 hover:border-white/75 hover:bg-white/20 sm:inline-flex"
+                  >
+                    <HeartHandshake className="h-4 w-4 shrink-0 text-[#E5C77B]" aria-hidden="true" />
+                    <span className="min-w-0 break-words">{t('hero.deathCta')}</span>
+                  </Link>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs sm:text-[13.5px]">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs sm:text-sm">
                   <Link
                     href="/track"
-                    className="group inline-flex min-h-[36px] max-w-full items-center gap-1.5 font-semibold text-[#F3DFA2] underline-offset-4 transition-colors hover:text-white hover:underline [html[data-contrast=high]_&]:text-white"
+                    className="group inline-flex min-h-[34px] max-w-full items-center gap-1.5 font-semibold text-[#F3DFA2] underline-offset-4 transition-colors hover:text-white hover:underline [html[data-contrast=high]_&]:text-white"
                   >
                     <FileSearch className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                     <span className="min-w-0 break-words">{t('hero.tertiaryCta')}</span>
@@ -179,11 +179,18 @@ export function HomeLanding() {
                       aria-hidden="true"
                     />
                   </Link>
+                  <Link
+                    href="/services/death/apply"
+                    className="inline-flex min-h-[34px] items-center gap-1 font-semibold text-white/90 underline-offset-4 hover:text-white hover:underline sm:hidden"
+                  >
+                    <span>{t('hero.deathCta')}</span>
+                    <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  </Link>
                 </div>
               </div>
             </div>
 
-            {/* Right Center (Desktop/Tablet) / Compact Restrained Illustration (Mobile) */}
+            {/* Right Center (Desktop/Tablet) / Compact ~15% Scaled Illustration (Mobile) */}
             <div
               aria-hidden="true"
               className="pointer-events-none relative z-10 flex min-w-0 items-center justify-center select-none md:justify-end"
@@ -195,14 +202,14 @@ export function HomeLanding() {
                 width={1360}
                 height={680}
                 priority
-                sizes="(min-width: 1280px) 560px, (min-width: 1024px) 44vw, (min-width: 768px) 38vw, 220px"
-                className="h-auto w-full max-w-[185px] object-contain opacity-[0.96] min-[360px]:max-w-[210px] sm:max-w-[270px] md:max-w-[540px] lg:max-w-[580px]"
+                sizes="(min-width: 1280px) 560px, (min-width: 1024px) 44vw, (min-width: 768px) 38vw, 180px"
+                className="h-auto w-full max-w-[155px] object-contain opacity-[0.96] min-[360px]:max-w-[175px] sm:max-w-[235px] md:max-w-[540px] lg:max-w-[580px]"
               />
             </div>
           </div>
 
           {/* Compact Sovereign Statutory Info Strip */}
-          <div className="mt-5 grid grid-cols-1 gap-x-5 gap-y-2 border-t border-white/15 pt-3.5 min-[360px]:grid-cols-2 lg:mt-6 lg:grid-cols-4 [html[data-large-text=true]_&]:grid-cols-1 sm:[html[data-large-text=true]_&]:grid-cols-2">
+          <div className="mt-3 grid grid-cols-1 gap-x-3 gap-y-1.5 border-t border-white/15 pt-2 min-[360px]:grid-cols-2 lg:mt-4 lg:grid-cols-4 lg:pt-3 [html[data-large-text=true]_&]:grid-cols-1 sm:[html[data-large-text=true]_&]:grid-cols-2">
             {[
               { key: 'free45', icon: Receipt },
               { key: 'legal19', icon: FileCheck2 },
@@ -228,8 +235,8 @@ export function HomeLanding() {
       </section>
 
       {/* 3. QUICK CITIZEN SERVICES — Desktop 3×2 Grid / Mobile Compact 2×3 Tile Grid */}
-      <section aria-labelledby="quick-actions-heading" className="bdris-container py-5 md:py-7">
-        <div className="mb-3.5 flex flex-wrap items-end justify-between gap-2">
+      <section aria-labelledby="quick-actions-heading" className="bdris-container py-3.5 md:py-5">
+        <div className="mb-2.5 flex flex-wrap items-end justify-between gap-2">
           <div className="space-y-0.5">
             <h2
               id="quick-actions-heading"
@@ -243,15 +250,15 @@ export function HomeLanding() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-2.5 min-[360px]:grid-cols-2 [html[data-large-text=true]_&]:grid-cols-1 sm:gap-3.5 lg:grid-cols-3 lg:gap-4">
+        <div className="grid grid-cols-1 gap-2 min-[360px]:grid-cols-2 [html[data-large-text=true]_&]:grid-cols-1 sm:gap-3 lg:grid-cols-3 lg:gap-3.5">
           {QUICK_TASKS.map(({ key, href, pickerAction: action, icon: Icon, featured }) => {
             const cardClass =
-              'group border-border-subtle bg-surface hover:border-brand-primary flex min-h-[88px] min-w-0 w-full cursor-pointer flex-col justify-between gap-2 rounded-[14px] border p-3 text-left shadow-[var(--shadow-xs)] transition-[border-color,box-shadow,transform] duration-150 hover:-translate-y-0.5 hover:shadow-[var(--shadow-sm)] sm:min-h-[100px] sm:p-4';
+              'group border-border-subtle bg-surface hover:border-brand-primary flex min-h-[78px] min-w-0 w-full cursor-pointer flex-col justify-between gap-1.5 rounded-[14px] border p-2.5 text-left shadow-[var(--shadow-xs)] transition-[border-color,box-shadow,transform] duration-150 hover:-translate-y-0.5 hover:shadow-[var(--shadow-sm)] sm:min-h-[96px] sm:gap-2 sm:p-3.5';
             const content = (
               <>
                 <div className="flex w-full items-start justify-between gap-2">
-                  <span className="border-brand-tint-border bg-brand-tint/90 text-brand-primary group-hover:border-brand-primary group-hover:bg-brand-primary group-hover:text-on-brand flex h-11 w-11 shrink-0 items-center justify-center rounded-[11px] border transition-colors duration-150 sm:h-12 sm:w-12">
-                    <Icon className="h-5 w-5 sm:h-[22px] sm:w-[22px]" aria-hidden="true" />
+                  <span className="border-brand-tint-border bg-brand-tint/90 text-brand-primary group-hover:border-brand-primary group-hover:bg-brand-primary group-hover:text-on-brand flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] border transition-colors duration-150 sm:h-11 sm:w-11">
+                    <Icon className="h-4.5 w-4.5 sm:h-5 sm:w-5" aria-hidden="true" />
                   </span>
                   {featured ? (
                     <span className="border-brand-tint-border bg-brand-tint/85 text-brand-primary hidden rounded-full border px-2.5 py-0.5 text-xs font-semibold sm:inline-flex">

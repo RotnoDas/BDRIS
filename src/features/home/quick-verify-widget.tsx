@@ -340,10 +340,10 @@ export function QuickVerifyWidget() {
         : t('guideDescTrack');
 
   return (
-    <section aria-labelledby="quick-verify-heading" className="bdris-container py-5 md:py-7">
-      <div className="border-border-subtle bg-surface border-t-brand-primary min-w-0 rounded-[16px] border border-t-4 p-3.5 shadow-[var(--shadow-sm)] sm:p-5">
+    <section aria-labelledby="quick-verify-heading" className="bdris-container py-4 md:py-6">
+      <div className="border-border-subtle bg-surface border-t-brand-primary min-w-0 rounded-[16px] border border-t-4 p-3.5 shadow-[var(--shadow-sm)] sm:p-4">
         {/* Section Header + Three Accessible Service Tabs */}
-        <div className="border-border-subtle flex flex-col gap-3 border-b pb-3.5 lg:flex-row lg:items-end lg:justify-between">
+        <div className="border-border-subtle flex flex-col gap-2.5 border-b pb-3 lg:flex-row lg:items-end lg:justify-between">
           <div className="space-y-0.5">
             <span className="text-brand-secondary inline-flex items-center gap-1.5 text-xs font-bold tracking-wider uppercase">
               <ShieldCheck className="h-4 w-4" aria-hidden="true" />
@@ -363,7 +363,7 @@ export function QuickVerifyWidget() {
           <div
             role="tablist"
             aria-label={t('tabsAria')}
-            className="border-border-subtle bg-surface-subtle grid w-full grid-cols-1 gap-1 rounded-[var(--radius-sm)] border p-1 sm:grid-cols-3 [html[data-large-text=true]_&]:grid-cols-1 lg:inline-flex lg:w-auto lg:flex-wrap"
+            className="border-border-subtle bg-surface-subtle grid w-full grid-cols-1 gap-1 rounded-[var(--radius-sm)] border p-1 min-[360px]:grid-cols-3 [html[data-large-text=true]_&]:grid-cols-1 lg:inline-flex lg:w-auto lg:flex-wrap"
           >
             {(
               [
@@ -407,10 +407,10 @@ export function QuickVerifyWidget() {
           id="verify-service-panel"
           role="tabpanel"
           aria-labelledby={`verify-tab-${activeTab}`}
-          className="mt-4 grid items-stretch gap-4 lg:grid-cols-12 lg:gap-5"
+          className="mt-3.5 grid items-stretch gap-3.5 lg:grid-cols-12 lg:gap-5"
         >
           {/* Left on Desktop (5 cols), Compact Privacy Bar on Mobile (< lg): Illustration, Short Guidance & Privacy Notice */}
-          <div className="border-brand-tint-border bg-brand-tint/55 order-2 flex min-w-0 flex-col justify-between gap-3 rounded-[12px] border p-3.5 sm:p-4 lg:order-1 lg:col-span-5 [html[data-contrast=high]_&]:border-white [html[data-contrast=high]_&]:bg-[#122920]">
+          <div className="border-brand-tint-border bg-brand-tint/55 order-2 flex min-w-0 flex-col justify-between gap-2.5 rounded-[12px] border p-3 sm:p-4 lg:order-1 lg:col-span-5 [html[data-contrast=high]_&]:border-white [html[data-contrast=high]_&]:bg-[#122920]">
             <div className="hidden space-y-2.5 lg:block">
               <div className="flex justify-start">
                 <VerificationCivicIllustration tab={activeTab} />

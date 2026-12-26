@@ -765,73 +765,89 @@
       }
     },
     "allServices": {
-      "title": "All Citizen Services",
-      "subtitle": "Choose the right service according to your need.",
+      "title": "Additional & Categorized Services",
+      "subtitle": "Beyond the 6 quick actions—explore record search, cancellations, A4 printing, and official guides.",
       "tabsAria": "Citizen service categories",
       "viewAllBtn": "View full services directory",
       "categories": {
         "birth": {
           "title": "Birth Registration",
-          "desc": "New online applications, record corrections, and age-based document checklists",
+          "desc": "Personalized checklist, fee schedule, record search, and cancellation procedures",
           "items": {
             "overview": "Birth Registration Service & Document Guide",
             "apply": "Apply for New Birth Registration",
             "correction": "Birth Record Correction Application",
-            "fees": "Required Documents & Fee Finder"
+            "fees": "Required Documents & Fee Finder",
+            "search": "Birth Registration Record Search",
+            "cancel": "Duplicate Birth Certificate Cancellation"
           },
           "itemDescs": {
             "overview": "Check eligibility, age-based document checklists, and registration rules.",
             "apply": "Step-by-step online birth registration for newborns, minors, and adults.",
             "correction": "Submit an application to correct name, date of birth, parent, or address info.",
-            "fees": "Sample government fee schedule under Rules 2018 and required documents."
+            "fees": "Sample government fee schedule under Rules 2018 and required documents.",
+            "search": "Search digitized birth records by 17-digit number or name and date.",
+            "cancel": "Official request workflow to cancel duplicate or erroneous birth records."
           }
         },
         "death": {
           "title": "Death Registration",
-          "desc": "Guided death registration linked to the 17-digit birth record, plus amendments",
+          "desc": "Death registration guide, record search, cancellation, and application process",
           "items": {
             "overview": "Death Registration Service & Checklist",
             "apply": "Apply for New Death Registration",
             "correction": "Death Record Correction Application",
-            "reprint": "Death Certificate Reprint Request"
+            "reprint": "Death Certificate Reprint Request",
+            "search": "Death Registration Record Search",
+            "cancel": "Duplicate Death Certificate Cancellation",
+            "process": "Step-by-Step Application Guide"
           },
           "itemDescs": {
             "overview": "Review death registration rules, required proofs, and timelines.",
             "apply": "Online death registration linked to the deceased's 17-digit birth record.",
             "correction": "Guided request to update or amend details on a death record.",
-            "reprint": "Request a duplicate or replacement copy of a lost death certificate."
+            "reprint": "Request a duplicate or replacement copy of a lost death certificate.",
+            "search": "Look up digitized death records by 17-digit UDRN or name.",
+            "cancel": "Rules and official application to cancel duplicate death records.",
+            "process": "Complete walkthrough from online submission to certificate collection."
           }
         },
         "certificate": {
-          "title": "Certificate Services",
-          "desc": "Unified record verification, duplicate reprints, and cancellation procedures",
+          "title": "Certificate & Record Services",
+          "desc": "Record search, cancellation procedures, A4 application printing, and statutory laws",
           "items": {
             "verify": "Verify Birth or Death Certificate",
             "search": "Registration Record Search",
             "reprint": "Birth Certificate Reprint Request",
-            "cancel": "Duplicate Certificate Cancellation Guide"
+            "cancel": "Duplicate Certificate Cancellation Guide",
+            "print": "Print Application Center (A4)",
+            "laws": "Act 2004, Rules 2018 & Guidelines"
           },
           "itemDescs": {
             "verify": "Verify certificate authenticity using a 17-digit number and date.",
             "search": "Search digitized registration records by number or name and date.",
             "reprint": "Apply for a duplicate or bilingual replacement birth certificate.",
-            "cancel": "Official guidance and request flow to cancel duplicate certificates."
+            "cancel": "Official guidance and request flow to cancel duplicate certificates.",
+            "print": "Print your submitted online application sheet in A4 format for office submission.",
+            "laws": "Review the Birth and Death Registration Act 2004, Rules 2018, and Guidelines."
           }
         },
         "management": {
           "title": "Application Management",
-          "desc": "Track active submissions, print A4 copies, simulate fees, and resume saved drafts",
+          "desc": "A4 printing, sample fee receipts, saved drafts, and registration information",
           "items": {
             "track": "Track Application Status",
             "print": "Print Application Center (A4)",
             "pay": "Online Fee Payment (Demo Receipt)",
-            "dashboard": "My Applications & Saved Drafts"
+            "dashboard": "My Applications & Saved Drafts",
+            "stats": "Registration Info & Sample Statistics"
           },
           "itemDescs": {
             "track": "Check every stage of your application without signing in.",
             "print": "Print an A4 application sheet for local registrar office submission.",
             "pay": "Simulate applicable government fee payment and view a demo receipt.",
-            "dashboard": "Manage your submitted applications, saved drafts, and history."
+            "dashboard": "Manage your submitted applications, saved drafts, and history.",
+            "stats": "Explore age-group and division sample registration data and guidance."
           }
         }
       }
@@ -2782,6 +2798,7 @@
       "downloadChecklistBtn": "Download Checklist",
       "printShortBtn": "Print",
       "downloadShortBtn": "Download",
+      "resetShortBtn": "Reset",
       "startOverBtn": "Start Over",
       "resetAllAnnouncement": "All selections and checklist items have been reset to defaults.",
       "age": {
@@ -3009,6 +3026,11 @@
     "summary": {
       "ariaLabel": "Personalized birth registration service summary",
       "eyebrow": "Actionable Live Summary",
+      "preliminaryBadge": "Preliminary Example",
+      "confirmedBadge": "Personalized Result",
+      "preliminaryTitle": "Preliminary example (0–45 days newborn)",
+      "preliminaryNote": "Choose your own details from the questions beside this card, or confirm if this example applies to you.",
+      "confirmDefaultBtn": "This applies to me",
       "title": "Based on your selections",
       "ageLabel": "Age group",
       "birthPlaceLabel": "Place of birth",

@@ -3,23 +3,21 @@
 import * as React from 'react';
 import Link from 'next/link';
 import {
-  Activity,
   ArrowRight,
   Award,
   Baby,
+  BarChart3,
+  BookOpen,
   ClipboardList,
   Compass,
-  Copy,
   CreditCard,
-  FileHeart,
-  FilePenLine,
   FileSearch,
   FileX2,
   HeartHandshake,
   LayoutDashboard,
   Printer,
   Receipt,
-  ShieldCheck,
+  Scale,
 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
@@ -41,15 +39,17 @@ interface ServiceCategoryTabConfig {
   links: readonly ServiceRowConfig[];
 }
 
+// Emphasizes additional, specialized, guide, search & management services
+// rather than duplicating the 6 primary quick-service tiles immediately above.
 const SERVICE_CATEGORY_TABS: readonly ServiceCategoryTabConfig[] = [
   {
     key: 'birth',
     icon: Baby,
     links: [
       { key: 'overview', href: '/services/birth', icon: Compass },
-      { key: 'apply', href: '/services/birth/apply', icon: Baby },
-      { key: 'correction', href: '/services/birth/correction', icon: FilePenLine },
       { key: 'fees', href: '/guides/fees-documents', icon: Receipt },
+      { key: 'search', href: '/services/birth/search', icon: FileSearch },
+      { key: 'cancel', href: '/services/birth/cancel', icon: FileX2 },
     ],
   },
   {
@@ -57,29 +57,29 @@ const SERVICE_CATEGORY_TABS: readonly ServiceCategoryTabConfig[] = [
     icon: HeartHandshake,
     links: [
       { key: 'overview', href: '/services/death', icon: ClipboardList },
-      { key: 'apply', href: '/services/death/apply', icon: FileHeart },
-      { key: 'correction', href: '/services/death/correction', icon: FilePenLine },
-      { key: 'reprint', href: '/services/death/reprint', icon: Copy },
+      { key: 'search', href: '/services/death/search', icon: FileSearch },
+      { key: 'cancel', href: '/services/death/cancel', icon: FileX2 },
+      { key: 'process', href: '/guides/process', icon: BookOpen },
     ],
   },
   {
     key: 'certificate',
     icon: Award,
     links: [
-      { key: 'verify', href: '/verify', icon: ShieldCheck },
       { key: 'search', href: '/services/birth/search', icon: FileSearch },
-      { key: 'reprint', href: '/services/birth/reprint', icon: Copy },
       { key: 'cancel', href: '/services/birth/cancel', icon: FileX2 },
+      { key: 'print', href: '/print', icon: Printer },
+      { key: 'laws', href: '/laws', icon: Scale },
     ],
   },
   {
     key: 'management',
     icon: ClipboardList,
     links: [
-      { key: 'track', href: '/track', icon: Activity },
       { key: 'print', href: '/print', icon: Printer },
       { key: 'pay', href: '/pay', icon: CreditCard },
       { key: 'dashboard', href: '/dashboard', icon: LayoutDashboard },
+      { key: 'stats', href: '/laws/statistics', icon: BarChart3 },
     ],
   },
 ] as const;
@@ -261,9 +261,9 @@ export function AllServicesSection() {
   return (
     <section
       aria-labelledby="all-services-heading"
-      className="border-border-subtle bg-surface border-y py-5 md:py-7"
+      className="border-border-subtle bg-surface border-y py-4 md:py-6"
     >
-      <div className="bdris-container space-y-3.5">
+      <div className="bdris-container space-y-3">
         {/* Section Heading + Directory CTA */}
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="max-w-2xl space-y-0.5">
@@ -327,13 +327,13 @@ export function AllServicesSection() {
           id="all-services-panel"
           role="tabpanel"
           aria-labelledby={`all-services-tab-${activeCat}`}
-          className="grid grid-cols-1 gap-3 md:grid-cols-2 [html[data-large-text=true]_&]:grid-cols-1 md:gap-4"
+          className="grid grid-cols-1 gap-2 md:grid-cols-2 [html[data-large-text=true]_&]:grid-cols-1 md:gap-2.5"
         >
           {activeConfig.links.map(({ key, href, icon: ItemIcon }) => (
             <Link
               key={key}
               href={href}
-              className="group border-border-subtle bg-surface hover:border-brand-primary hover:bg-brand-tint/35 flex min-h-[60px] min-w-0 items-center gap-3 rounded-[12px] border px-3.5 py-2.5 shadow-[var(--shadow-xs)] transition-all duration-150 hover:shadow-[var(--shadow-sm)] sm:px-4"
+              className="group border-border-subtle bg-surface hover:border-brand-primary hover:bg-brand-tint/35 flex min-h-[50px] min-w-0 items-center gap-3 rounded-[12px] border px-3 py-2 shadow-[var(--shadow-xs)] transition-all duration-150 hover:shadow-[var(--shadow-sm)] sm:px-3.5"
             >
               <span className="border-brand-tint-border bg-brand-tint/70 text-brand-primary group-hover:border-brand-primary group-hover:bg-brand-primary group-hover:text-on-brand flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] border transition-colors duration-150">
                 <ItemIcon className="h-5 w-5" aria-hidden="true" />
@@ -367,11 +367,11 @@ export function HowItWorksSection() {
   return (
     <section
       aria-labelledby="how-it-works-heading"
-      className="border-brand-tint-border/80 bg-brand-tint/60 border-b py-5 md:py-7 [html[data-contrast=high]_&]:border-white [html[data-contrast=high]_&]:bg-[#0E1E18]"
+      className="border-brand-tint-border/80 bg-brand-tint/60 border-b py-3.5 md:py-5 [html[data-contrast=high]_&]:border-white [html[data-contrast=high]_&]:bg-[#0E1E18]"
     >
-      <div className="bdris-container space-y-4">
+      <div className="bdris-container space-y-3">
         {/* Header + Guidance Link */}
-        <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="flex flex-wrap items-end justify-between gap-2.5">
           <div className="max-w-2xl space-y-0.5">
             <h2
               id="how-it-works-heading"
@@ -393,36 +393,36 @@ export function HowItWorksSection() {
           </Link>
         </div>
 
-        {/* Desktop: 3 Horizontal Connected Steps | Mobile: Vertical Dashed Timeline */}
-        <ol className="relative grid grid-cols-1 gap-4 md:grid-cols-3 md:gap-6">
+        {/* Desktop: 3 Horizontal Connected Steps | Mobile: Compact Vertical Dashed Timeline */}
+        <ol className="relative grid grid-cols-1 gap-2 md:grid-cols-3 md:gap-4">
           {/* Desktop Horizontal Connecting Dashed Line */}
           <span
             aria-hidden="true"
-            className="border-brand-primary/35 pointer-events-none absolute top-[34px] right-[16%] left-[16%] hidden border-t-2 border-dashed md:block"
+            className="border-brand-primary/35 pointer-events-none absolute top-[22px] right-[16%] left-[16%] hidden border-t-2 border-dashed md:block"
           />
 
           {PROCESS_STEPS.map(({ key, number }, idx) => (
             <li
               key={key}
-              className="relative flex items-start gap-4 md:flex-col md:items-stretch md:gap-4"
+              className="relative flex items-start gap-3 md:flex-col md:items-stretch md:gap-3"
             >
               {/* Mobile Vertical Connecting Dashed Line */}
               {idx < PROCESS_STEPS.length - 1 ? (
                 <span
                   aria-hidden="true"
-                  className="border-brand-primary/35 pointer-events-none absolute top-11 bottom-[-20px] left-[21px] border-l-2 border-dashed md:hidden"
+                  className="border-brand-primary/35 pointer-events-none absolute top-9 bottom-[-14px] left-[17px] border-l-2 border-dashed md:hidden"
                 />
               ) : null}
 
               {/* Numbered Indicator Node */}
               <div className="relative z-10 flex shrink-0 items-center md:justify-center">
-                <span className="bg-brand-primary text-on-brand ring-accent-gold-soft/75 flex h-11 w-11 items-center justify-center rounded-full font-serif text-sm font-bold tabular-nums shadow-[var(--shadow-xs)] ring-2 [html[data-contrast=high]_&]:ring-white">
+                <span className="bg-brand-primary text-on-brand ring-accent-gold-soft/75 flex h-9 w-9 items-center justify-center rounded-full font-serif text-sm font-bold tabular-nums shadow-[var(--shadow-xs)] ring-2 md:h-11 md:w-11 [html[data-contrast=high]_&]:ring-white">
                   {formatDigits(number, locale)}
                 </span>
               </div>
 
               {/* Clean White Formal Step Card */}
-              <div className="border-border-subtle bg-surface flex min-w-0 flex-1 flex-col gap-2.5 rounded-[14px] border p-4 shadow-[var(--shadow-xs)] md:items-center md:text-center">
+              <div className="border-border-subtle bg-surface flex min-w-0 flex-1 flex-col gap-1.5 rounded-[12px] border p-2.5 shadow-[var(--shadow-xs)] sm:p-3.5 md:items-center md:text-center">
                 <div className="hidden md:flex">
                   <ProcessStepIllustration step={key} />
                 </div>

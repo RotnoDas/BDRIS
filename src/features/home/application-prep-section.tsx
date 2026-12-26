@@ -84,9 +84,9 @@ export const ApplicationPrepSection = React.memo(function ApplicationPrepSection
   return (
     <section
       aria-labelledby="application-prep-heading"
-      className="border-border-subtle bg-surface border-y py-5 md:py-7"
+      className="border-border-subtle bg-surface border-y py-4 md:py-6"
     >
-      <div className="bdris-container space-y-3.5">
+      <div className="bdris-container space-y-3">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="max-w-2xl space-y-0.5">
             <span className="text-brand-secondary inline-flex items-center gap-1.5 text-xs font-bold tracking-wider uppercase">
@@ -114,9 +114,9 @@ export const ApplicationPrepSection = React.memo(function ApplicationPrepSection
         </div>
 
         {/* Compact Two-Column Fee & Document Preview Workspace */}
-        <div className="grid items-stretch gap-4 lg:grid-cols-12 lg:gap-5">
+        <div className="grid items-stretch gap-3 lg:grid-cols-12 lg:gap-4">
           {/* Left 5 Cols: Separated 3-Dimension Selector (Service, Location, Period) */}
-          <div className="border-border-subtle bg-canvas/70 flex min-w-0 flex-col justify-between gap-3 rounded-[14px] border p-3.5 sm:p-4 lg:col-span-5">
+          <div className="border-border-subtle bg-canvas/70 flex min-w-0 flex-col justify-between gap-2.5 rounded-[14px] border p-3 sm:p-4 lg:col-span-5">
             {/* 1. Service Type */}
             <fieldset className="space-y-1.5">
               <legend className="text-text-primary text-xs font-bold tracking-wide uppercase">
@@ -243,10 +243,10 @@ export const ApplicationPrepSection = React.memo(function ApplicationPrepSection
           {/* Right 7 Cols: Concise Result Card (Fee + Essential Docs + Office Type + Next Actions) */}
           <div
             aria-live="polite"
-            className="border-brand-tint-border bg-brand-tint/45 flex min-w-0 flex-col justify-between gap-3 rounded-[14px] border p-3.5 sm:p-4 lg:col-span-7 [html[data-contrast=high]_&]:border-white [html[data-contrast=high]_&]:bg-[#122920]"
+            className="border-brand-tint-border bg-brand-tint/45 flex min-w-0 flex-col justify-between gap-2.5 rounded-[14px] border p-3 sm:p-4 lg:col-span-7 [html[data-contrast=high]_&]:border-white [html[data-contrast=high]_&]:bg-[#122920]"
           >
             {/* Top Row: Applicable Fee + Relevant Office */}
-            <div className="border-brand-tint-border grid gap-3 border-b pb-3.5 sm:grid-cols-2">
+            <div className="border-brand-tint-border grid gap-2.5 border-b pb-2.5 sm:grid-cols-2">
               <div className="min-w-0 space-y-0.5">
                 <span className="text-brand-primary text-xs font-bold tracking-wider uppercase [html[data-contrast=high]_&]:text-white">
                   {feeRule.isVerifiedFreeRule ? t('preview.verifiedFreeHeading') : t('feeHeading')}

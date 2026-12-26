@@ -93,10 +93,10 @@ export function SiteFooter() {
 
   return (
     <footer className="no-print nakshi-pattern-dark bg-brand-dark border-t-[3px] border-[#B8892B]/70 text-white [html[data-contrast=high]_&]:border-white">
-      <div className="bdris-container py-7 md:py-8">
-        <div className="grid gap-5 md:grid-cols-2 md:gap-7 lg:grid-cols-12 lg:gap-8">
+      <div className="bdris-container py-5 md:py-6">
+        <div className="grid gap-3.5 md:grid-cols-2 md:gap-6 lg:grid-cols-12 lg:gap-7">
           {/* Column 1: Government Identity & Restrained Prototype Badge (Always visible) */}
-          <div className="min-w-0 space-y-2.5 lg:col-span-4">
+          <div className="min-w-0 space-y-2 lg:col-span-4">
             <Link
               href="/"
               className="inline-flex max-w-full flex-wrap items-center gap-2.5 rounded-[10px] bg-white px-3 py-1.5 text-[#005844] shadow-[var(--shadow-xs)] transition-opacity hover:opacity-95 [html[data-contrast=high]_&]:border-2 [html[data-contrast=high]_&]:border-white [html[data-contrast=high]_&]:bg-[#101916] [html[data-contrast=high]_&]:text-white"
@@ -190,11 +190,11 @@ export function SiteFooter() {
         </div>
 
         {/* Bottom Legal & Prototype Identification Bar */}
-        <div className="mt-6 border-t border-white/20 pt-4">
-          <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
+        <div className="mt-4 border-t border-white/20 pt-3">
+          <div className="flex flex-wrap items-center justify-between gap-2.5 text-xs sm:text-sm">
             <nav
               aria-label={t('footer.legalNavAria')}
-              className="flex flex-wrap gap-x-5 gap-y-1.5"
+              className="flex flex-wrap gap-x-4 gap-y-1"
             >
               <Link href="/privacy" className="text-white/90 hover:text-white hover:underline">
                 {t('footer.legalLinks.privacy')}
@@ -215,7 +215,7 @@ export function SiteFooter() {
             <p className="text-xs text-white/85">{t('footer.copyright')}</p>
           </div>
 
-          <p className="mt-3 rounded-[8px] border border-white/20 bg-white/10 px-3.5 py-2 text-xs leading-relaxed text-white/90">
+          <p className="mt-2 rounded-[8px] border border-white/20 bg-white/10 px-3 py-1.5 text-xs leading-relaxed text-white/90">
             {t('footer.conceptDisclaimer')}
           </p>
         </div>
