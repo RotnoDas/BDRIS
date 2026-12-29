@@ -3,6 +3,7 @@
 import * as React from 'react';
 import type { StatusChipVariant } from '@/components/ui/status-chip';
 import { getDevicePrivacyMode, subscribeDevicePrivacyMode } from './device-privacy';
+import { normalizeAsciiDigits } from './format';
 
 /**
  * Connected Fictional Workflow Store (Frontend-Only Prototype State)
@@ -546,11 +547,134 @@ export function useWorkflowHistory(): DemoActivityEntry[] {
   return React.useSyncExternalStore(subscribeWorkflow, readWorkflowHistory, () => SERVER_HISTORY);
 }
 
+export type TrackApplicationType =
+  | 'birthNew'
+  | 'deathNew'
+  | 'birthCorrection'
+  | 'deathCorrection'
+  | 'reprint';
+
+const ISO_DATE_ONLY_RE = /^(\d{4})-(\d{1,2})-(\d{1,2})$/;
+
+/**
+ * Normalize a calendar date string (supporting Bangla/ASCII digits) into strict
+ * canonical YYYY-MM-DD without timezone-dependent Date shifts.
+ */
+export function normalizeIsoDateOnly(input: string): string | null {
+  const clean = normalizeAsciiDigits(input).trim();
+  const match = ISO_DATE_ONLY_RE.exec(clean);
+  if (!match) return null;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  if (month < 1 || month > 12 || day < 1 || day > 31) return null;
+  const check = new Date(Date.UTC(year, month - 1, day));
+  if (
+    check.getUTCFullYear() !== year ||
+    check.getUTCMonth() !== month - 1 ||
+    check.getUTCDate() !== day
+  ) {
+    return null;
+  }
+  return `${String(year).padStart(4, '0')}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+}
+
+export function normalizeApplicationId(input: string): string {
+  return normalizeAsciiDigits(input).trim().replace(/\s+/g, '').toUpperCase();
+}
+
+function isDeathCorrectionRecord(record: DemoWorkflowRecord): boolean {
+  const idUpper = record.id.toUpperCase();
+  return (
+    idUpper.includes('-DC-') ||
+    record.summaryEn.toLowerCase().includes('death') ||
+    record.registrationMetaEn.toLowerCase().includes('death')
+  );
+}
+
+export function matchesTrackApplicationType(
+  record: DemoWorkflowRecord,
+  trackType: string,
+): boolean {
+  switch (trackType) {
+    case 'birthNew':
+      return record.kind === 'birth';
+    case 'deathNew':
+      return record.kind === 'death';
+    case 'birthCorrection':
+      return record.kind === 'correction' && !isDeathCorrectionRecord(record);
+    case 'deathCorrection':
+      return record.kind === 'correction' && isDeathCorrectionRecord(record);
+    case 'reprint':
+      return record.kind === 'reprint';
+    default:
+      return false;
+  }
+}
+
+/**
+ * Strictly validate application ID, application type, and date together against
+ * the active fictional workflow records. Never matches on ID alone.
+ */
+export function lookupVerifiedWorkflowRecord(args: {
+  applicationId: string;
+  applicationType: string;
+  dateIso: string;
+}): DemoWorkflowRecord | null {
+  const normId = normalizeApplicationId(args.applicationId);
+  const normDate = normalizeIsoDateOnly(args.dateIso);
+  if (!normId || !normDate || !args.applicationType) return null;
+
+  const records = readWorkflowRecords();
+  for (const record of records) {
+    if (normalizeApplicationId(record.id) !== normId) continue;
+    if (!matchesTrackApplicationType(record, args.applicationType)) continue;
+    if (normalizeIsoDateOnly(record.dobIso) !== normDate) continue;
+    return record;
+  }
+  return null;
+}
+
+/**
+ * Pure non-mutating descending sort of activity entries by raw ISO timestamp
+ * (newest first), preserving stable ordering when timestamps are equal.
+ */
+export function sortActivityEntriesDesc(
+  entries: readonly DemoActivityEntry[],
+): DemoActivityEntry[] {
+  return entries
+    .map((entry, idx) => ({
+      entry,
+      idx,
+      ts: Date.parse(entry.timestampIso),
+    }))
+    .sort((a, b) => {
+      const aTs = Number.isNaN(a.ts) ? 0 : a.ts;
+      const bTs = Number.isNaN(b.ts) ? 0 : b.ts;
+      if (bTs !== aTs) return bTs - aTs;
+      return a.idx - b.idx;
+    })
+    .map((item) => item.entry);
+}
+
+function createNextActivityTimestampIso(existing: readonly DemoActivityEntry[]): string {
+  const nowMs = Date.now();
+  let latestMs = 0;
+  for (const entry of existing) {
+    const parsed = Date.parse(entry.timestampIso);
+    if (!Number.isNaN(parsed) && parsed > latestMs) {
+      latestMs = parsed;
+    }
+  }
+  const effectiveMs = nowMs >= latestMs ? nowMs : latestMs + 60_000;
+  return new Date(effectiveMs).toISOString();
+}
+
 export function findWorkflowRecordById(id: string): DemoWorkflowRecord | null {
-  const clean = id.trim().toUpperCase();
+  const clean = normalizeApplicationId(id);
   if (!clean) return null;
   const records = readWorkflowRecords();
-  return records.find((r) => r.id.toUpperCase() === clean) ?? null;
+  return records.find((r) => normalizeApplicationId(r.id) === clean) ?? null;
 }
 
 export function getActivityForApplication(id: string): DemoActivityEntry[] {
@@ -595,18 +719,19 @@ export function applyRegistrarAction(args: {
   const nextRecords = [...records];
   nextRecords[idx] = updated;
 
+  const currentHistory = readWorkflowHistory();
   const entry: DemoActivityEntry = {
     id: `act-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
     applicationId: current.id,
     action: args.action,
     actorRole: 'registrar',
-    timestampIso: new Date().toISOString(),
+    timestampIso: createNextActivityTimestampIso(currentHistory),
     fromStatus: current.status,
     toStatus: target,
     ...(cleanReason ? { reason: cleanReason } : {}),
   };
 
-  writeWorkflowState(nextRecords, [entry, ...readWorkflowHistory()]);
+  writeWorkflowState(nextRecords, [entry, ...currentHistory]);
   return { ok: true };
 }
 
@@ -650,18 +775,19 @@ export function resubmitReturnedDemoApplication(args: {
   const nextRecords = [...records];
   nextRecords[idx] = updated;
 
+  const currentHistory = readWorkflowHistory();
   const entry: DemoActivityEntry = {
     id: `act-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
     applicationId: current.id,
     action: 'citizenResubmit',
     actorRole: 'citizen',
-    timestampIso: new Date().toISOString(),
+    timestampIso: createNextActivityTimestampIso(currentHistory),
     fromStatus: current.status,
     toStatus: 'resubmitted',
     reason: cleanNote,
   };
 
-  writeWorkflowState(nextRecords, [entry, ...readWorkflowHistory()]);
+  writeWorkflowState(nextRecords, [entry, ...currentHistory]);
   return { ok: true };
 }
 
@@ -719,17 +845,18 @@ export function upsertSanitizedWorkflowRecord(input: {
       ? records.map((r, i) => (i === existsIdx ? nextRecord : r))
       : [nextRecord, ...records];
 
+  const currentHistory = readWorkflowHistory();
   const entry: DemoActivityEntry = {
     id: `act-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
     applicationId: nextRecord.id,
     action: 'citizenSubmit',
     actorRole: 'citizen',
-    timestampIso: new Date().toISOString(),
+    timestampIso: createNextActivityTimestampIso(currentHistory),
     fromStatus: 'draft',
     toStatus: 'submitted',
   };
 
-  writeWorkflowState(nextRecords, [entry, ...readWorkflowHistory()]);
+  writeWorkflowState(nextRecords, [entry, ...currentHistory]);
 }
 
 /**

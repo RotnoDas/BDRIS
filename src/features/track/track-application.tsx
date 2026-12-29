@@ -19,7 +19,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
-import { AccessibleDateInput, parseIsoDate } from '@/components/ui/accessible-date-input';
+import { AccessibleDateInput } from '@/components/ui/accessible-date-input';
 import { Alert, ErrorSummary, type ErrorSummaryItem } from '@/components/ui/alert';
 import { Breadcrumb } from '@/components/ui/breadcrumb';
 import { Button } from '@/components/ui/button';
@@ -31,9 +31,12 @@ import { Timeline, type TimelineEntry } from '@/components/ui/timeline';
 import type { Locale } from '@/i18n/config';
 import { cn } from '@/lib/cn';
 import {
-  findWorkflowRecordById,
+  lookupVerifiedWorkflowRecord,
   mapLifecycleToStatusChip,
+  normalizeApplicationId,
+  normalizeIsoDateOnly,
   type DemoLifecycleStatus,
+  type TrackApplicationType,
 } from '@/lib/demo-workflow-store';
 import { setPayHandoff } from '@/lib/ephemeral-handoff';
 import { formatDate, formatDigits, formatNumber, normalizeAsciiDigits } from '@/lib/format';
@@ -51,13 +54,49 @@ type TrackOutcome =
 
 interface TrackLookupResult {
   outcome: TrackOutcome;
-  applicationType: string;
+  applicationType: TrackApplicationType;
   applicationId: string;
   dobIso: string;
   syncedApplicantName?: string;
+  syncedOfficeName?: string;
+  syncedFeeBdt?: number;
   syncedLifecycle?: DemoLifecycleStatus;
   syncedReturnReason?: string;
 }
+
+interface TrackDemoFixture {
+  type: TrackApplicationType;
+  id: string;
+  dob: string;
+  labelKey: 'demoBtnReady' | 'demoBtnReview' | 'demoBtnFee' | 'demoBtnNotFound';
+}
+
+const TRACK_DEMO_FIXTURES: readonly TrackDemoFixture[] = [
+  {
+    type: 'birthNew',
+    id: 'BDRIS-2026-BR-10421',
+    dob: '2026-11-28',
+    labelKey: 'demoBtnReady',
+  },
+  {
+    type: 'birthCorrection',
+    id: 'BDRIS-2026-CR-30512',
+    dob: '2001-05-14',
+    labelKey: 'demoBtnReview',
+  },
+  {
+    type: 'deathNew',
+    id: 'BDRIS-2026-DR-20843',
+    dob: '1948-03-10',
+    labelKey: 'demoBtnFee',
+  },
+  {
+    type: 'birthNew',
+    id: 'BDRIS-2026-BR-99991',
+    dob: '2001-05-14',
+    labelKey: 'demoBtnNotFound',
+  },
+];
 
 export function TrackApplication() {
   const locale = useLocale() as Locale;
@@ -66,7 +105,7 @@ export function TrackApplication() {
   const tCommon = useTranslations('common');
   const tNav = useTranslations('nav');
 
-  const [applicationType, setApplicationType] = React.useState('birthNew');
+  const [applicationType, setApplicationType] = React.useState<TrackApplicationType>('birthNew');
   const [applicationId, setApplicationId] = React.useState('');
   const [dobIso, setDobIso] = React.useState('');
   const [fieldErrors, setFieldErrors] = React.useState<{
@@ -78,14 +117,30 @@ export function TrackApplication() {
   const [result, setResult] = React.useState<TrackLookupResult | null>(null);
   const resultRef = React.useRef<HTMLDivElement>(null);
   const timerRef = React.useRef<number | null>(null);
+  const lookupSeqRef = React.useRef(0);
+
+  const invalidatePendingLookup = React.useCallback(() => {
+    lookupSeqRef.current += 1;
+    if (timerRef.current) {
+      window.clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+    setIsTracking(false);
+    setResult(null);
+  }, []);
 
   React.useEffect(() => {
     return () => {
+      lookupSeqRef.current += 1;
       if (timerRef.current) window.clearTimeout(timerRef.current);
     };
   }, []);
 
-  const typeOptions = [
+  const typeOptions: readonly {
+    value: TrackApplicationType;
+    label: string;
+    icon: typeof Baby;
+  }[] = [
     { value: 'birthNew', label: t('types.birthNew'), icon: Baby },
     { value: 'deathNew', label: t('types.deathNew'), icon: HeartHandshake },
     { value: 'birthCorrection', label: t('types.birthCorrection'), icon: Edit3 },
@@ -93,80 +148,87 @@ export function TrackApplication() {
     { value: 'reprint', label: t('types.reprint'), icon: Printer },
   ];
 
-  const evaluateLookup = (nextType: string, nextId: string, nextDob: string) => {
-    const cleanId = normalizeAsciiDigits(nextId.trim());
+  const evaluateLookup = (
+    nextType: TrackApplicationType,
+    nextId: string,
+    nextDob: string,
+  ) => {
+    const cleanId = normalizeApplicationId(nextId);
+    const normDob = normalizeIsoDateOnly(nextDob);
     const errors: { type?: string; appId?: string; dob?: string } = {};
 
     if (!nextType) errors.type = t('errors.typeRequired');
     if (cleanId.length < 5) errors.appId = t('errors.appIdRequired');
-    if (!parseIsoDate(nextDob)) errors.dob = t('errors.dobInvalid');
+    if (!normDob) errors.dob = t('errors.dobInvalid');
 
     setFieldErrors(errors);
-    if (errors.type || errors.appId || errors.dob) {
-      setIsTracking(false);
-      setResult(null);
+    if (errors.type || errors.appId || errors.dob || !normDob) {
+      invalidatePendingLookup();
       return;
     }
 
-    if (timerRef.current) window.clearTimeout(timerRef.current);
+    if (timerRef.current) {
+      window.clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+    const seq = ++lookupSeqRef.current;
     const prefersReduced =
       typeof window !== 'undefined' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     const finalize = () => {
-      // Check unified connected workflow store FIRST so known fictional applications
-      // never show conflicting statuses from independent last-digit calculations!
-      const known = findWorkflowRecordById(cleanId);
-      if (known) {
+      if (seq !== lookupSeqRef.current) return;
+
+      const matched = lookupVerifiedWorkflowRecord({
+        applicationId: cleanId,
+        applicationType: nextType,
+        dateIso: normDob,
+      });
+
+      if (matched) {
         const mappedOutcome: TrackOutcome =
-          known.status === 'certificateReady' || known.status === 'collected'
+          matched.status === 'certificateReady' || matched.status === 'collected'
             ? 'ready'
-            : known.status === 'approved'
+            : matched.status === 'approved'
               ? 'approved'
-              : known.status === 'infoRequired'
+              : matched.status === 'infoRequired'
                 ? 'infoRequired'
-                : known.status === 'resubmitted'
+                : matched.status === 'resubmitted'
                   ? 'resubmitted'
-                  : known.status === 'rejected'
+                  : matched.status === 'rejected'
                     ? 'rejected'
-                    : known.status === 'submitted' && !known.feePaid && known.feeBdt > 0
+                    : matched.status === 'submitted' && !matched.feePaid && matched.feeBdt > 0
                       ? 'awaitingFee'
-                      : known.status === 'submitted'
+                      : matched.status === 'submitted'
                         ? 'submitted'
                         : 'underReview';
 
         setResult({
           outcome: mappedOutcome,
           applicationType: nextType,
-          applicationId: known.id,
-          dobIso: nextDob,
-          syncedApplicantName: locale === 'bn' ? known.applicantNameBn : known.applicantNameEn,
-          syncedLifecycle: known.status,
-          syncedReturnReason: known.returnReason,
+          applicationId: matched.id,
+          dobIso: normDob,
+          syncedApplicantName:
+            locale === 'bn' ? matched.applicantNameBn : matched.applicantNameEn,
+          syncedOfficeName: locale === 'bn' ? matched.officeBn : matched.officeEn,
+          syncedFeeBdt: matched.feeBdt,
+          syncedLifecycle: matched.status,
+          syncedReturnReason: matched.returnReason,
         });
-        setIsTracking(false);
-        window.setTimeout(() => {
-          resultRef.current?.focus();
-        }, 30);
-        return;
+      } else {
+        setResult({
+          outcome: 'notFound',
+          applicationType: nextType,
+          applicationId: cleanId,
+          dobIso: normDob,
+        });
       }
 
-      // Standalone sample demo rules for unknown sample IDs
-      const lastChar = cleanId.slice(-1);
-      let outcome: TrackOutcome = 'notFound';
-      if (lastChar === '1') outcome = 'ready';
-      else if (lastChar === '2') outcome = 'underReview';
-      else if (lastChar === '3') outcome = 'awaitingFee';
-
-      setResult({
-        outcome,
-        applicationType: nextType,
-        applicationId: cleanId,
-        dobIso: nextDob,
-      });
       setIsTracking(false);
       window.setTimeout(() => {
-        resultRef.current?.focus();
+        if (seq === lookupSeqRef.current) {
+          resultRef.current?.focus();
+        }
       }, 30);
     };
 
@@ -175,7 +237,7 @@ export function TrackApplication() {
     } else {
       setIsTracking(true);
       setResult(null);
-      timerRef.current = window.setTimeout(finalize, 260);
+      timerRef.current = window.setTimeout(finalize, 220);
     }
   };
 
@@ -184,20 +246,19 @@ export function TrackApplication() {
     evaluateLookup(applicationType, applicationId, dobIso);
   };
 
-  const fillAndRunDemo = (sampleId: string) => {
-    const sampleDob = '2001-05-14';
-    setApplicationId(sampleId);
-    setDobIso(sampleDob);
-    evaluateLookup(applicationType, sampleId, sampleDob);
+  const fillAndRunDemo = (fixture: TrackDemoFixture) => {
+    setApplicationType(fixture.type);
+    setApplicationId(fixture.id);
+    setDobIso(fixture.dob);
+    setFieldErrors({});
+    evaluateLookup(fixture.type, fixture.id, fixture.dob);
   };
 
   const handleReset = () => {
-    if (timerRef.current) window.clearTimeout(timerRef.current);
-    setIsTracking(false);
+    invalidatePendingLookup();
     setApplicationId('');
     setDobIso('');
     setFieldErrors({});
-    setResult(null);
   };
 
   const errorSummaryItems: ErrorSummaryItem[] = [
@@ -420,8 +481,8 @@ export function TrackApplication() {
     { key: 'ready', title: t('result.steps.ready.title'), desc: t('result.steps.ready.desc') },
   ];
 
-  const isIdReady = normalizeAsciiDigits(applicationId.trim()).length >= 5;
-  const isDobReady = Boolean(parseIsoDate(dobIso));
+  const isIdReady = normalizeApplicationId(applicationId).length >= 5;
+  const isDobReady = Boolean(normalizeIsoDateOnly(dobIso));
 
   return (
     <div className="pb-16">
@@ -515,6 +576,9 @@ export function TrackApplication() {
                             role="radio"
                             aria-checked={active}
                             onClick={() => {
+                              if (applicationType !== value) {
+                                invalidatePendingLookup();
+                              }
                               setApplicationType(value);
                               if (fieldErrors.type) {
                                 setFieldErrors((p) => ({ ...p, type: undefined }));
@@ -551,6 +615,7 @@ export function TrackApplication() {
                     startAddon={<Hash className="h-4 w-4" aria-hidden="true" />}
                     value={formatDigits(applicationId, locale)}
                     onChange={(e) => {
+                      invalidatePendingLookup();
                       setApplicationId(normalizeAsciiDigits(e.target.value));
                       if (fieldErrors.appId) setFieldErrors((p) => ({ ...p, appId: undefined }));
                     }}
@@ -566,6 +631,7 @@ export function TrackApplication() {
                     label={t('dobLabel')}
                     value={dobIso}
                     onChange={(next) => {
+                      invalidatePendingLookup();
                       setDobIso(next);
                       if (fieldErrors.dob) setFieldErrors((p) => ({ ...p, dob: undefined }));
                     }}
@@ -603,19 +669,17 @@ export function TrackApplication() {
                   <span>{t('demoBoxTitle')}</span>
                 </div>
                 <div className="grid grid-cols-2 gap-2">
-                  {[
-                    { id: 'BDRIS-2026-10421', outcome: 'ready', label: t('demoBtnReady') },
-                    { id: 'BDRIS-2026-10422', outcome: 'underReview', label: t('demoBtnReview') },
-                    { id: 'BDRIS-2026-10423', outcome: 'awaitingFee', label: t('demoBtnFee') },
-                    { id: 'BDRIS-2026-10429', outcome: 'notFound', label: t('demoBtnNotFound') },
-                  ].map((demo) => {
-                    const active = result?.outcome === demo.outcome;
+                  {TRACK_DEMO_FIXTURES.map((demo) => {
+                    const active =
+                      result?.applicationId === demo.id &&
+                      result?.applicationType === demo.type &&
+                      result?.dobIso === demo.dob;
                     return (
                       <button
                         key={demo.id}
                         type="button"
                         disabled={isTracking}
-                        onClick={() => fillAndRunDemo(demo.id)}
+                        onClick={() => fillAndRunDemo(demo)}
                         className={cn(
                           'min-h-[40px] cursor-pointer rounded-[9px] border px-2.5 py-1.5 text-left text-xs font-semibold transition-all duration-150',
                           active
@@ -623,7 +687,7 @@ export function TrackApplication() {
                             : 'border-[#C9DED6] bg-surface text-text-primary hover:border-brand-primary hover:bg-brand-tint/40',
                         )}
                       >
-                        {demo.label}
+                        {t(demo.labelKey)}
                       </button>
                     );
                   })}
@@ -844,7 +908,7 @@ export function TrackApplication() {
                           {t('result.officeLabel')}
                         </p>
                         <p className="text-brand-primary mt-0.5 text-sm font-bold sm:text-base [html[data-contrast=high]_&]:text-white">
-                          {t('result.sampleOffice')}
+                          {result.syncedOfficeName ?? t('result.sampleOffice')}
                         </p>
                       </div>
                     </div>
@@ -870,7 +934,7 @@ export function TrackApplication() {
                                     result.applicationType === 'deathCorrection'
                                       ? 'death'
                                       : 'birth',
-                                  fee: 25,
+                                  fee: result.syncedFeeBdt ?? 25,
                                   mission: false,
                                 })
                               }

@@ -71,9 +71,17 @@ export function LoginPageView({ initialTab = 'citizen' }: LoginPageProps) {
     }
 
     setErrors({});
-    signInDemoUser(tab === 'registrar' ? DEFAULT_DEMO_REGISTRAR : DEFAULT_DEMO_CITIZEN);
-    toast({ variant: 'success', title: t('successToast') });
-    router.push(tab === 'registrar' ? '/registrar' : '/dashboard');
+    const authenticatedUser =
+      tab === 'registrar' ? DEFAULT_DEMO_REGISTRAR : DEFAULT_DEMO_CITIZEN;
+    signInDemoUser(authenticatedUser);
+    toast({
+      variant: 'success',
+      title:
+        authenticatedUser.role === 'registrar'
+          ? t('successToastRegistrar')
+          : t('successToastCitizen'),
+    });
+    router.push(authenticatedUser.role === 'registrar' ? '/registrar' : '/dashboard');
   };
 
   const errorItems: ErrorSummaryItem[] = Object.entries(errors).map(([fieldId, message]) => ({

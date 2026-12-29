@@ -72,6 +72,7 @@ import {
   isActionAllowedForRecord,
   mapLifecycleToStatusChip,
   resetWorkflowDemoData,
+  sortActivityEntriesDesc,
   useWorkflowHistory,
   useWorkflowRecords,
   type DemoLifecycleStatus,
@@ -108,6 +109,12 @@ export function RegistrarDashboard() {
   const allRecords = useWorkflowRecords();
   const history = useWorkflowHistory();
 
+  // Strictly newest-first activity stream derived without mutating store arrays
+  const sortedHistory = React.useMemo(
+    () => sortActivityEntriesDesc(history),
+    [history],
+  );
+
   // Assigned fictional office queue ONLY (never reads personal wizard drafts!)
   const officeRecords = React.useMemo(
     () => allRecords.filter((r) => r.officeCode === DEMO_OFFICE_INFO.code),
@@ -138,9 +145,9 @@ export function RegistrarDashboard() {
   const selectedHistory = React.useMemo(
     () =>
       selectedRecord
-        ? history.filter((entry) => entry.applicationId === selectedRecord.id)
+        ? sortedHistory.filter((entry) => entry.applicationId === selectedRecord.id)
         : [],
-    [history, selectedRecord],
+    [sortedHistory, selectedRecord],
   );
 
   // Deterministic Operational KPI Counts Derived Directly from Fictional Dataset
@@ -806,10 +813,11 @@ export function RegistrarDashboard() {
                       </Button>
                     </div>
 
-                    <ol className="space-y-2.5">
-                      {history.slice(0, 5).map((entry) => (
+                    <ol className="space-y-2.5" data-recent-activity-list="true">
+                      {sortedHistory.slice(0, 5).map((entry) => (
                         <li
                           key={entry.id}
+                          data-timestamp-iso={entry.timestampIso}
                           className="border-border-subtle bg-canvas rounded-[10px] border p-3 text-xs"
                         >
                           <div className="flex flex-wrap items-center justify-between gap-1">
@@ -977,7 +985,7 @@ export function RegistrarDashboard() {
                 <p className="text-text-secondary text-xs leading-relaxed sm:text-sm">
                   {t('activity.privacyNote')}
                 </p>
-                {history.length === 0 ? (
+                {sortedHistory.length === 0 ? (
                   <EmptyState
                     icon={History}
                     title={t('activity.emptyTitle')}
@@ -985,9 +993,10 @@ export function RegistrarDashboard() {
                   />
                 ) : (
                   <ol className="space-y-3" data-activity-timeline="true">
-                    {history.map((entry) => (
+                    {sortedHistory.map((entry) => (
                       <li
                         key={entry.id}
+                        data-timestamp-iso={entry.timestampIso}
                         className="border-border-subtle bg-canvas rounded-[12px] border p-3.5 text-sm"
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">

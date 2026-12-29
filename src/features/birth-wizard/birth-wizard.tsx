@@ -1259,7 +1259,7 @@ export function BirthWizard({
               {step6DocPlan.supportingDocuments.length > 0 ? (
                 <div className="border-info-border bg-info-bg/45 space-y-1.5 rounded-[10px] border p-3 text-sm">
                   <p className="text-info text-xs font-bold tracking-wider uppercase">
-                    {tBirthSvc('categories.supporting')} ({tBirthSvc('statusHelpful')})
+                    {tBirthSvc('supportingOptionalHeading')}
                   </p>
                   <ul className="space-y-1">
                     {step6DocPlan.supportingDocuments.map((doc) => (

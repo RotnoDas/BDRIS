@@ -321,7 +321,7 @@ export function FeeDocumentFinder({ className }: FeeDocumentFinderProps) {
           {activePlan.supportingDocuments.length > 0 ? (
             <div className="border-info-border bg-info-bg/45 space-y-2 rounded-[10px] border p-3.5">
               <p className="text-info text-xs font-bold tracking-wider uppercase">
-                {tBirth('categories.supporting')} ({tBirth('statusHelpful')})
+                {tBirth('supportingOptionalHeading')}
               </p>
               <ul className="space-y-1.5 text-sm">
                 {activePlan.supportingDocuments.map((doc) => (
