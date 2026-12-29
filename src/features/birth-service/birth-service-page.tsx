@@ -3,6 +3,7 @@
 import * as React from 'react';
 import Link from 'next/link';
 import {
+  ArrowDown,
   ArrowRight,
   Award,
   Baby,
@@ -113,7 +114,7 @@ export function BirthServicePage({
     if (incomingSelections.ageGroup && !incomingSelections.birthLocation) return 1;
     return 0;
   });
-  const { checkedIds, toggleDoc, resetChecklist } = useBirthDocumentChecklist();
+  const { checkedIds, toggleDoc, resetChecklist, deviceMode } = useBirthDocumentChecklist();
   const hasSavedDraft = useHasBirthDraft();
   const [liveStatus, setLiveStatus] = React.useState('');
 
@@ -172,10 +173,28 @@ export function BirthServicePage({
   const handleJumpToAssistant = () => {
     const heading = document.getElementById('eligibility-guide-heading');
     if (heading) {
-      heading.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      const reduced =
+        typeof window !== 'undefined' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      heading.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
       window.setTimeout(() => {
         heading.focus({ preventScroll: true });
-      }, 260);
+      }, reduced ? 0 : 260);
+    }
+  };
+
+  const handleJumpToChecklist = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    e.preventDefault();
+    const section = document.getElementById('birth-document-checklist');
+    const heading = document.getElementById('birth-checklist-heading');
+    if (section) {
+      const reduced =
+        typeof window !== 'undefined' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      section.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+      window.setTimeout(() => {
+        heading?.focus({ preventScroll: true });
+      }, reduced ? 0 : 260);
     }
   };
 
@@ -677,6 +696,22 @@ export function BirthServicePage({
                       </p>
                     </div>
 
+                    {/* Contextual Checklist Jump Anchor (Visible once personalized requirements exist; never blocks CTA) */}
+                    {mode === 'partial' || mode === 'complete' ? (
+                      <a
+                        href="#birth-document-checklist"
+                        onClick={handleJumpToChecklist}
+                        data-checklist-jump-link="true"
+                        className="border-brand-tint-border bg-surface text-brand-primary hover:border-brand-primary hover:bg-brand-tint/60 flex min-h-[40px] items-center justify-between gap-2 rounded-[9px] border px-3 py-1.5 text-xs font-bold transition-colors sm:text-sm"
+                      >
+                        <span className="inline-flex items-center gap-2">
+                          <FileText className="h-4 w-4 shrink-0" aria-hidden="true" />
+                          <span>{t('summary.viewChecklistLink')}</span>
+                        </span>
+                        <ArrowDown className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      </a>
+                    ) : null}
+
                     {/* Single Authoritative Action Set: Apply (with confirmed context), Print, Download, Start Over */}
                     <div className="space-y-2">
                       <Button asChild size="sm" className="min-h-[46px] w-full text-sm sm:text-base">
@@ -733,6 +768,7 @@ export function BirthServicePage({
           <BirthDocumentChecklist
             mode={mode}
             remainingCount={view.remainingCount}
+            deviceMode={deviceMode}
             plan={plan}
             checkedIds={checkedIds}
             onToggleDoc={toggleDoc}

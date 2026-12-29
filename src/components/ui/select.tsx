@@ -105,7 +105,7 @@ export function Select({
                     : 'text-[#435E54] group-focus-within/field:text-brand-primary group-data-[state=open]/trig:text-brand-primary [html[data-contrast=high]_&]:text-white',
                 )}
               >
-                <span className="truncate">{label}</span>
+                <span className="min-w-0 break-words">{label}</span>
                 {required ? (
                   <span className="text-error text-xs leading-none font-bold" aria-hidden="true">
                     *
@@ -115,7 +115,7 @@ export function Select({
               </span>
             ) : null}
 
-            <span className="text-text-primary data-[placeholder]:text-text-muted/70 min-w-0 truncate text-[15.5px] leading-[1.55] font-semibold sm:text-base">
+            <span className="text-text-primary data-[placeholder]:text-text-muted/70 min-w-0 text-[15px] leading-snug font-semibold break-words sm:text-base">
               <SelectPrimitive.Value placeholder={placeholder ?? tCommon('selectOption')} />
             </span>
           </div>

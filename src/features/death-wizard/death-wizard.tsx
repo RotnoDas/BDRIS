@@ -618,12 +618,12 @@ export function DeathWizard({
     >
       {/* STEP 1: Deceased Details & 17-Digit UBRN Prerequisite */}
       {wizard.stepIndex === 0 ? (
-        <div className="space-y-5">
+        <div className="space-y-3.5 sm:space-y-5">
           <Alert
             variant="info"
             title={t('ubrnPrereqTitle')}
             description={
-              <div className="mt-1 space-y-3">
+              <div className="mt-1 space-y-2.5">
                 <p>{t('ubrnPrereqBody')}</p>
                 <Button size="sm" variant="secondary" onClick={fillSampleDeceased}>
                   <Search className="h-4 w-4" aria-hidden="true" />
@@ -636,7 +636,7 @@ export function DeathWizard({
           <PrivacyReassurance title={tWiz('privacy.title')} body={tWiz('privacy.body')} />
 
           <Card>
-            <CardContent className="grid gap-5 p-6 md:grid-cols-2">
+            <CardContent className="grid gap-4 p-4 sm:gap-5 sm:p-6 md:grid-cols-2">
               <div className="md:col-span-2">
                 <SegmentedNumberInput
                   id="death-brn"

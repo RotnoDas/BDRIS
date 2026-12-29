@@ -38,15 +38,15 @@ export function Stepper({ steps, onStepClick, className }: StepperProps) {
   return (
     <nav aria-label={t('ariaLabel')} className={cn('w-full', className)}>
       {/* Compact mobile progress header with expandable step overview */}
-      <div className="border-border-subtle bg-surface rounded-[var(--radius-md)] border p-4 shadow-[var(--shadow-xs)] md:hidden">
+      <div className="border-border-subtle bg-surface rounded-[10px] border px-3 py-2 shadow-[var(--shadow-xs)] md:hidden">
         <button
           type="button"
           aria-expanded={mobileListOpen}
           onClick={() => setMobileListOpen((p) => !p)}
-          className="mb-2.5 flex w-full cursor-pointer items-center justify-between gap-2 text-left text-sm"
+          className="mb-1.5 flex w-full cursor-pointer items-center justify-between gap-2 text-left text-xs sm:text-sm"
         >
           <div className="flex min-w-0 flex-wrap items-baseline gap-x-2">
-            <span className="text-brand-primary font-bold">
+            <span className="text-brand-primary font-bold tabular-nums">
               {t('stepOf', {
                 current: formatNumber(currentIdx + 1, locale),
                 total: formatNumber(steps.length, locale),
@@ -64,7 +64,7 @@ export function Stepper({ steps, onStepClick, className }: StepperProps) {
         </button>
 
         <div
-          className="bg-surface-subtle h-2 w-full overflow-hidden rounded-full"
+          className="bg-surface-subtle h-1.5 w-full overflow-hidden rounded-full"
           role="progressbar"
           aria-label={t('progressAria')}
           aria-valuenow={progressPct}

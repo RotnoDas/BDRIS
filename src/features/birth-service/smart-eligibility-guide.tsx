@@ -22,6 +22,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { FormalProgressBar } from '@/components/ui/sovereign-motion';
 import type { Locale } from '@/i18n/config';
 import { cn } from '@/lib/cn';
+import type { DevicePrivacyMode } from '@/lib/device-privacy';
 import { formatNumber } from '@/lib/format';
 import {
   computeChecklistReadiness,
@@ -528,6 +529,7 @@ export function BirthAssistantQuestions({
 export interface BirthDocumentChecklistProps {
   mode: BirthAssistantMode;
   remainingCount: number;
+  deviceMode?: DevicePrivacyMode;
   plan: EligibilityPlan;
   checkedIds: readonly string[];
   onToggleDoc: (id: string) => void;
@@ -541,6 +543,7 @@ export interface BirthDocumentChecklistProps {
 export function BirthDocumentChecklist({
   mode,
   remainingCount,
+  deviceMode = 'personal',
   plan,
   checkedIds,
   onToggleDoc,
@@ -623,15 +626,21 @@ export function BirthDocumentChecklist({
     <section
       id="birth-document-checklist"
       aria-labelledby="birth-checklist-heading"
-      className="border-brand-tint-border bg-surface scroll-mt-20 rounded-[var(--radius-lg)] border-2 p-3.5 shadow-[var(--shadow-sm)] sm:p-4"
+      className="border-brand-tint-border bg-surface scroll-mt-24 rounded-[var(--radius-lg)] border-2 p-3.5 shadow-[var(--shadow-sm)] sm:p-4"
     >
       {/* Compact Header Row (No duplicate fee pill — fee lives cleanly in Personalized Summary above) */}
       <div className="border-border-subtle flex flex-wrap items-center justify-between gap-2 border-b pb-2.5">
         <div className="min-w-0 space-y-0.5">
-          <h3 id="birth-checklist-heading" className="text-text-primary font-serif text-lg font-bold sm:text-xl">
+          <h3
+            id="birth-checklist-heading"
+            tabIndex={-1}
+            className="text-text-primary font-serif text-lg font-bold outline-none focus-visible:underline sm:text-xl"
+          >
             {t('checklistTitle')}
           </h3>
-          <p className="text-text-secondary text-xs sm:text-sm">{t('checklistHint')}</p>
+          <p className="text-text-secondary text-xs sm:text-sm">
+            {deviceMode === 'shared' ? t('checklistHintShared') : t('checklistHint')}
+          </p>
         </div>
 
         <div className="flex items-center gap-3 text-sm">
@@ -785,7 +794,11 @@ export function BirthDocumentChecklist({
                     : t('remainingHeadline', { count: formatNumber(remainingMandatory, locale) })}
                 </p>
                 <p className="text-text-secondary text-xs leading-relaxed">
-                  {readiness.allMandatoryReady ? t('readyBannerBody') : t('savedLocallyBody')}
+                  {readiness.allMandatoryReady
+                    ? t('readyBannerBody')
+                    : deviceMode === 'shared'
+                      ? t('savedSharedBody')
+                      : t('savedLocallyBody')}
                 </p>
               </div>
             </div>

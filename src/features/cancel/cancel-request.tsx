@@ -181,7 +181,7 @@ export function CancelRequestFlow({ initialRecordType = 'birth' }: CancelRequest
 
         <div className="grid items-start gap-6 lg:grid-cols-12 lg:gap-7">
           {/* Left 7 Cols: Cancellation Application Form */}
-          <div className="lg:col-span-7">
+          <div className="min-w-0 lg:col-span-7">
             {submittedId ? (
               <div className="print-sheet border-success-border bg-surface rounded-[18px] border-2 p-6 shadow-[0_14px_38px_-10px_rgba(0,88,68,0.16)]">
                 <Alert
@@ -205,17 +205,17 @@ export function CancelRequestFlow({ initialRecordType = 'birth' }: CancelRequest
                   aria-hidden="true"
                   className="h-1 w-full bg-gradient-to-r from-[#005844] via-[#B8892B] to-[#C82035]"
                 />
-                <div className="p-5 sm:p-6">
-                  <div className="border-border-subtle mb-5 flex items-center gap-3 border-b pb-4">
+                <div className="min-w-0 p-4 sm:p-6">
+                  <div className="border-border-subtle mb-4 flex items-center gap-3 border-b pb-3.5 sm:mb-5 sm:pb-4">
                     <span className="bg-warning-bg text-warning flex h-10 w-10 shrink-0 items-center justify-center rounded-[11px]">
                       <AlertTriangle className="h-5 w-5" aria-hidden="true" />
                     </span>
-                    <h2 className="text-text-primary font-serif text-xl font-bold">
+                    <h2 className="text-text-primary min-w-0 font-serif text-lg font-bold break-words sm:text-xl">
                       {t('formTitle')}
                     </h2>
                   </div>
 
-                  <form onSubmit={handleSubmit} noValidate className="space-y-5">
+                  <form onSubmit={handleSubmit} noValidate className="min-w-0 space-y-5">
                     <RadioGroup
                       variant="cards"
                       legend={t('recordTypeLabel')}
@@ -326,6 +326,7 @@ export function CancelRequestFlow({ initialRecordType = 'birth' }: CancelRequest
                       <Button
                         size="sm"
                         variant="secondary"
+                        className="h-auto min-h-[40px] max-w-full whitespace-normal py-2 text-left"
                         onClick={() =>
                           setFiles((prev) => [
                             ...prev,
@@ -360,20 +361,20 @@ export function CancelRequestFlow({ initialRecordType = 'birth' }: CancelRequest
           </div>
 
           {/* Right 5 Cols (Sticky): Statutory Eligibility & Office Advisory Dossier */}
-          <aside className="no-print space-y-4 lg:sticky lg:top-20 lg:col-span-5">
+          <aside className="no-print min-w-0 space-y-4 lg:sticky lg:top-20 lg:col-span-5">
             <div className="border-brand-tint-border/90 bg-surface overflow-hidden rounded-[18px] border shadow-[0_12px_36px_-10px_rgba(0,63,50,0.12)] [html[data-contrast=high]_&]:border-white">
-              <div className="nakshi-pattern-dark bg-brand-dark px-5 py-4 text-white">
-                <div className="flex items-center gap-3">
+              <div className="nakshi-pattern-dark bg-brand-dark px-4 py-3.5 text-white sm:px-5 sm:py-4">
+                <div className="flex min-w-0 items-center gap-3">
                   <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] border border-[#E5C77B]/45 bg-white/10 text-[#E5C77B]">
                     <ShieldAlert className="h-5 w-5" aria-hidden="true" />
                   </span>
-                  <h2 className="font-serif text-lg font-bold text-white">
+                  <h2 className="min-w-0 font-serif text-base font-bold break-words text-white sm:text-lg">
                     {t('whenAllowedTitle')}
                   </h2>
                 </div>
               </div>
 
-              <div className="space-y-4 p-5">
+              <div className="space-y-4 p-4 sm:p-5">
                 <ol className="space-y-2.5 text-sm">
                   {(['rule1', 'rule2', 'rule3'] as const).map((rk, idx) => (
                     <li

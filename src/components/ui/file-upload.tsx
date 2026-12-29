@@ -173,7 +173,7 @@ export function FileUpload({
           processFileList(e.dataTransfer.files);
         }}
         className={cn(
-          'group/drop flex min-w-0 flex-col items-start gap-4 rounded-[14px] border-2 border-dashed p-5 transition-[border-color,background-color,box-shadow,transform] duration-150 sm:flex-row sm:items-center sm:justify-between',
+          'group/drop flex min-w-0 flex-col items-start gap-3.5 rounded-[14px] border-2 border-dashed p-3.5 transition-[border-color,background-color,box-shadow,transform] duration-150 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:p-5',
           isDragging &&
             'scale-[1.008] border-brand-primary bg-brand-tint/70 shadow-[0_8px_22px_rgba(0,88,68,0.12)]',
           activeError
@@ -232,7 +232,7 @@ export function FileUpload({
           size="sm"
           disabled={disabled}
           onClick={() => inputRef.current?.click()}
-          className="shrink-0"
+          className="h-auto min-h-[40px] max-w-full shrink-0 whitespace-normal py-2"
         >
           {t('browseButton')}
         </Button>

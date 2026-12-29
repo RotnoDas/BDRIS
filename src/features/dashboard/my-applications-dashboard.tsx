@@ -15,6 +15,8 @@ import {
   LogIn,
   LogOut,
   Search,
+  Send,
+  ShieldCheck,
   Trash2,
   WifiOff,
 } from 'lucide-react';
@@ -22,6 +24,14 @@ import { useLocale, useTranslations } from 'next-intl';
 import { Alert } from '@/components/ui/alert';
 import { Breadcrumb } from '@/components/ui/breadcrumb';
 import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -35,25 +45,42 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { Textarea } from '@/components/ui/textarea';
+import { useToast } from '@/components/ui/toast';
+import { RegistrarDashboard } from '@/features/registrar/registrar-dashboard';
 import type { Locale } from '@/i18n/config';
 import { cn } from '@/lib/cn';
 import {
   clearDraftByKey,
   DEFAULT_DEMO_CITIZEN,
+  DEFAULT_DEMO_REGISTRAR,
   signInDemoUser,
   signOutDemoUser,
   useActiveWizardDrafts,
   useDemoApplications,
   useDemoSession,
+  type DemoApplicationItem,
 } from '@/lib/demo-auth';
+import { resubmitReturnedDemoApplication } from '@/lib/demo-workflow-store';
 import { setPayHandoff, setPrintHandoff } from '@/lib/ephemeral-handoff';
 import { formatDate, formatDigits, formatNumber } from '@/lib/format';
 
 export function MyApplicationsDashboard() {
+  const session = useDemoSession();
+  // Strict role separation: registrar demo session NEVER mounts citizen draft hooks or views
+  if (session?.role === 'registrar') {
+    return <RegistrarDashboard />;
+  }
+  return <CitizenDashboardView />;
+}
+
+function CitizenDashboardView() {
   const locale = useLocale() as Locale;
   const t = useTranslations('dashboard');
+  const tReg = useTranslations('registrar');
   const tCommon = useTranslations('common');
   const tPrint = useTranslations('printCenter.types');
+  const { toast } = useToast();
 
   const session = useDemoSession();
   const applications = useDemoApplications();
@@ -63,6 +90,29 @@ export function MyApplicationsDashboard() {
   const [filterKind, setFilterKind] = React.useState<string>('all');
   const [offlineOn, setOfflineOn] = React.useState(false);
   const [skeletonPreview, setSkeletonPreview] = React.useState(false);
+  const [resubmitTarget, setResubmitTarget] = React.useState<DemoApplicationItem | null>(null);
+  const [resubmitNote, setResubmitNote] = React.useState('');
+  const [resubmitErr, setResubmitErr] = React.useState<string | null>(null);
+
+  const handleCitizenResubmit = () => {
+    if (!resubmitTarget) return;
+    const res = resubmitReturnedDemoApplication({
+      applicationId: resubmitTarget.id,
+      clarificationNote: resubmitNote,
+    });
+    if (!res.ok) {
+      setResubmitErr(tReg('citizenResubmit.noteRequiredError'));
+      return;
+    }
+    toast({
+      variant: 'success',
+      title: tReg('citizenResubmit.successToast'),
+      description: formatDigits(resubmitTarget.id, locale),
+    });
+    setResubmitTarget(null);
+    setResubmitNote('');
+    setResubmitErr(null);
+  };
 
   const filtered = React.useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -133,6 +183,15 @@ export function MyApplicationsDashboard() {
             </div>
 
             <div className="flex flex-wrap items-center gap-2.5">
+              <Button
+                variant="outline"
+                size="sm"
+                className="min-h-[44px] rounded-full border-[#E5C77B]/45 bg-[#E5C77B]/15 px-4 text-[#F3DFA2] hover:bg-[#E5C77B]/25 hover:text-white"
+                onClick={() => signInDemoUser(DEFAULT_DEMO_REGISTRAR)}
+              >
+                <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+                <span>{tReg('header.switchRegistrarBtn')}</span>
+              </Button>
               {session ? (
                 <Button
                   variant="outline"
@@ -404,10 +463,38 @@ export function MyApplicationsDashboard() {
                         {locale === 'bn' ? app.officeBn : app.officeEn}
                       </TableCell>
                       <TableCell>
-                        <StatusChip variant={app.status} className="text-xs" />
+                        <StatusChip
+                          variant={app.status}
+                          label={
+                            app.lifecycleStatus
+                              ? tReg(`statuses.${app.lifecycleStatus}`)
+                              : undefined
+                          }
+                          className="text-xs"
+                        />
+                        {app.lifecycleStatus === 'infoRequired' && app.returnReason ? (
+                          <p className="text-warning mt-1 max-w-[240px] text-[11px] leading-snug font-medium">
+                            {app.returnReason}
+                          </p>
+                        ) : null}
                       </TableCell>
                       <TableCell>
                         <div className="flex flex-wrap gap-2">
+                          {app.lifecycleStatus === 'infoRequired' ? (
+                            <Button
+                              size="sm"
+                              variant="primary"
+                              data-citizen-resubmit-btn={app.id}
+                              onClick={() => {
+                                setResubmitTarget(app);
+                                setResubmitNote('');
+                                setResubmitErr(null);
+                              }}
+                            >
+                              <Send className="h-3.5 w-3.5" aria-hidden="true" />
+                              <span>{tReg('citizenResubmit.openBtn')}</span>
+                            </Button>
+                          ) : null}
                           <Button asChild size="sm" variant="outline">
                             <Link href="/track">{t('actionTrack')}</Link>
                           </Button>
@@ -500,6 +587,75 @@ export function MyApplicationsDashboard() {
             </div>
           ) : null}
         </section>
+        {/* Citizen Demo Resubmission Dialog for Returned Fictional Applications */}
+        <Dialog
+          open={Boolean(resubmitTarget)}
+          onOpenChange={(open) => {
+            if (!open) {
+              setResubmitTarget(null);
+              setResubmitNote('');
+              setResubmitErr(null);
+            }
+          }}
+        >
+          <DialogContent className="max-w-lg">
+            {resubmitTarget ? (
+              <>
+                <DialogHeader>
+                  <DialogTitle className="font-serif text-lg">
+                    {tReg('citizenResubmit.dialogTitle')}
+                  </DialogTitle>
+                  <DialogDescription>
+                    {formatDigits(resubmitTarget.id, locale)} ·{' '}
+                    {locale === 'bn'
+                      ? resubmitTarget.applicantNameBn
+                      : resubmitTarget.applicantNameEn}
+                  </DialogDescription>
+                </DialogHeader>
+
+                <div className="space-y-4 py-2">
+                  {resubmitTarget.returnReason ? (
+                    <Alert
+                      variant="warning"
+                      title={tReg('review.currentReturnReasonTitle')}
+                      description={resubmitTarget.returnReason}
+                    />
+                  ) : null}
+
+                  <Textarea
+                    id="citizen-resubmit-note"
+                    label={tReg('citizenResubmit.noteLabel')}
+                    placeholder={tReg('citizenResubmit.notePh')}
+                    value={resubmitNote}
+                    error={resubmitErr ?? undefined}
+                    required
+                    onChange={(e) => {
+                      setResubmitNote(e.target.value);
+                      setResubmitErr(null);
+                    }}
+                  />
+                </div>
+
+                <DialogFooter className="flex flex-wrap gap-2">
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      setResubmitTarget(null);
+                      setResubmitNote('');
+                      setResubmitErr(null);
+                    }}
+                  >
+                    {tCommon('cancel')}
+                  </Button>
+                  <Button variant="primary" onClick={handleCitizenResubmit}>
+                    <Send className="h-4 w-4" aria-hidden="true" />
+                    <span>{tReg('citizenResubmit.submitBtn')}</span>
+                  </Button>
+                </DialogFooter>
+              </>
+            ) : null}
+          </DialogContent>
+        </Dialog>
       </div>
     </div>
   );

@@ -45,11 +45,14 @@ export const RadioGroup = React.forwardRef<
     const hasSuccess = !error && Boolean(success);
 
     return (
-      <fieldset className={cn('flex flex-col gap-2', className)} aria-describedby={describedBy}>
+      <fieldset
+        className={cn('flex min-w-0 max-w-full flex-col gap-2', className)}
+        aria-describedby={describedBy}
+      >
         {legend ? (
           <legend
             id={legendId}
-            className="text-text-primary mb-1 block text-base leading-snug font-semibold"
+            className="text-text-primary mb-1 block min-w-0 text-base leading-snug font-semibold break-words"
           >
             {legend}
             {required ? (
@@ -92,9 +95,9 @@ export const RadioGroup = React.forwardRef<
                 key={option.value}
                 htmlFor={itemId}
                 className={cn(
-                  'group/radio relative flex min-h-[52px] cursor-pointer items-start gap-3.5 overflow-hidden transition-[border-color,background-color,box-shadow,transform] duration-150',
+                  'group/radio relative flex min-h-[52px] min-w-0 cursor-pointer items-start gap-3 overflow-hidden transition-[border-color,background-color,box-shadow,transform] duration-150 sm:gap-3.5',
                   isCard
-                    ? 'border-[#CBE0D8] bg-[#F2F7F5] hover:border-brand-primary hover:bg-surface hover:-translate-y-0.5 hover:shadow-[0_6px_18px_-4px_rgba(0,63,50,0.1)] has-[[data-state=checked]]:border-brand-primary has-[[data-state=checked]]:bg-surface has-[[data-state=checked]]:shadow-[0_8px_24px_-6px_rgba(0,88,68,0.18)] has-[[data-state=checked]]:ring-1 has-[[data-state=checked]]:ring-brand-primary/35 rounded-[14px] border-[1.5px] p-4 [html[data-contrast=high]_&]:border-white [html[data-contrast=high]_&]:bg-[#101916]'
+                    ? 'border-[#CBE0D8] bg-[#F2F7F5] hover:border-brand-primary hover:bg-surface hover:-translate-y-0.5 hover:shadow-[0_6px_18px_-4px_rgba(0,63,50,0.1)] has-[[data-state=checked]]:border-brand-primary has-[[data-state=checked]]:bg-surface has-[[data-state=checked]]:shadow-[0_8px_24px_-6px_rgba(0,88,68,0.18)] has-[[data-state=checked]]:ring-1 has-[[data-state=checked]]:ring-brand-primary/35 rounded-[14px] border-[1.5px] p-3.5 sm:p-4 [html[data-contrast=high]_&]:border-white [html[data-contrast=high]_&]:bg-[#101916]'
                     : 'hover:bg-[#EDF5F1] has-[[data-state=checked]]:bg-brand-tint/65 rounded-[10px] px-3 py-2.5',
                   option.disabled && 'cursor-not-allowed opacity-60 hover:translate-y-0 hover:shadow-none',
                   error && isCard && 'border-error',

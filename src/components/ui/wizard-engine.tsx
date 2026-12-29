@@ -21,7 +21,16 @@ import { Button } from './button';
 import { FormalMount } from './sovereign-motion';
 import { Stepper, type StepItem } from './stepper';
 import type { Locale } from '@/i18n/config';
+import {
+  getDevicePrivacyMode,
+  setDevicePrivacyMode,
+  stripSensitiveDraftFields,
+  useDevicePrivacyMode,
+  type DevicePrivacyMode,
+} from '@/lib/device-privacy';
 import { formatDate, formatNumber } from '@/lib/format';
+
+export type { DevicePrivacyMode };
 
 export type WizardFieldErrors = Record<string, string>;
 
@@ -82,43 +91,13 @@ function notifyDraft(key: string): void {
 
 function readRawDraft(key: string): string | null {
   if (typeof window === 'undefined') return null;
+  // Never read or expose personal drafts while Shared Device mode is active
+  if (getDevicePrivacyMode() === 'shared') return null;
   try {
     return window.localStorage.getItem(key);
   } catch {
     return null;
   }
-}
-
-export type DevicePrivacyMode = 'personal' | 'shared';
-
-const DEVICE_MODE_SESSION_KEY = 'bdris.devicePrivacyMode.v1';
-const deviceModeListeners = new Set<() => void>();
-
-function subscribeDeviceMode(listener: () => void): () => void {
-  deviceModeListeners.add(listener);
-  return () => {
-    deviceModeListeners.delete(listener);
-  };
-}
-
-function getDeviceModeSnapshot(): DevicePrivacyMode {
-  if (typeof window === 'undefined') return 'personal';
-  try {
-    return window.sessionStorage.getItem(DEVICE_MODE_SESSION_KEY) === 'shared'
-      ? 'shared'
-      : 'personal';
-  } catch {
-    return 'personal';
-  }
-}
-
-function writeDeviceMode(next: DevicePrivacyMode): void {
-  try {
-    window.sessionStorage.setItem(DEVICE_MODE_SESSION_KEY, next);
-  } catch {
-    // Ignore
-  }
-  for (const listener of deviceModeListeners) listener();
 }
 
 export function useWizard<TData>({
@@ -142,32 +121,16 @@ export function useWizard<TData>({
   const dataRef = React.useRef<TData>(mergedInitialData);
   const [errors, setErrors] = React.useState<WizardFieldErrors>({});
   const [completedSteps, setCompletedSteps] = React.useState<Set<number>>(() => new Set());
-  const deviceMode = React.useSyncExternalStore(
-    subscribeDeviceMode,
-    getDeviceModeSnapshot,
-    (): DevicePrivacyMode => 'personal',
-  );
+  const deviceMode = useDevicePrivacyMode();
   const [draftDismissed, setDraftDismissed] = React.useState(false);
   const [draftSavedNotice, setDraftSavedNotice] = React.useState(false);
   const [incomingActive, setIncomingActive] = React.useState(hasIncomingContext);
   const [submitted, setSubmitted] = React.useState(false);
   const [validationTick, setValidationTick] = React.useState(0);
 
-  // If shared-device mode is active on mount, purge any leftover localStorage draft cleanly
-  React.useEffect(() => {
-    if (deviceMode === 'shared') {
-      try {
-        window.localStorage.removeItem(storageKey);
-        notifyDraft(storageKey);
-      } catch {
-        // Ignore
-      }
-    }
-  }, [deviceMode, storageKey]);
-
   const rawStoredDraft = React.useSyncExternalStore(
     React.useCallback((listener) => subscribeDraft(storageKey, listener), [storageKey]),
-    () => readRawDraft(storageKey),
+    () => (deviceMode === 'shared' ? null : readRawDraft(storageKey)),
     () => null,
   );
 
@@ -207,32 +170,28 @@ export function useWizard<TData>({
     initialData,
   ]);
 
-  const setDeviceMode = React.useCallback(
-    (nextMode: DevicePrivacyMode) => {
-      writeDeviceMode(nextMode);
-      if (nextMode === 'shared') {
-        // Immediately purge persisted sensitive draft data from localStorage on shared devices
-        try {
-          window.localStorage.removeItem(storageKey);
-          notifyDraft(storageKey);
-        } catch {
-          // Ignore
-        }
-        setDraftSavedNotice(false);
-        setDraftDismissed(true);
-      }
-    },
-    [storageKey],
-  );
+  const setDeviceMode = React.useCallback((nextMode: DevicePrivacyMode) => {
+    // Switching between Personal and Shared mode NEVER silently deletes or overwrites
+    // existing personal drafts, and NEVER automatically exposes hidden drafts.
+    setDevicePrivacyMode(nextMode);
+    if (nextMode === 'shared') {
+      setDraftSavedNotice(false);
+      setDraftDismissed(true);
+    } else {
+      // Keep any previously hidden personal draft unexposed until user reloads or starts fresh
+      setDraftDismissed(true);
+    }
+  }, []);
 
   const persistDraft = React.useCallback(
     (nextStep: number, nextData: TData) => {
-      if (getDeviceModeSnapshot() === 'shared') return;
+      if (getDevicePrivacyMode() === 'shared') return;
       if (nextStep >= steps.length - 1) return;
       try {
+        const sanitizedData = stripSensitiveDraftFields(nextData);
         const payload: StoredWizardDraft<TData> = {
           stepIndex: nextStep,
-          data: nextData,
+          data: sanitizedData,
           savedAt: new Date().toISOString(),
         };
         window.localStorage.setItem(storageKey, JSON.stringify(payload));
@@ -302,11 +261,14 @@ export function useWizard<TData>({
   }, [mergedInitialData, storageKey, hasIncomingContext]);
 
   const discardDraft = React.useCallback(() => {
-    try {
-      window.localStorage.removeItem(storageKey);
-      notifyDraft(storageKey);
-    } catch {
-      // Ignore
+    // Only clear localStorage draft in personal mode; in shared mode only reset in-memory form state
+    if (getDevicePrivacyMode() === 'personal') {
+      try {
+        window.localStorage.removeItem(storageKey);
+        notifyDraft(storageKey);
+      } catch {
+        // Ignore
+      }
     }
     setDraftDismissed(true);
     dataRef.current = initialData;
@@ -376,11 +338,13 @@ export function useWizard<TData>({
 
     if (isSubmittingReview) {
       setSubmitted(true);
-      try {
-        window.localStorage.removeItem(storageKey);
-        notifyDraft(storageKey);
-      } catch {
-        // Ignore
+      if (getDevicePrivacyMode() === 'personal') {
+        try {
+          window.localStorage.removeItem(storageKey);
+          notifyDraft(storageKey);
+        } catch {
+          // Ignore
+        }
       }
       setDraftSavedNotice(false);
       onSubmitFinal?.(data);
@@ -484,25 +448,42 @@ export function WizardShell<TData>({
 
   const errorSummaryRef = React.useRef<HTMLDivElement>(null);
   const stepTopRef = React.useRef<HTMLDivElement>(null);
+  const stepHeadingRef = React.useRef<HTMLHeadingElement>(null);
   const prevStepRef = React.useRef(wizard.stepIndex);
 
   React.useEffect(() => {
     if (prevStepRef.current !== wizard.stepIndex) {
       prevStepRef.current = wizard.stepIndex;
-      stepTopRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      stepTopRef.current?.focus({ preventScroll: true });
+      const reduced =
+        typeof window !== 'undefined' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const targetEl = stepHeadingRef.current ?? stepTopRef.current;
+      targetEl?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+      targetEl?.focus({ preventScroll: true });
     }
   }, [wizard.stepIndex]);
 
+  const stepAnnouncement = `${t('stepCounter', {
+    current: formatNumber(wizard.stepIndex + 1, locale),
+    total: formatNumber(steps.length, locale),
+  })}: ${wizard.currentStep.title}`;
+
   React.useEffect(() => {
     if (wizard.validationTick > 0) {
-      errorSummaryRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      errorSummaryRef.current?.focus();
+      const reduced =
+        typeof window !== 'undefined' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      errorSummaryRef.current?.scrollIntoView({
+        behavior: reduced ? 'auto' : 'smooth',
+        block: 'start',
+      });
+      errorSummaryRef.current?.focus({ preventScroll: true });
     }
   }, [wizard.validationTick]);
 
   const isConfirmationStep = wizard.stepIndex === steps.length - 1;
   const isReviewStep = wizard.stepIndex === steps.length - 2;
+  const isSubsequentStep = wizard.stepIndex > 0 && !isConfirmationStep;
 
   const stepperItems: StepItem[] = steps.map((step, idx) => ({
     id: step.id,
@@ -529,6 +510,11 @@ export function WizardShell<TData>({
 
   return (
     <div className="pb-12 lg:pb-16">
+      {/* Polite screen-reader step transition announcer */}
+      <p className="sr-only" role="status" aria-live="polite">
+        {stepAnnouncement}
+      </p>
+
       {/* Breadcrumb Strip */}
       <div className="no-print border-border-subtle bg-surface border-b">
         <div className="bdris-container">
@@ -536,38 +522,86 @@ export function WizardShell<TData>({
         </div>
       </div>
 
-      {/* Sovereign Deep-Emerald Wizard Header Banner + Floating Stepper Rail */}
+      {/* Sovereign Deep-Emerald Wizard Header: Full Introduction on Step 0, Compact Contextual Bar on Steps 2+ */}
       <section className="no-print nakshi-pattern-dark bg-brand-dark border-b-[3px] border-[#B8892B]/70 text-white [html[data-contrast=high]_&]:border-white">
-        <div className="bdris-container py-6 md:py-7">
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div className="max-w-3xl space-y-2">
-              <div className="flex flex-wrap items-center gap-2 text-xs">
-                <span className="inline-flex items-center gap-1.5 rounded-[6px] border border-white/20 bg-white/10 px-2.5 py-1 font-semibold text-white">
-                  <span aria-hidden="true" className="bg-accent-red h-1.5 w-1.5 rounded-full" />
-                  <span>{tCommon('conceptNote')}</span>
-                </span>
-                {!isConfirmationStep && wizard.remainingMinutes > 0 ? (
-                  <span className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#E5C77B]/45 bg-[#E5C77B]/15 px-2.5 py-1 font-semibold text-[#F6E4B0] tabular-nums [html[data-contrast=high]_&]:border-white [html[data-contrast=high]_&]:text-white">
-                    <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+        <div className={isSubsequentStep ? 'bdris-container py-2.5 md:py-3.5' : 'bdris-container py-4 md:py-6'}>
+          <div className="flex flex-wrap items-center justify-between gap-2.5 sm:items-start sm:gap-4">
+            <div className={isSubsequentStep ? 'min-w-0 max-w-2xl space-y-1' : 'min-w-0 max-w-3xl space-y-1.5 sm:space-y-2'}>
+              {!isSubsequentStep ? (
+                <div className="flex flex-wrap items-center gap-2 text-xs">
+                  <span className="inline-flex items-center gap-1.5 rounded-[6px] border border-white/20 bg-white/10 px-2.5 py-1 font-semibold text-white">
+                    <span aria-hidden="true" className="bg-accent-red h-1.5 w-1.5 rounded-full" />
+                    <span>{tCommon('conceptNote')}</span>
+                  </span>
+                  {!isConfirmationStep && wizard.remainingMinutes > 0 ? (
+                    <span className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#E5C77B]/45 bg-[#E5C77B]/15 px-2.5 py-1 font-semibold text-[#F6E4B0] tabular-nums [html[data-contrast=high]_&]:border-white [html[data-contrast=high]_&]:text-white">
+                      <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+                      {t('timeEstimate', {
+                        minutes: formatNumber(wizard.remainingMinutes, locale),
+                      })}
+                    </span>
+                  ) : null}
+                </div>
+              ) : null}
+
+              <div className="flex flex-wrap items-center gap-2">
+                <h1
+                  className={
+                    isSubsequentStep
+                      ? 'font-serif text-base leading-snug font-bold text-white sm:text-xl'
+                      : 'heading-display text-white'
+                  }
+                >
+                  {pageTitle}
+                </h1>
+                {isSubsequentStep && wizard.remainingMinutes > 0 ? (
+                  <span className="inline-flex items-center gap-1 rounded-[5px] border border-[#E5C77B]/40 bg-[#E5C77B]/15 px-2 py-0.5 text-[11px] font-semibold text-[#F6E4B0] tabular-nums [html[data-contrast=high]_&]:border-white [html[data-contrast=high]_&]:text-white">
+                    <Clock className="h-3 w-3" aria-hidden="true" />
                     {t('timeEstimate', {
                       minutes: formatNumber(wizard.remainingMinutes, locale),
                     })}
                   </span>
                 ) : null}
               </div>
-              <h1 className="heading-display text-white">{pageTitle}</h1>
-              <p className="max-w-[65ch] text-sm leading-relaxed text-white/88 sm:text-base">
-                {pageLead}
-              </p>
+
+              {!isSubsequentStep ? (
+                <p className="max-w-[65ch] text-sm leading-relaxed text-white/88 sm:text-base">
+                  {pageLead}
+                </p>
+              ) : null}
+
+              {!isConfirmationStep ? (
+                <p
+                  data-privacy-mode-status={wizard.deviceMode}
+                  className={
+                    wizard.deviceMode === 'shared'
+                      ? 'inline-flex items-start gap-1.5 rounded-[7px] border border-[#E5BE68]/50 bg-[#E5BE68]/15 px-2.5 py-1 text-[11.5px] leading-snug font-semibold text-[#F8E7B9] sm:text-xs'
+                      : isSubsequentStep
+                        ? 'hidden items-start gap-1.5 rounded-[7px] border border-emerald-300/25 bg-white/10 px-2.5 py-1 text-xs leading-snug font-medium text-white/90 sm:inline-flex'
+                        : 'inline-flex items-start gap-1.5 rounded-[7px] border border-emerald-300/30 bg-white/10 px-2.5 py-1 text-[11.5px] leading-snug font-medium text-white/92 sm:text-xs'
+                  }
+                >
+                  {wizard.deviceMode === 'shared' ? (
+                    <ShieldAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  ) : (
+                    <Save className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-200" aria-hidden="true" />
+                  )}
+                  <span>
+                    {wizard.deviceMode === 'shared'
+                      ? t('sharedModeBanner')
+                      : t('personalModeBanner')}
+                  </span>
+                </p>
+              ) : null}
             </div>
 
             {/* Frosted Sovereign Device Privacy Mode + Clear Draft Control */}
             {!isConfirmationStep ? (
-              <div className="flex flex-col items-start gap-2 sm:items-end">
+              <div className="flex flex-wrap items-center gap-1.5 sm:flex-col sm:items-end sm:gap-2">
                 <div
                   role="group"
                   aria-label={t('deviceModeLabel')}
-                  className="inline-flex items-center gap-1 rounded-[10px] border border-white/20 bg-black/25 p-1"
+                  className="inline-flex max-w-full flex-wrap items-center gap-1 rounded-[9px] border border-white/20 bg-black/25 p-0.5 sm:p-1"
                 >
                   <button
                     type="button"
@@ -575,8 +609,8 @@ export function WizardShell<TData>({
                     onClick={() => wizard.setDeviceMode('personal')}
                     className={
                       wizard.deviceMode === 'personal'
-                        ? 'inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-[7px] bg-white px-3 text-xs font-bold text-[#003F32] shadow-xs transition-colors'
-                        : 'inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-[7px] px-3 text-xs font-semibold text-white/85 transition-colors hover:bg-white/10 hover:text-white'
+                        ? 'inline-flex min-h-[32px] cursor-pointer items-center gap-1.5 rounded-[6px] bg-white px-2.5 text-xs font-bold text-[#003F32] shadow-xs transition-colors sm:min-h-[34px] sm:px-3'
+                        : 'inline-flex min-h-[32px] cursor-pointer items-center gap-1.5 rounded-[6px] px-2.5 text-xs font-semibold text-white/85 transition-colors hover:bg-white/10 hover:text-white sm:min-h-[34px] sm:px-3'
                     }
                   >
                     <Laptop className="h-3.5 w-3.5" aria-hidden="true" />
@@ -588,8 +622,8 @@ export function WizardShell<TData>({
                     onClick={() => wizard.setDeviceMode('shared')}
                     className={
                       wizard.deviceMode === 'shared'
-                        ? 'inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-[7px] bg-[#E5BE68] px-3 text-xs font-bold text-[#1B1606] shadow-xs transition-colors'
-                        : 'inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-[7px] px-3 text-xs font-semibold text-white/85 transition-colors hover:bg-white/10 hover:text-white'
+                        ? 'inline-flex min-h-[32px] cursor-pointer items-center gap-1.5 rounded-[6px] bg-[#E5BE68] px-2.5 text-xs font-bold text-[#1B1606] shadow-xs transition-colors sm:min-h-[34px] sm:px-3'
+                        : 'inline-flex min-h-[32px] cursor-pointer items-center gap-1.5 rounded-[6px] px-2.5 text-xs font-semibold text-white/85 transition-colors hover:bg-white/10 hover:text-white sm:min-h-[34px] sm:px-3'
                     }
                   >
                     <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />
@@ -597,21 +631,21 @@ export function WizardShell<TData>({
                   </button>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2">
-                  {wizard.deviceMode === 'shared' ? (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {wizard.deviceMode === 'shared' && !isSubsequentStep ? (
                     <div
                       role="status"
                       aria-live="polite"
-                      className="inline-flex min-h-[32px] items-center gap-1.5 rounded-[7px] border border-[#E5BE68]/50 bg-[#E5BE68]/15 px-2.5 py-1 text-xs font-semibold text-[#F8E7B9]"
+                      className="inline-flex min-h-[30px] items-center gap-1.5 rounded-[7px] border border-[#E5BE68]/50 bg-[#E5BE68]/15 px-2.5 py-1 text-xs font-semibold text-[#F8E7B9]"
                     >
                       <ShieldAlert className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                       <span>{t('sharedNoSaveNotice')}</span>
                     </div>
-                  ) : wizard.draftSavedNotice ? (
+                  ) : wizard.draftSavedNotice && wizard.deviceMode === 'personal' ? (
                     <div
                       role="status"
                       aria-live="polite"
-                      className="inline-flex min-h-[32px] items-center gap-1.5 rounded-[7px] border border-emerald-300/40 bg-emerald-400/15 px-2.5 py-1 text-xs font-semibold text-emerald-100"
+                      className="inline-flex min-h-[30px] items-center gap-1.5 rounded-[7px] border border-emerald-300/40 bg-emerald-400/15 px-2.5 py-1 text-xs font-semibold text-emerald-100"
                     >
                       <Save className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>{t('draftSaved')}</span>
@@ -621,10 +655,14 @@ export function WizardShell<TData>({
                     <button
                       type="button"
                       onClick={wizard.discardDraft}
-                      className="inline-flex min-h-[32px] cursor-pointer items-center gap-1.5 rounded-[7px] border border-white/25 bg-white/10 px-2.5 py-1 text-xs font-semibold text-white transition-colors hover:border-rose-300/60 hover:bg-rose-500/25"
+                      className="inline-flex min-h-[30px] cursor-pointer items-center gap-1.5 rounded-[7px] border border-white/25 bg-white/10 px-2.5 py-1 text-xs font-semibold text-white transition-colors hover:border-rose-300/60 hover:bg-rose-500/25"
                     >
                       <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>{t('clearDraftBtn')}</span>
+                      <span>
+                        {wizard.deviceMode === 'shared'
+                          ? t('clearSharedFormBtn')
+                          : t('clearDraftBtn')}
+                      </span>
                     </button>
                   ) : null}
                 </div>
@@ -636,7 +674,7 @@ export function WizardShell<TData>({
 
       {/* Crisp Elevated Stepper Ribbon */}
       <div className="no-print border-border-subtle bg-surface border-b shadow-[0_2px_10px_rgba(0,63,50,0.04)]">
-        <div className="bdris-container py-4">
+        <div className="bdris-container py-2 md:py-3.5">
           <Stepper
             steps={stepperItems}
             onStepClick={isConfirmationStep ? undefined : wizard.goToStep}
@@ -644,7 +682,7 @@ export function WizardShell<TData>({
         </div>
       </div>
 
-      <div className="bdris-container mt-7 space-y-6">
+      <div className="bdris-container mt-3 space-y-3.5 sm:mt-6 sm:space-y-5">
         {/* Resume Draft OR Incoming Context Conflict Banner (Never Silently Overwrites Saved Drafts) */}
         {wizard.savedDraft && !isConfirmationStep ? (
           <div className="no-print" data-wizard-draft-banner={wizard.hasIncomingConflict ? 'conflict' : 'resume'}>
@@ -707,48 +745,52 @@ export function WizardShell<TData>({
           <div className="no-print lg:hidden">{mobileSummary}</div>
         ) : null}
 
-        <div className="grid items-start gap-8 lg:grid-cols-12">
+        <div className="grid items-start gap-5 lg:grid-cols-12 lg:gap-8">
           {/* Primary Wizard Column */}
           <div
             ref={stepTopRef}
             tabIndex={-1}
             className={
               sidebar && !isConfirmationStep
-                ? 'min-w-0 scroll-mt-40 space-y-6 focus:shadow-none focus:outline-none focus-visible:shadow-none focus-visible:outline-none lg:col-span-8'
-                : 'min-w-0 scroll-mt-40 space-y-6 focus:shadow-none focus:outline-none focus-visible:shadow-none focus-visible:outline-none lg:col-span-12'
+                ? 'min-w-0 scroll-mt-24 space-y-4 focus:shadow-none focus:outline-none focus-visible:shadow-none focus-visible:outline-none sm:space-y-5 lg:col-span-8'
+                : 'min-w-0 scroll-mt-24 space-y-4 focus:shadow-none focus:outline-none focus-visible:shadow-none focus-visible:outline-none sm:space-y-5 lg:col-span-12'
             }
           >
             {/* Error Summary */}
             {errorSummaryItems.length > 0 ? (
-              <div ref={errorSummaryRef} tabIndex={-1} className="scroll-mt-40 focus:outline-none">
+              <div ref={errorSummaryRef} tabIndex={-1} className="scroll-mt-24 focus:outline-none">
                 <FormalMount variant="fade-down" triggerKey={wizard.validationTick}>
                   <ErrorSummary items={errorSummaryItems} />
                 </FormalMount>
               </div>
             ) : null}
 
-            {/* Clean Sovereign Step Header Ribbon (Zero Double-Card Nesting) */}
+            {/* Compact Sovereign Step Header (Avoids repeating Stepper's mobile step counter) */}
             {!isConfirmationStep ? (
-              <div className="no-print border-brand-tint-border/80 bg-surface flex flex-col gap-3 rounded-[14px] border border-l-4 border-l-brand-primary px-4 py-4 shadow-[0_2px_10px_rgba(0,63,50,0.04)] sm:flex-row sm:items-center sm:justify-between sm:px-5">
-                <div className="flex min-w-0 flex-1 items-start gap-3.5">
+              <div className="no-print border-brand-tint-border/80 bg-surface flex flex-col gap-2 rounded-[12px] border border-l-4 border-l-brand-primary px-3.5 py-2.5 shadow-[0_2px_8px_rgba(0,63,50,0.04)] sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:rounded-[14px] sm:px-5 sm:py-3.5">
+                <div className="flex min-w-0 flex-1 items-start gap-3">
                   <span
                     aria-hidden="true"
-                    className="bg-brand-primary text-on-brand ring-brand-tint mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] font-serif text-base font-bold tabular-nums shadow-[0_3px_10px_rgba(0,88,68,0.22)] ring-4"
+                    className="bg-brand-primary text-on-brand ring-brand-tint mt-0.5 hidden h-9 w-9 shrink-0 items-center justify-center rounded-[9px] font-serif text-sm font-bold tabular-nums shadow-[0_3px_10px_rgba(0,88,68,0.22)] ring-3 md:flex"
                   >
                     {formatNumber(wizard.stepIndex + 1, locale)}
                   </span>
                   <div className="min-w-0 flex-1 space-y-0.5">
-                    <p className="text-brand-secondary text-xs font-bold tracking-wider uppercase tabular-nums">
+                    <p className="text-brand-secondary hidden text-xs font-bold tracking-wider uppercase tabular-nums md:block">
                       {t('stepCounter', {
                         current: formatNumber(wizard.stepIndex + 1, locale),
                         total: formatNumber(steps.length, locale),
                       })}
                     </p>
-                    <h2 className="font-serif text-xl leading-snug font-bold text-text-primary sm:text-2xl">
+                    <h2
+                      ref={stepHeadingRef}
+                      tabIndex={-1}
+                      className="scroll-mt-24 font-serif text-lg leading-snug font-bold text-text-primary outline-none focus-visible:underline sm:text-xl md:text-2xl"
+                    >
                       {wizard.currentStep.title}
                     </h2>
                     {wizard.currentStep.description ? (
-                      <p className="text-text-secondary max-w-[65ch] text-sm leading-relaxed">
+                      <p className="text-text-secondary max-w-[65ch] text-xs leading-relaxed sm:text-sm">
                         {wizard.currentStep.description}
                       </p>
                     ) : null}
@@ -760,9 +802,9 @@ export function WizardShell<TData>({
                     size="sm"
                     variant="secondary"
                     onClick={onFillStepDemo}
-                    className="shrink-0 self-start sm:self-center"
+                    className="min-h-[36px] shrink-0 self-start text-xs sm:min-h-[40px] sm:self-center sm:text-sm"
                   >
-                    <Sparkles className="h-4 w-4" aria-hidden="true" />
+                    <Sparkles className="h-3.5 w-3.5 sm:h-4 sm:w-4" aria-hidden="true" />
                     <span>{t('fillDemoStep')}</span>
                   </Button>
                 ) : null}

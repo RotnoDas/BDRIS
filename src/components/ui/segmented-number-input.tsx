@@ -134,12 +134,15 @@ export function SegmentedNumberInput({
   const fillPct = Math.round((asciiVal.length / maxLength) * 100);
 
   return (
-    <fieldset className={cn('group/field flex flex-col gap-1.5', className)} aria-describedby={describedBy}>
+    <fieldset
+      className={cn('group/field flex min-w-0 max-w-full flex-col gap-1.5', className)}
+      aria-describedby={describedBy}
+    >
       {label ? (
-        <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
           <legend
             className={cn(
-              'text-text-primary text-[14.5px] leading-snug font-semibold transition-colors duration-150 sm:text-[15px]',
+              'text-text-primary min-w-0 text-[14.5px] leading-snug font-semibold break-words transition-colors duration-150 sm:text-[15px]',
               error
                 ? 'text-error'
                 : 'group-focus-within/field:text-brand-primary [html[data-contrast=high]_&]:group-focus-within/field:text-white',

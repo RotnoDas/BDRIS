@@ -34,6 +34,7 @@ import { PageHeader } from '@/components/ui/page-header';
 import { StatusBadge } from '@/components/ui/status-badge';
 import { Timeline, type TimelineEntry } from '@/components/ui/timeline';
 import type { Locale } from '@/i18n/config';
+import { getDevicePrivacyMode, subscribeDevicePrivacyMode } from '@/lib/device-privacy';
 import { formatNumber } from '@/lib/format';
 import {
   computeChecklistReadiness,
@@ -50,20 +51,29 @@ const EMPTY_STRING_LIST: readonly string[] = [];
 const deathStorageListeners = new Set<() => void>();
 let cachedChecklistRaw: string | null | undefined;
 let cachedChecklistVal: readonly string[] = EMPTY_STRING_LIST;
+let transientSharedDeathChecklist: readonly string[] = EMPTY_STRING_LIST;
 
 function subscribeDeathStorage(listener: () => void): () => void {
   deathStorageListeners.add(listener);
-  if (typeof window === 'undefined') return () => deathStorageListeners.delete(listener);
+  const unsubPrivacy = subscribeDevicePrivacyMode(listener);
+  if (typeof window === 'undefined') {
+    return () => {
+      deathStorageListeners.delete(listener);
+      unsubPrivacy();
+    };
+  }
   const handler = () => listener();
   window.addEventListener('storage', handler);
   return () => {
     deathStorageListeners.delete(listener);
+    unsubPrivacy();
     window.removeEventListener('storage', handler);
   };
 }
 
 function getDeathChecklistSnapshot(): readonly string[] {
   if (typeof window === 'undefined') return EMPTY_STRING_LIST;
+  if (getDevicePrivacyMode() === 'shared') return transientSharedDeathChecklist;
   try {
     const raw = window.localStorage.getItem(DEATH_CHECKLIST_STORAGE_KEY);
     if (raw === cachedChecklistRaw) return cachedChecklistVal;
@@ -84,6 +94,7 @@ function getDeathChecklistSnapshot(): readonly string[] {
 
 function getHasDeathDraftSnapshot(): boolean {
   if (typeof window === 'undefined') return false;
+  if (getDevicePrivacyMode() === 'shared') return false;
   try {
     return Boolean(window.localStorage.getItem('bdris.draft.death.v1'));
   } catch {
@@ -93,6 +104,11 @@ function getHasDeathDraftSnapshot(): boolean {
 
 function writeDeathChecklist(next: string[]): void {
   if (typeof window === 'undefined') return;
+  if (getDevicePrivacyMode() === 'shared') {
+    transientSharedDeathChecklist = next;
+    for (const l of deathStorageListeners) l();
+    return;
+  }
   try {
     const serialized = JSON.stringify(next);
     window.localStorage.setItem(DEATH_CHECKLIST_STORAGE_KEY, serialized);
@@ -106,6 +122,11 @@ function writeDeathChecklist(next: string[]): void {
 
 function clearDeathChecklist(): void {
   if (typeof window === 'undefined') return;
+  if (getDevicePrivacyMode() === 'shared') {
+    transientSharedDeathChecklist = EMPTY_STRING_LIST;
+    for (const l of deathStorageListeners) l();
+    return;
+  }
   try {
     window.localStorage.removeItem(DEATH_CHECKLIST_STORAGE_KEY);
     cachedChecklistRaw = null;
@@ -353,10 +374,7 @@ export function DeathServicePage() {
                           key={loc}
                           size="sm"
                           variant={scope === loc ? 'primary' : 'outline'}
-                          onClick={() => {
-                            setScope(loc);
-                            if (loc === 'mission') setPlace('abroad');
-                          }}
+                          onClick={() => setScope(loc)}
                           className="rounded-full text-xs"
                         >
                           {t(`guide.locations.${loc}`)}
@@ -375,10 +393,7 @@ export function DeathServicePage() {
                           key={k}
                           size="sm"
                           variant={place === k ? 'primary' : 'outline'}
-                          onClick={() => {
-                            setPlace(k);
-                            if (k === 'abroad') setScope('mission');
-                          }}
+                          onClick={() => setPlace(k)}
                           className="rounded-full text-xs"
                         >
                           {t(`guide.places.${k}`)}

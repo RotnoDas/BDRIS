@@ -30,21 +30,39 @@ import { StatusBadge, type StatusBadgeVariant } from '@/components/ui/status-bad
 import { Timeline, type TimelineEntry } from '@/components/ui/timeline';
 import type { Locale } from '@/i18n/config';
 import { cn } from '@/lib/cn';
+import {
+  findWorkflowRecordById,
+  mapLifecycleToStatusChip,
+  type DemoLifecycleStatus,
+} from '@/lib/demo-workflow-store';
 import { setPayHandoff } from '@/lib/ephemeral-handoff';
 import { formatDate, formatDigits, formatNumber, normalizeAsciiDigits } from '@/lib/format';
 
-type TrackOutcome = 'ready' | 'underReview' | 'awaitingFee' | 'notFound';
+type TrackOutcome =
+  | 'ready'
+  | 'approved'
+  | 'underReview'
+  | 'infoRequired'
+  | 'resubmitted'
+  | 'submitted'
+  | 'awaitingFee'
+  | 'rejected'
+  | 'notFound';
 
 interface TrackLookupResult {
   outcome: TrackOutcome;
   applicationType: string;
   applicationId: string;
   dobIso: string;
+  syncedApplicantName?: string;
+  syncedLifecycle?: DemoLifecycleStatus;
+  syncedReturnReason?: string;
 }
 
 export function TrackApplication() {
   const locale = useLocale() as Locale;
   const t = useTranslations('track');
+  const tReg = useTranslations('registrar');
   const tCommon = useTranslations('common');
   const tNav = useTranslations('nav');
 
@@ -96,6 +114,44 @@ export function TrackApplication() {
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     const finalize = () => {
+      // Check unified connected workflow store FIRST so known fictional applications
+      // never show conflicting statuses from independent last-digit calculations!
+      const known = findWorkflowRecordById(cleanId);
+      if (known) {
+        const mappedOutcome: TrackOutcome =
+          known.status === 'certificateReady' || known.status === 'collected'
+            ? 'ready'
+            : known.status === 'approved'
+              ? 'approved'
+              : known.status === 'infoRequired'
+                ? 'infoRequired'
+                : known.status === 'resubmitted'
+                  ? 'resubmitted'
+                  : known.status === 'rejected'
+                    ? 'rejected'
+                    : known.status === 'submitted' && !known.feePaid && known.feeBdt > 0
+                      ? 'awaitingFee'
+                      : known.status === 'submitted'
+                        ? 'submitted'
+                        : 'underReview';
+
+        setResult({
+          outcome: mappedOutcome,
+          applicationType: nextType,
+          applicationId: known.id,
+          dobIso: nextDob,
+          syncedApplicantName: locale === 'bn' ? known.applicantNameBn : known.applicantNameEn,
+          syncedLifecycle: known.status,
+          syncedReturnReason: known.returnReason,
+        });
+        setIsTracking(false);
+        window.setTimeout(() => {
+          resultRef.current?.focus();
+        }, 30);
+        return;
+      }
+
+      // Standalone sample demo rules for unknown sample IDs
       const lastChar = cleanId.slice(-1);
       let outcome: TrackOutcome = 'notFound';
       if (lastChar === '1') outcome = 'ready';
@@ -199,7 +255,7 @@ export function TrackApplication() {
       ];
     }
 
-    if (result.outcome === 'underReview') {
+    if (result.outcome === 'approved') {
       return [
         {
           id: 'submitted',
@@ -213,7 +269,55 @@ export function TrackApplication() {
           title: t('result.steps.underReview.title'),
           description: t('result.steps.underReview.desc'),
           timestamp: d2,
+          state: 'completed',
+        },
+        {
+          id: 'fee',
+          title: t('result.steps.feePaid.title'),
+          description: t('result.steps.feePaid.desc'),
+          timestamp: d3,
+          state: 'completed',
+        },
+        {
+          id: 'approved',
+          title: t('result.steps.approved.title'),
+          description: t('result.steps.approved.desc'),
+          timestamp: d4,
+          state: 'completed',
+        },
+        {
+          id: 'ready',
+          title: t('result.steps.ready.title'),
+          description: t('result.steps.ready.desc'),
           state: 'current',
+        },
+      ];
+    }
+
+    if (
+      result.outcome === 'underReview' ||
+      result.outcome === 'submitted' ||
+      result.outcome === 'resubmitted' ||
+      result.outcome === 'infoRequired' ||
+      result.outcome === 'rejected'
+    ) {
+      return [
+        {
+          id: 'submitted',
+          title: t('result.steps.submitted.title'),
+          description: t('result.steps.submitted.desc'),
+          timestamp: d1,
+          state: 'completed',
+        },
+        {
+          id: 'review',
+          title: t('result.steps.underReview.title'),
+          description: result.syncedReturnReason ?? t('result.steps.underReview.desc'),
+          timestamp: d2,
+          state:
+            result.outcome === 'infoRequired' || result.outcome === 'rejected'
+              ? 'warning'
+              : 'current',
         },
         {
           id: 'fee',
@@ -273,23 +377,36 @@ export function TrackApplication() {
     ];
   }, [result, locale, t]);
 
-  const statusChipVariant: StatusBadgeVariant =
-    result?.outcome === 'ready'
+  const statusChipVariant: StatusBadgeVariant = result?.syncedLifecycle
+    ? mapLifecycleToStatusChip(result.syncedLifecycle)
+    : result?.outcome === 'ready' || result?.outcome === 'approved'
       ? 'approved'
-      : result?.outcome === 'underReview'
+      : result?.outcome === 'underReview' || result?.outcome === 'resubmitted'
         ? 'inReview'
-        : result?.outcome === 'awaitingFee'
-          ? 'pending'
-          : 'rejected';
+        : result?.outcome === 'infoRequired'
+          ? 'escalated'
+          : result?.outcome === 'awaitingFee' || result?.outcome === 'submitted'
+            ? 'pending'
+            : 'rejected';
+
+  const statusChipLabel = result?.syncedLifecycle
+    ? tReg(`statuses.${result.syncedLifecycle}`)
+    : undefined;
 
   const outcomeProgressPct =
     result?.outcome === 'ready'
       ? 100
-      : result?.outcome === 'awaitingFee'
-        ? 55
-        : result?.outcome === 'underReview'
-          ? 35
-          : 0;
+      : result?.outcome === 'approved'
+        ? 85
+        : result?.outcome === 'awaitingFee'
+          ? 55
+          : result?.outcome === 'underReview' ||
+              result?.outcome === 'resubmitted' ||
+              result?.outcome === 'infoRequired'
+            ? 40
+            : result?.outcome === 'submitted'
+              ? 20
+              : 0;
 
   const selectedTypeLabel =
     typeOptions.find((opt) => opt.value === (result?.applicationType ?? applicationType))?.label ??
@@ -640,10 +757,34 @@ export function TrackApplication() {
                     title={t('result.readyBannerTitle')}
                     description={t('result.readyBannerBody')}
                   />
-                ) : result.outcome === 'underReview' ? (
+                ) : result.outcome === 'approved' ? (
+                  <Alert
+                    variant="success"
+                    title={tReg('statuses.approved')}
+                    description={tReg('trackSync.approvedDesc')}
+                  />
+                ) : result.outcome === 'infoRequired' ? (
+                  <Alert
+                    variant="warning"
+                    title={tReg('statuses.infoRequired')}
+                    description={result.syncedReturnReason ?? tReg('trackSync.infoRequiredDesc')}
+                  />
+                ) : result.outcome === 'rejected' ? (
+                  <Alert
+                    variant="error"
+                    title={tReg('statuses.rejected')}
+                    description={result.syncedReturnReason ?? tReg('trackSync.rejectedDesc')}
+                  />
+                ) : result.outcome === 'underReview' ||
+                  result.outcome === 'resubmitted' ||
+                  result.outcome === 'submitted' ? (
                   <Alert
                     variant="info"
-                    title={t('result.reviewBannerTitle')}
+                    title={
+                      result.syncedLifecycle
+                        ? tReg(`statuses.${result.syncedLifecycle}`)
+                        : t('result.reviewBannerTitle')
+                    }
                     description={t('result.reviewBannerBody')}
                   />
                 ) : (
@@ -666,7 +807,7 @@ export function TrackApplication() {
                           {formatDigits(result.applicationId, locale)}
                         </p>
                       </div>
-                      <StatusBadge variant={statusChipVariant} />
+                      <StatusBadge variant={statusChipVariant} label={statusChipLabel} />
                     </div>
 
                     <div className="mt-3.5 space-y-1">
@@ -687,7 +828,7 @@ export function TrackApplication() {
                           {t('result.applicantLabel')}
                         </p>
                         <p className="text-text-primary mt-0.5 text-sm font-bold sm:text-base">
-                          {t('result.sampleApplicant')}
+                          {result.syncedApplicantName ?? t('result.sampleApplicant')}
                         </p>
                       </div>
                       <div className="rounded-[12px] border border-[#DCEAE4] bg-[#F4F9F7] px-3.5 py-2.5 [html[data-contrast=high]_&]:border-white/30 [html[data-contrast=high]_&]:bg-[#101916]">

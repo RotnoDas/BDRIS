@@ -1,5 +1,13 @@
 import * as React from 'react';
 import type { StatusChipVariant } from '@/components/ui/status-chip';
+import { getDevicePrivacyMode, subscribeDevicePrivacyMode } from './device-privacy';
+import {
+  mapLifecycleToStatusChip,
+  SEEDED_WORKFLOW_RECORDS,
+  upsertSanitizedWorkflowRecord,
+  useWorkflowRecords,
+  type DemoLifecycleStatus,
+} from './demo-workflow-store';
 
 export interface DemoUserSession {
   role: 'citizen' | 'registrar';
@@ -21,7 +29,9 @@ export interface DemoApplicationItem {
   dobIso: string;
   officeBn: string;
   officeEn: string;
-  status: Extract<StatusChipVariant, 'approved' | 'inReview' | 'pending' | 'escalated'>;
+  status: Extract<StatusChipVariant, 'approved' | 'inReview' | 'pending' | 'escalated' | 'rejected'>;
+  lifecycleStatus?: DemoLifecycleStatus;
+  returnReason?: string;
   feeBdt: number;
   feePaid: boolean;
 }
@@ -36,16 +46,11 @@ export interface ActiveDraftSummary {
 }
 
 const AUTH_KEY = 'bdris.demoAuth.v1';
-const APPS_KEY = 'bdris.demoApplications.v1';
 
 const authListeners = new Set<() => void>();
-const appsListeners = new Set<() => void>();
 
 let cachedAuthRaw: string | null | undefined;
 let cachedAuthVal: DemoUserSession | null = null;
-
-let cachedAppsRaw: string | null | undefined;
-let cachedAppsVal: DemoApplicationItem[] = [];
 
 export const DEFAULT_DEMO_CITIZEN: DemoUserSession = {
   role: 'citizen',
@@ -169,47 +174,54 @@ export function useDemoSession(): DemoUserSession | null {
   return React.useSyncExternalStore(subscribeAuth, getAuthSnapshot, () => null);
 }
 
-const EMPTY_APPS: DemoApplicationItem[] = [];
-
-function getAppsSnapshot(): DemoApplicationItem[] {
-  if (typeof window === 'undefined') return EMPTY_APPS;
-  try {
-    const raw = window.localStorage.getItem(APPS_KEY);
-    if (raw === cachedAppsRaw) return cachedAppsVal;
-    cachedAppsRaw = raw;
-    const custom = raw ? (JSON.parse(raw) as DemoApplicationItem[]) : [];
-    const seen = new Set(custom.map((a) => a.id));
-    cachedAppsVal = [...custom, ...SEEDED_DEMO_APPLICATIONS.filter((s) => !seen.has(s.id))];
-    return cachedAppsVal;
-  } catch {
-    return [...SEEDED_DEMO_APPLICATIONS];
-  }
-}
-
-function subscribeApps(listener: () => void): () => void {
-  appsListeners.add(listener);
-  return () => appsListeners.delete(listener);
-}
-
 export function recordDemoApplication(item: DemoApplicationItem): void {
   if (typeof window === 'undefined') return;
-  try {
-    const raw = window.localStorage.getItem(APPS_KEY);
-    const existing = raw ? (JSON.parse(raw) as DemoApplicationItem[]) : [];
-    const next = [item, ...existing.filter((e) => e.id !== item.id)];
-    const serialized = JSON.stringify(next);
-    window.localStorage.setItem(APPS_KEY, serialized);
-    cachedAppsRaw = undefined;
-  } catch {
-    // Ignore storage errors
-  }
-  for (const listener of appsListeners) listener();
+  // Synchronize into the single connected fictional workflow store (respects Shared Device mode)
+  upsertSanitizedWorkflowRecord({
+    id: item.id,
+    kind: item.kind,
+    applicantNameBn: item.applicantNameBn,
+    applicantNameEn: item.applicantNameEn,
+    submittedDateIso: item.submittedDateIso,
+    dobIso: item.dobIso,
+    officeBn: item.officeBn,
+    officeEn: item.officeEn,
+    feeBdt: item.feeBdt,
+    feePaid: item.feePaid,
+  });
 }
 
-const SERVER_SEEDED_APPS: DemoApplicationItem[] = [...SEEDED_DEMO_APPLICATIONS];
-
 export function useDemoApplications(): DemoApplicationItem[] {
-  return React.useSyncExternalStore(subscribeApps, getAppsSnapshot, () => SERVER_SEEDED_APPS);
+  const workflowRecords = useWorkflowRecords();
+  return React.useMemo<DemoApplicationItem[]>(() => {
+    const source = workflowRecords.length > 0 ? workflowRecords : SEEDED_WORKFLOW_RECORDS;
+    return source.map((rec) => {
+      const mapped = mapLifecycleToStatusChip(rec.status);
+      const chipStatus: DemoApplicationItem['status'] =
+        mapped === 'approved' ||
+        mapped === 'inReview' ||
+        mapped === 'pending' ||
+        mapped === 'escalated' ||
+        mapped === 'rejected'
+          ? mapped
+          : 'inReview';
+      return {
+        id: rec.id,
+        kind: rec.kind,
+        applicantNameBn: rec.applicantNameBn,
+        applicantNameEn: rec.applicantNameEn,
+        submittedDateIso: rec.submittedDateIso,
+        dobIso: rec.dobIso,
+        officeBn: rec.officeBn,
+        officeEn: rec.officeEn,
+        status: chipStatus,
+        lifecycleStatus: rec.status,
+        returnReason: rec.returnReason,
+        feeBdt: rec.feeBdt,
+        feePaid: rec.feePaid,
+      };
+    });
+  }, [workflowRecords]);
 }
 
 const DRAFT_KEYS: readonly {
@@ -240,6 +252,8 @@ const EMPTY_DRAFTS: ActiveDraftSummary[] = [];
 
 function getDraftsSnapshot(): ActiveDraftSummary[] {
   if (typeof window === 'undefined') return EMPTY_DRAFTS;
+  // Never expose personal local drafts when Shared Device mode is active
+  if (getDevicePrivacyMode() === 'shared') return EMPTY_DRAFTS;
   try {
     const parts: string[] = [];
     const found: ActiveDraftSummary[] = [];
@@ -287,10 +301,12 @@ function subscribeDraftStorage(listener: () => void): () => void {
   if (typeof window === 'undefined') return () => {};
   draftLocalListeners.add(listener);
   const handler = () => listener();
+  const unsubPrivacy = subscribeDevicePrivacyMode(listener);
   window.addEventListener('storage', handler);
   window.addEventListener('focus', handler);
   return () => {
     draftLocalListeners.delete(listener);
+    unsubPrivacy();
     window.removeEventListener('storage', handler);
     window.removeEventListener('focus', handler);
   };

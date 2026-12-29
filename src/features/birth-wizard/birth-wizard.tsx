@@ -50,6 +50,7 @@ import {
   computeFeeTierFromIsoDate,
   formatResolvedFee,
   isBirthSelfApplicationAllowed,
+  resolveBirthEligibilityPlan,
   resolveRegistrationFee,
 } from '@/lib/registration-rules';
 import {
@@ -667,6 +668,30 @@ export function BirthWizard({
     </div>
   );
 
+  const step6DocPlan = React.useMemo(
+    () =>
+      resolveBirthEligibilityPlan({
+        ageGroup: effectiveAgeCategory ?? '0to45',
+        birthPlace:
+          activePreliminaryContext.birthLocation ??
+          (data.birthplaceAddress.country !== 'BD' ? 'abroad' : 'hospital'),
+        relation:
+          data.applicantType === 'self'
+            ? 'self'
+            : data.applicantType === 'other'
+              ? 'guardian'
+              : 'parent',
+        location: data.officeType || 'birthplace',
+      }),
+    [
+      effectiveAgeCategory,
+      activePreliminaryContext.birthLocation,
+      data.birthplaceAddress.country,
+      data.applicantType,
+      data.officeType,
+    ],
+  );
+
   const dobDisplay = parseIsoDate(data.dob)
     ? formatDate(parseIsoDate(data.dob)!, locale)
     : formatDigits(data.dob, locale);
@@ -689,7 +714,7 @@ export function BirthWizard({
       {/* STEP 1: Office Type */}
       {wizard.stepIndex === 0 ? (
         <Card>
-          <CardContent className="space-y-6 p-6">
+          <CardContent className="space-y-5 p-4 sm:p-6">
             <RadioGroup
               variant="cards"
               legend={t('fields.officeLegend')}
@@ -753,13 +778,13 @@ export function BirthWizard({
 
       {/* STEP 2: Person's Details */}
       {wizard.stepIndex === 1 ? (
-        <div className="space-y-5">
+        <div className="space-y-3 sm:space-y-4">
           <PrivacyReassurance title={tWiz('privacy.title')} body={tWiz('privacy.body')} />
 
           <Card>
-            <CardContent className="grid gap-5 p-6 md:grid-cols-2">
-              <div className="border-brand-tint-border bg-brand-tint/55 flex items-center gap-2 rounded-[var(--radius-sm)] border px-3.5 py-2 text-xs font-medium text-text-primary md:col-span-2">
-                <Keyboard className="text-brand-primary h-4 w-4 shrink-0" aria-hidden="true" />
+            <CardContent className="grid gap-4 p-4 sm:gap-5 sm:p-6 md:grid-cols-2">
+              <div className="border-brand-tint-border bg-brand-tint/55 flex items-center gap-2 rounded-[var(--radius-sm)] border px-3 py-1.5 text-xs font-medium text-text-primary md:col-span-2">
+                <Keyboard className="text-brand-primary h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <span>{t('fields.banglaTypingHint')}</span>
               </div>
               <Input
@@ -1183,7 +1208,7 @@ export function BirthWizard({
         </div>
       ) : null}
 
-      {/* STEP 6: Age-Based Checklist + Documents */}
+      {/* STEP 6: Age-Based Checklist + Documents (Consistent with Centralized Registration Rules) */}
       {wizard.stepIndex === 5 ? (
         <div className="space-y-6">
           <Card accentTop>
@@ -1193,21 +1218,58 @@ export function BirthWizard({
                 <StatusChip variant="online" label={tFee(`brackets.${ageBracketKey}.tab`)} />
               </div>
             </CardHeader>
-            <CardContent className="space-y-3">
-              <p className="text-text-secondary text-sm">
-                {tFee(`brackets.${ageBracketKey}.summary`)}
-              </p>
-              <ul className="text-text-primary space-y-2 text-sm sm:text-base">
-                {(['doc1', 'doc2', 'doc3', 'doc4'] as const).map((dk) => (
-                  <li key={dk} className="flex items-start gap-2.5">
-                    <CheckCircle2
-                      className="text-success mt-1 h-4 w-4 shrink-0"
-                      aria-hidden="true"
-                    />
-                    <span>{tFee(`brackets.${ageBracketKey}.${dk}`)}</span>
-                  </li>
-                ))}
-              </ul>
+            <CardContent className="space-y-4">
+              <div className="space-y-2">
+                <p className="text-brand-primary text-xs font-bold tracking-wider uppercase">
+                  {tBirthSvc('mandatorySectionTitle')}
+                </p>
+                <ul className="text-text-primary space-y-2 text-sm sm:text-base">
+                  {step6DocPlan.mandatoryRequirements.map((req) =>
+                    req.kind === 'alternativeGroup' ? (
+                      <li
+                        key={req.id}
+                        className="border-border-subtle bg-canvas rounded-[10px] border p-3 text-sm"
+                      >
+                        <p className="font-bold">{tBirthSvc(`docs.${req.groupTitleKey}`)}</p>
+                        <ul className="mt-1 space-y-1">
+                          {req.options.map((opt) => (
+                            <li key={opt.id} className="text-text-secondary flex items-start gap-2 text-xs sm:text-sm">
+                              <CheckCircle2
+                                className="text-success mt-0.5 h-3.5 w-3.5 shrink-0"
+                                aria-hidden="true"
+                              />
+                              <span>{tBirthSvc(`docs.${opt.titleKey}`)}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </li>
+                    ) : (
+                      <li key={req.id} className="flex items-start gap-2.5">
+                        <CheckCircle2
+                          className="text-success mt-1 h-4 w-4 shrink-0"
+                          aria-hidden="true"
+                        />
+                        <span>{tBirthSvc(`docs.${req.titleKey}`)}</span>
+                      </li>
+                    ),
+                  )}
+                </ul>
+              </div>
+
+              {step6DocPlan.supportingDocuments.length > 0 ? (
+                <div className="border-info-border bg-info-bg/45 space-y-1.5 rounded-[10px] border p-3 text-sm">
+                  <p className="text-info text-xs font-bold tracking-wider uppercase">
+                    {tBirthSvc('categories.supporting')} ({tBirthSvc('statusHelpful')})
+                  </p>
+                  <ul className="space-y-1">
+                    {step6DocPlan.supportingDocuments.map((doc) => (
+                      <li key={doc.id} className="text-text-primary">
+                        • {tBirthSvc(`docs.${doc.titleKey}`)}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
             </CardContent>
           </Card>
 

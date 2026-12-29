@@ -589,19 +589,58 @@ export function resolveDeathEligibilityPlan(sel: DeathEligibilityInput): Resolve
   };
 }
 
-/** Shared Fee Schedule table rows (consumed by /guides/fees-documents) */
+/** Shared Fee Schedule table rows (consumed by /guides/fees-documents) — Birth & Death strictly separated */
+export type FeeScheduleScenarioId =
+  | 'birth0to45'
+  | 'birth46dTo5y'
+  | 'birthOver5y'
+  | 'death0to45'
+  | 'death46dTo5y'
+  | 'deathOver5y'
+  | 'corrDate'
+  | 'corrOther'
+  | 'reprint';
+
 export interface FeeScheduleScenario {
-  id: 's1' | 's2' | 's3' | 's4' | 's5' | 's6';
+  id: FeeScheduleScenarioId;
+  service: 'birth' | 'death' | 'correction' | 'reprint';
   domesticFeeBdt: number;
   abroadFeeUsd: number;
   isVerifiedFree: boolean;
 }
 
 export const FEE_SCHEDULE_SCENARIOS: readonly FeeScheduleScenario[] = [
-  { id: 's1', domesticFeeBdt: 0, abroadFeeUsd: 0, isVerifiedFree: true },
-  { id: 's2', domesticFeeBdt: 25, abroadFeeUsd: 1, isVerifiedFree: false },
-  { id: 's3', domesticFeeBdt: 50, abroadFeeUsd: 1, isVerifiedFree: false },
-  { id: 's4', domesticFeeBdt: 100, abroadFeeUsd: 2, isVerifiedFree: false },
-  { id: 's5', domesticFeeBdt: 50, abroadFeeUsd: 1, isVerifiedFree: false },
-  { id: 's6', domesticFeeBdt: 50, abroadFeeUsd: 1, isVerifiedFree: false },
+  { id: 'birth0to45', service: 'birth', domesticFeeBdt: 0, abroadFeeUsd: 0, isVerifiedFree: true },
+  {
+    id: 'birth46dTo5y',
+    service: 'birth',
+    domesticFeeBdt: 25,
+    abroadFeeUsd: 1,
+    isVerifiedFree: false,
+  },
+  { id: 'birthOver5y', service: 'birth', domesticFeeBdt: 50, abroadFeeUsd: 1, isVerifiedFree: false },
+  { id: 'death0to45', service: 'death', domesticFeeBdt: 0, abroadFeeUsd: 0, isVerifiedFree: true },
+  {
+    id: 'death46dTo5y',
+    service: 'death',
+    domesticFeeBdt: 25,
+    abroadFeeUsd: 1,
+    isVerifiedFree: false,
+  },
+  { id: 'deathOver5y', service: 'death', domesticFeeBdt: 50, abroadFeeUsd: 1, isVerifiedFree: false },
+  {
+    id: 'corrDate',
+    service: 'correction',
+    domesticFeeBdt: 100,
+    abroadFeeUsd: 2,
+    isVerifiedFree: false,
+  },
+  {
+    id: 'corrOther',
+    service: 'correction',
+    domesticFeeBdt: 50,
+    abroadFeeUsd: 1,
+    isVerifiedFree: false,
+  },
+  { id: 'reprint', service: 'reprint', domesticFeeBdt: 50, abroadFeeUsd: 1, isVerifiedFree: false },
 ] as const;
