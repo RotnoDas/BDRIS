@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { Building2, Globe2, Landmark, Table as TableIcon } from 'lucide-react';
+import { BarChart3, Building2, Globe2, Landmark, Table as TableIcon } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import {
   Bar,
@@ -14,9 +14,8 @@ import {
   YAxis,
 } from 'recharts';
 import { Alert } from '@/components/ui/alert';
+import { Breadcrumb } from '@/components/ui/breadcrumb';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { PageHeader } from '@/components/ui/page-header';
 import { StatusChip } from '@/components/ui/status-chip';
 import {
   Table,
@@ -61,13 +60,13 @@ export function RegistrationInfoView() {
 
   const isHighContrast = contrast === 'high';
   const birthFill = isHighContrast ? '#7CFFB2' : '#005844';
-  const deathFill = isHighContrast ? '#93C5FD' : '#52645C';
-  const axisColor = isHighContrast ? '#FFFFFF' : '#52645C';
+  const deathFill = isHighContrast ? '#93C5FD' : '#B8892B';
+  const axisColor = isHighContrast ? '#FFFFFF' : '#435E54';
   const gridColor = isHighContrast ? '#374151' : '#DDE7E2';
   const tooltipStyle = {
     backgroundColor: isHighContrast ? '#101916' : '#FFFFFF',
-    borderColor: isHighContrast ? '#FFFFFF' : '#DDE7E2',
-    borderRadius: '8px',
+    borderColor: isHighContrast ? '#FFFFFF' : '#C6DBD3',
+    borderRadius: '10px',
     color: isHighContrast ? '#FFFFFF' : '#172B24',
   };
 
@@ -92,58 +91,89 @@ export function RegistrationInfoView() {
 
   return (
     <div className="pb-16">
-      <PageHeader
-        breadcrumbs={[
-          { label: tCommon('home'), href: '/' },
-          { label: tNav('laws'), href: '/laws' },
-          { label: t('pageTitle') },
-        ]}
-        title={t('pageTitle')}
-        lead={t('pageLead')}
-      />
+      {/* Breadcrumb Bar */}
+      <div className="no-print border-border-subtle bg-surface border-b">
+        <div className="bdris-container">
+          <Breadcrumb
+            items={[
+              { label: tCommon('home'), href: '/' },
+              { label: tNav('laws'), href: '/laws' },
+              { label: t('pageTitle') },
+            ]}
+          />
+        </div>
+      </div>
 
-      <div className="bdris-container mt-8 space-y-10">
-        <Alert variant="warning" title={t('demoBannerTitle')} description={t('demoBannerBody')} />
+      {/* Sovereign Deep-Emerald Analytics Hero */}
+      <section className="no-print nakshi-pattern-dark bg-brand-dark border-b-[3px] border-[#B8892B]/65 text-white [html[data-contrast=high]_&]:border-white">
+        <div className="bdris-container pt-7 pb-14 md:pt-9 md:pb-16">
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+            <div className="max-w-2xl space-y-2.5">
+              <div className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-semibold text-white/95">
+                <span aria-hidden="true" className="bg-accent-red h-2 w-2 shrink-0 rounded-full" />
+                <span>{tCommon('conceptNote')}</span>
+              </div>
+              <h1 className="heading-display text-white">{t('pageTitle')}</h1>
+              <p className="max-w-[62ch] text-sm leading-relaxed text-white/88 sm:text-base">
+                {t('pageLead')}
+              </p>
+            </div>
+            <span className="inline-flex items-center gap-1.5 self-start rounded-full border border-[#E5C77B]/45 bg-white/10 px-3.5 py-1.5 text-xs font-bold text-[#F3DFA2] lg:self-end">
+              <BarChart3 className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{t('structureTitle')}</span>
+            </span>
+          </div>
+        </div>
+      </section>
 
-        {/* National Registry Structure */}
-        <section aria-labelledby="structure-heading" className="space-y-4">
-          <h2 id="structure-heading" className="heading-section text-text-primary">
+      {/* Overlapping National Registry Structure + Sample Analytics Workspace */}
+      <div className="bdris-container relative z-10 -mt-9 space-y-7">
+        {/* 01. Overlapping Three-Tier National Registry Cards */}
+        <section aria-labelledby="structure-heading">
+          <h2 id="structure-heading" className="sr-only">
             {t('structureTitle')}
           </h2>
-          <div className="grid gap-5 md:grid-cols-3">
+          <div className="grid gap-4 md:grid-cols-3 lg:gap-5">
             {[
               { icon: Landmark, title: t('office1Title'), desc: t('office1Desc') },
               { icon: Building2, title: t('office2Title'), desc: t('office2Desc') },
               { icon: Globe2, title: t('office3Title'), desc: t('office3Desc') },
             ].map(({ icon: Icon, title, desc }) => (
-              <Card key={title} accentTop>
-                <CardHeader className="space-y-3">
-                  <div className="bg-brand-tint text-brand-primary flex h-11 w-11 items-center justify-center rounded-[var(--radius-sm)]">
+              <div
+                key={title}
+                className="border-brand-tint-border/90 bg-surface relative overflow-hidden rounded-[18px] border p-5 shadow-[0_12px_34px_-10px_rgba(0,63,50,0.14)] [html[data-contrast=high]_&]:border-white"
+              >
+                <div
+                  aria-hidden="true"
+                  className="absolute top-0 right-0 left-0 h-1 bg-gradient-to-r from-[#005844] via-[#087A60] to-[#B8892B]"
+                />
+                <div className="space-y-3 pt-1">
+                  <span className="bg-brand-tint text-brand-primary flex h-11 w-11 items-center justify-center rounded-[11px]">
                     <Icon className="h-5 w-5" aria-hidden="true" />
-                  </div>
-                  <CardTitle>{title}</CardTitle>
-                </CardHeader>
-                <CardContent>
+                  </span>
+                  <h3 className="text-text-primary font-serif text-lg font-bold">{title}</h3>
                   <p className="text-text-secondary text-sm leading-relaxed">{desc}</p>
-                </CardContent>
-              </Card>
+                </div>
+              </div>
             ))}
           </div>
         </section>
 
-        {/* Charts Row 1 */}
+        <Alert variant="warning" title={t('demoBannerTitle')} description={t('demoBannerBody')} />
+
+        {/* 02. Two-Column Sample Data Charts */}
         <div className="grid gap-6 lg:grid-cols-2">
-          <Card>
-            <CardHeader>
-              <div className="flex items-start justify-between gap-2">
-                <CardTitle as="h2" className="min-w-0">
+          <div className="border-brand-tint-border/90 bg-surface overflow-hidden rounded-[18px] border shadow-[0_12px_34px_-10px_rgba(0,63,50,0.12)] [html[data-contrast=high]_&]:border-white">
+            <div className="nakshi-pattern border-border-subtle bg-[#EFF7F3] flex items-start justify-between gap-2 border-b px-5 py-4 [html[data-contrast=high]_&]:bg-[#101916]">
+              <div className="min-w-0">
+                <h2 className="text-text-primary font-serif text-lg font-bold">
                   {t('chart1Title')}
-                </CardTitle>
-                <StatusChip variant="demo" className="shrink-0" />
+                </h2>
+                <p className="text-text-secondary mt-0.5 text-xs sm:text-sm">{t('chart1Desc')}</p>
               </div>
-              <p className="text-text-secondary text-sm">{t('chart1Desc')}</p>
-            </CardHeader>
-            <CardContent>
+              <StatusChip variant="demo" className="shrink-0" />
+            </div>
+            <div className="p-5">
               <div className="h-72 w-full">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart
@@ -165,33 +195,33 @@ export function RegistrationInfoView() {
                       dataKey="births"
                       name={t('legendBirth')}
                       fill={birthFill}
-                      radius={[4, 4, 0, 0]}
+                      radius={[6, 6, 0, 0]}
                       isAnimationActive={false}
                     />
                     <Bar
                       dataKey="deaths"
                       name={t('legendDeath')}
                       fill={deathFill}
-                      radius={[4, 4, 0, 0]}
+                      radius={[6, 6, 0, 0]}
                       isAnimationActive={false}
                     />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
-            </CardContent>
-          </Card>
+            </div>
+          </div>
 
-          <Card>
-            <CardHeader>
-              <div className="flex items-start justify-between gap-2">
-                <CardTitle as="h2" className="min-w-0">
+          <div className="border-brand-tint-border/90 bg-surface overflow-hidden rounded-[18px] border shadow-[0_12px_34px_-10px_rgba(0,63,50,0.12)] [html[data-contrast=high]_&]:border-white">
+            <div className="nakshi-pattern border-border-subtle bg-[#EFF7F3] flex items-start justify-between gap-2 border-b px-5 py-4 [html[data-contrast=high]_&]:bg-[#101916]">
+              <div className="min-w-0">
+                <h2 className="text-text-primary font-serif text-lg font-bold">
                   {t('chart2Title')}
-                </CardTitle>
-                <StatusChip variant="demo" className="shrink-0" />
+                </h2>
+                <p className="text-text-secondary mt-0.5 text-xs sm:text-sm">{t('chart2Desc')}</p>
               </div>
-              <p className="text-text-secondary text-sm">{t('chart2Desc')}</p>
-            </CardHeader>
-            <CardContent>
+              <StatusChip variant="demo" className="shrink-0" />
+            </div>
+            <div className="p-5">
               <div className="h-72 w-full">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart
@@ -219,29 +249,37 @@ export function RegistrationInfoView() {
                       dataKey="share"
                       name={t('legendShare')}
                       fill={birthFill}
-                      radius={[0, 4, 4, 0]}
+                      radius={[0, 6, 6, 0]}
                       isAnimationActive={false}
                     />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
-            </CardContent>
-          </Card>
+            </div>
+          </div>
         </div>
 
-        {/* Chart 3: Division Comparison + Accessible Table Toggle */}
-        <Card accentTop>
-          <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3">
-            <div className="space-y-1">
-              <CardTitle as="h2">{t('chart3Title')}</CardTitle>
-              <p className="text-text-secondary text-sm">{t('chart3Desc')}</p>
+        {/* 03. Division Comparison Dossier with Accessible Data Table Toggle */}
+        <section className="border-brand-tint-border/90 bg-surface overflow-hidden rounded-[18px] border shadow-[0_12px_36px_-10px_rgba(0,63,50,0.12)] [html[data-contrast=high]_&]:border-white">
+          <div className="nakshi-pattern-dark bg-brand-dark flex flex-wrap items-center justify-between gap-3 px-5 py-4 text-white sm:px-6">
+            <div>
+              <h2 className="font-serif text-lg font-bold text-white sm:text-xl">
+                {t('chart3Title')}
+              </h2>
+              <p className="mt-0.5 text-xs text-white/80 sm:text-sm">{t('chart3Desc')}</p>
             </div>
-            <Button size="sm" variant="outline" onClick={() => setShowTable((p) => !p)}>
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => setShowTable((p) => !p)}
+              className="rounded-full"
+            >
               <TableIcon className="h-4 w-4" aria-hidden="true" />
               <span>{t('toggleDataTable')}</span>
             </Button>
-          </CardHeader>
-          <CardContent className="space-y-6">
+          </div>
+
+          <div className="space-y-6 p-5 sm:p-6">
             <div className="h-72 w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart
@@ -263,14 +301,14 @@ export function RegistrationInfoView() {
                     dataKey="births"
                     name={t('legendBirth')}
                     fill={birthFill}
-                    radius={[4, 4, 0, 0]}
+                    radius={[6, 6, 0, 0]}
                     isAnimationActive={false}
                   />
                   <Bar
                     dataKey="deaths"
                     name={t('legendDeath')}
                     fill={deathFill}
-                    radius={[4, 4, 0, 0]}
+                    radius={[6, 6, 0, 0]}
                     isAnimationActive={false}
                   />
                 </BarChart>
@@ -301,8 +339,8 @@ export function RegistrationInfoView() {
                 </TableBody>
               </Table>
             ) : null}
-          </CardContent>
-        </Card>
+          </div>
+        </section>
       </div>
     </div>
   );

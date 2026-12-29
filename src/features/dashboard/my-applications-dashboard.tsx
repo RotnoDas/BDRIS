@@ -4,10 +4,13 @@ import * as React from 'react';
 import Link from 'next/link';
 import {
   ArrowRight,
+  CheckCircle2,
   Clock,
   CreditCard,
   Download,
+  FileEdit,
   FilePlus,
+  FileText,
   Loader2,
   LogIn,
   LogOut,
@@ -17,11 +20,10 @@ import {
 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Alert } from '@/components/ui/alert';
+import { Breadcrumb } from '@/components/ui/breadcrumb';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Input } from '@/components/ui/input';
-import { PageHeader } from '@/components/ui/page-header';
 import { Skeleton } from '@/components/ui/skeleton';
 import { StatusChip } from '@/components/ui/status-chip';
 import { setOfflinePreviewMode, triggerSessionTimeoutDialog } from '@/components/ui/system-states';
@@ -34,7 +36,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import type { Locale } from '@/i18n/config';
-import { setPayHandoff, setPrintHandoff } from '@/lib/ephemeral-handoff';
+import { cn } from '@/lib/cn';
 import {
   clearDraftByKey,
   DEFAULT_DEMO_CITIZEN,
@@ -44,6 +46,7 @@ import {
   useDemoApplications,
   useDemoSession,
 } from '@/lib/demo-auth';
+import { setPayHandoff, setPrintHandoff } from '@/lib/ephemeral-handoff';
 import { formatDate, formatDigits, formatNumber } from '@/lib/format';
 
 export function MyApplicationsDashboard() {
@@ -91,75 +94,114 @@ export function MyApplicationsDashboard() {
   const approvedCount = applications.filter((a) => a.status === 'approved').length;
   const pendingFeeCount = applications.filter((a) => !a.feePaid && a.feeBdt > 0).length;
 
+  const kpiCards = [
+    { label: t('kpiTotal'), value: applications.length, icon: FileText },
+    { label: t('kpiApproved'), value: approvedCount, icon: CheckCircle2 },
+    { label: t('kpiDrafts'), value: drafts.length, icon: FileEdit },
+    { label: t('kpiPendingFee'), value: pendingFeeCount, icon: CreditCard },
+  ];
+
   return (
     <div className="pb-16">
-      <PageHeader
-        breadcrumbs={[{ label: tCommon('home'), href: '/' }, { label: t('pageTitle') }]}
-        title={t('pageTitle')}
-        lead={t('pageLead')}
-        secondaryTag={
-          session ? (session.role === 'registrar' ? t('roleRegistrar') : t('roleCitizen')) : undefined
-        }
-        actions={
-          <>
-            {session ? (
-              <Button
-                variant="outline"
-                size="sm"
-                className="border-white/35 bg-white/10 text-white hover:bg-white/20 hover:text-white"
-                onClick={() => signOutDemoUser()}
-              >
-                <LogOut className="h-4 w-4" aria-hidden="true" />
-                <span>{t('signOutBtn')}</span>
-              </Button>
-            ) : (
+      {/* Breadcrumb Bar */}
+      <div className="no-print border-border-subtle bg-surface border-b">
+        <div className="bdris-container">
+          <Breadcrumb items={[{ label: tCommon('home'), href: '/' }, { label: t('pageTitle') }]} />
+        </div>
+      </div>
+
+      {/* Sovereign Deep-Emerald Dashboard Hero */}
+      <section className="no-print nakshi-pattern-dark bg-brand-dark border-b-[3px] border-[#B8892B]/65 text-white [html[data-contrast=high]_&]:border-white">
+        <div className="bdris-container pt-7 pb-14 md:pt-9 md:pb-16">
+          <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+            <div className="max-w-2xl space-y-2.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-semibold text-white/95">
+                  <span aria-hidden="true" className="bg-accent-red h-2 w-2 shrink-0 rounded-full" />
+                  <span>{tCommon('conceptNote')}</span>
+                </span>
+                {session ? (
+                  <span className="inline-flex items-center rounded-full border border-[#E5C77B]/45 bg-[#E5C77B]/15 px-3 py-1 text-xs font-bold text-[#F3DFA2]">
+                    {session.role === 'registrar' ? t('roleRegistrar') : t('roleCitizen')}
+                  </span>
+                ) : null}
+              </div>
+              <h1 className="heading-display text-white">{t('pageTitle')}</h1>
+              <p className="max-w-[62ch] text-sm leading-relaxed text-white/88 sm:text-base">
+                {t('pageLead')}
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5">
+              {session ? (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="min-h-[44px] rounded-full border-white/35 bg-white/10 px-4 text-white hover:bg-white/20 hover:text-white"
+                  onClick={() => signOutDemoUser()}
+                >
+                  <LogOut className="h-4 w-4" aria-hidden="true" />
+                  <span>{t('signOutBtn')}</span>
+                </Button>
+              ) : (
+                <Button
+                  asChild
+                  variant="outline"
+                  size="sm"
+                  className="min-h-[44px] rounded-full border-white/35 bg-white/10 px-4 text-white hover:bg-white/20 hover:text-white"
+                >
+                  <Link href="/login">
+                    <LogIn className="h-4 w-4" aria-hidden="true" />
+                    <span>{t('quickSignInBtn')}</span>
+                  </Link>
+                </Button>
+              )}
               <Button
                 asChild
-                variant="outline"
                 size="sm"
-                className="border-white/35 bg-white/10 text-white hover:bg-white/20 hover:text-white"
+                className="min-h-[44px] rounded-full border-white/20 bg-white px-5 text-[#003E30] hover:bg-[#E8F3EE] [html[data-contrast=high]_&]:bg-white [html[data-contrast=high]_&]:text-black"
               >
-                <Link href="/login">
-                  <LogIn className="h-4 w-4" aria-hidden="true" />
-                  <span>{t('quickSignInBtn')}</span>
+                <Link href="/services/birth/apply">
+                  <FilePlus className="h-4 w-4" aria-hidden="true" />
+                  <span>{t('newBirthBtn')}</span>
                 </Link>
               </Button>
-            )}
-            <Button
-              asChild
-              size="sm"
-              className="border-white/20 bg-white text-[#003E30] hover:bg-[#E8F3EE] [html[data-contrast=high]_&]:bg-white [html[data-contrast=high]_&]:text-black"
-            >
-              <Link href="/services/birth/apply">
-                <FilePlus className="h-4 w-4" aria-hidden="true" />
-                <span>{t('newBirthBtn')}</span>
-              </Link>
-            </Button>
-          </>
-        }
-      />
+            </div>
+          </div>
+        </div>
+      </section>
 
-      <div className="bdris-container mt-8 space-y-8">
-        {/* Application History Summary KPI Strip */}
+      {/* Overlapping Elevated KPI Strip & Application Workspace */}
+      <div className="bdris-container relative z-10 -mt-9 space-y-7">
+        {/* 01. Four Overlapping Sovereign KPI Cards */}
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {[
-            { label: t('kpiTotal'), value: applications.length },
-            { label: t('kpiApproved'), value: approvedCount },
-            { label: t('kpiDrafts'), value: drafts.length },
-            { label: t('kpiPendingFee'), value: pendingFeeCount },
-          ].map((stat) => (
-            <Card key={stat.label}>
-              <CardContent className="p-5">
-                <p className="text-text-secondary text-xs font-semibold tracking-wider uppercase">
-                  {stat.label}
-                </p>
-                <p className="text-brand-primary mt-1 font-serif text-3xl font-bold tabular-nums [html[data-contrast=high]_&]:text-white">
-                  {formatNumber(stat.value, locale)}
-                </p>
-              </CardContent>
-            </Card>
+          {kpiCards.map(({ label, value, icon: Icon }) => (
+            <div
+              key={label}
+              className="border-brand-tint-border/90 bg-surface relative overflow-hidden rounded-[16px] border p-5 shadow-[0_12px_30px_-10px_rgba(0,63,50,0.14)] [html[data-contrast=high]_&]:border-white"
+            >
+              <div
+                aria-hidden="true"
+                className="absolute top-0 right-0 left-0 h-1 bg-gradient-to-r from-[#005844] via-[#087A60] to-[#B8892B]"
+              />
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-text-secondary text-xs font-bold tracking-wider uppercase">
+                    {label}
+                  </p>
+                  <p className="text-brand-primary mt-1.5 font-serif text-3xl font-bold tabular-nums [html[data-contrast=high]_&]:text-white">
+                    {formatNumber(value, locale)}
+                  </p>
+                </div>
+                <span className="bg-brand-tint text-brand-primary flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px]">
+                  <Icon className="h-5 w-5" aria-hidden="true" />
+                </span>
+              </div>
+            </div>
           ))}
         </div>
+
+        {/* 02. Active User Profile / Guest Callout */}
         {!session ? (
           <Alert
             variant="info"
@@ -178,60 +220,69 @@ export function MyApplicationsDashboard() {
             }
           />
         ) : (
-          <Card accentTop>
-            <CardContent className="flex flex-wrap items-center justify-between gap-4 p-5">
-              <div>
-                <p className="text-text-primary text-lg font-bold">
-                  {locale === 'bn' ? session.nameBn : session.nameEn}
-                </p>
-                <p className="text-text-secondary text-sm">
-                  {formatDigits(session.mobile, locale)} · {session.email}
-                  {session.officeBn
-                    ? ` · ${locale === 'bn' ? session.officeBn : session.officeEn}`
-                    : ''}
-                </p>
-              </div>
-              <StatusChip variant="verified" />
-            </CardContent>
-          </Card>
+          <div className="border-brand-tint-border bg-surface flex flex-wrap items-center justify-between gap-4 rounded-[16px] border border-l-4 border-l-brand-primary px-5 py-4 shadow-[var(--shadow-xs)] [html[data-contrast=high]_&]:border-white">
+            <div>
+              <p className="text-text-primary text-lg font-bold">
+                {locale === 'bn' ? session.nameBn : session.nameEn}
+              </p>
+              <p className="text-text-secondary text-sm">
+                {formatDigits(session.mobile, locale)} · {session.email}
+                {session.officeBn
+                  ? ` · ${locale === 'bn' ? session.officeBn : session.officeEn}`
+                  : ''}
+              </p>
+            </div>
+            <StatusChip variant="verified" />
+          </div>
         )}
 
-        {/* Active Unfinished Drafts */}
-        <section aria-labelledby="drafts-heading" className="space-y-4">
-          <h2 id="drafts-heading" className="heading-section text-text-primary">
-            {t('draftsTitle')}
-          </h2>
+        {/* 03. Active Unfinished Drafts Panel */}
+        <section
+          aria-labelledby="drafts-heading"
+          className="border-brand-tint-border/90 bg-surface overflow-hidden rounded-[18px] border shadow-[0_10px_30px_-10px_rgba(0,63,50,0.1)] [html[data-contrast=high]_&]:border-white"
+        >
+          <div className="nakshi-pattern border-border-subtle bg-[#EFF7F3] flex items-center gap-3 border-b px-5 py-4 sm:px-6 [html[data-contrast=high]_&]:bg-[#101916]">
+            <span className="bg-brand-primary text-on-brand flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px]">
+              <FileEdit className="h-4.5 w-4.5" aria-hidden="true" />
+            </span>
+            <h2 id="drafts-heading" className="text-text-primary font-serif text-xl font-bold">
+              {t('draftsTitle')}
+            </h2>
+          </div>
 
-          {drafts.length === 0 ? (
-            <Card>
-              <CardContent className="text-text-secondary p-5 text-sm">
-                {t('draftsEmpty')}
-              </CardContent>
-            </Card>
-          ) : (
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-              {drafts.map((draft) => {
-                const d = new Date(draft.savedAt);
-                return (
-                  <Card key={draft.key} accentTop>
-                    <CardHeader className="pb-2">
-                      <div className="flex items-center justify-between gap-2">
-                        <StatusChip variant="pending" />
-                        {!Number.isNaN(d.getTime()) ? (
-                          <span className="text-text-muted text-xs">{formatDate(d, locale)}</span>
-                        ) : null}
+          <div className="p-5 sm:p-6">
+            {drafts.length === 0 ? (
+              <p className="text-text-secondary text-sm">{t('draftsEmpty')}</p>
+            ) : (
+              <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                {drafts.map((draft) => {
+                  const d = new Date(draft.savedAt);
+                  return (
+                    <div
+                      key={draft.key}
+                      className="border-[#D4E4DD] bg-[#F6FAF8] flex flex-col justify-between gap-4 rounded-[14px] border p-4 shadow-[var(--shadow-xs)] [html[data-contrast=high]_&]:border-white/30 [html[data-contrast=high]_&]:bg-[#101916]"
+                    >
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <StatusChip variant="pending" />
+                          {!Number.isNaN(d.getTime()) ? (
+                            <span className="text-text-secondary text-xs">
+                              {formatDate(d, locale)}
+                            </span>
+                          ) : null}
+                        </div>
+                        <h3 className="text-text-primary font-serif text-base font-bold">
+                          {draftLabel(draft.kind)}
+                        </h3>
+                        <p className="text-text-secondary text-xs font-semibold">
+                          {t('draftStepMeta', {
+                            step: formatNumber(draft.stepIndex + 1, locale),
+                            total: formatNumber(draft.totalSteps, locale),
+                          })}
+                        </p>
                       </div>
-                      <CardTitle className="mt-1">{draftLabel(draft.kind)}</CardTitle>
-                    </CardHeader>
-                    <CardContent className="space-y-4">
-                      <p className="text-text-secondary text-sm">
-                        {t('draftStepMeta', {
-                          step: formatNumber(draft.stepIndex + 1, locale),
-                          total: formatNumber(draft.totalSteps, locale),
-                        })}
-                      </p>
                       <div className="flex flex-wrap gap-2">
-                        <Button asChild size="sm" variant="primary">
+                        <Button asChild size="sm" variant="primary" className="rounded-[9px]">
                           <Link href={draft.href}>
                             <span>{t('resumeDraftBtn')}</span>
                             <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -241,26 +292,31 @@ export function MyApplicationsDashboard() {
                           size="sm"
                           variant="outline"
                           onClick={() => clearDraftByKey(draft.key)}
+                          className="rounded-[9px]"
                         >
                           <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                           <span>{t('deleteDraftBtn')}</span>
                         </Button>
                       </div>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
         </section>
 
-        {/* Submitted Applications Table */}
-        <section aria-labelledby="apps-heading" className="space-y-4">
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <h2 id="apps-heading" className="heading-section text-text-primary">
+        {/* 04. Submitted Applications Sovereign Table Console */}
+        <section
+          aria-labelledby="apps-heading"
+          className="border-brand-tint-border/90 bg-surface overflow-hidden rounded-[18px] border shadow-[0_12px_36px_-10px_rgba(0,63,50,0.12)] [html[data-contrast=high]_&]:border-white"
+        >
+          <div className="nakshi-pattern-dark bg-brand-dark flex flex-wrap items-center justify-between gap-3 px-5 py-4 text-white sm:px-6">
+            <h2 id="apps-heading" className="font-serif text-xl font-bold text-white">
               {t('appsTitle')}
             </h2>
-            <div className="flex flex-wrap gap-2">
+
+            <div className="flex flex-wrap gap-1.5">
               {(
                 [
                   ['all', t('filterAll')],
@@ -270,136 +326,143 @@ export function MyApplicationsDashboard() {
                   ['reprint', t('filterReprint')],
                 ] as const
               ).map(([val, label]) => (
-                <Button
+                <button
                   key={val}
-                  size="sm"
-                  variant={filterKind === val ? 'primary' : 'outline'}
+                  type="button"
+                  aria-pressed={filterKind === val}
                   onClick={() => setFilterKind(val)}
+                  className={cn(
+                    'min-h-[36px] cursor-pointer rounded-full border px-3 py-1 text-xs font-bold transition-colors',
+                    filterKind === val
+                      ? 'border-white bg-white text-[#003F32]'
+                      : 'border-white/25 bg-white/10 text-white/90 hover:bg-white/20',
+                  )}
                 >
                   {label}
-                </Button>
+                </button>
               ))}
             </div>
           </div>
 
-          <Input
-            id="dashboard-search"
-            aria-label={t('searchPlaceholder')}
-            placeholder={t('searchPlaceholder')}
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            className="max-w-md"
-          />
-
-          {filtered.length === 0 ? (
-            <EmptyState
-              icon={Search}
-              title={t('emptyTitle')}
-              description={t('emptyDesc')}
-              actions={
-                <>
-                  <Button
-                    variant="outline"
-                    onClick={() => {
-                      setQuery('');
-                      setFilterKind('all');
-                    }}
-                  >
-                    {t('resetFiltersBtn')}
-                  </Button>
-                  <Button asChild variant="primary">
-                    <Link href="/services/birth/apply">{t('newBirthBtn')}</Link>
-                  </Button>
-                </>
-              }
+          <div className="space-y-4 p-5 sm:p-6">
+            <Input
+              id="dashboard-search"
+              type="search"
+              aria-label={t('searchPlaceholder')}
+              placeholder={t('searchPlaceholder')}
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              containerClassName="max-w-md"
             />
-          ) : (
-            <Card>
-              <CardContent className="p-0 sm:p-4">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>{t('colId')}</TableHead>
-                      <TableHead>{t('colType')}</TableHead>
-                      <TableHead>{t('colOffice')}</TableHead>
-                      <TableHead>{t('colStatus')}</TableHead>
-                      <TableHead>{t('colActions')}</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {filtered.map((app) => (
-                      <TableRow key={app.id}>
-                        <TableCell className="font-mono text-xs font-bold whitespace-nowrap sm:text-sm">
-                          {formatDigits(app.id, locale)}
-                        </TableCell>
-                        <TableCell>
-                          <p className="text-text-primary font-semibold">
-                            {locale === 'bn' ? app.applicantNameBn : app.applicantNameEn}
-                          </p>
-                          <p className="text-text-muted text-xs">{tPrint(app.kind)}</p>
-                        </TableCell>
-                        <TableCell className="text-text-secondary text-sm">
-                          {locale === 'bn' ? app.officeBn : app.officeEn}
-                        </TableCell>
-                        <TableCell>
-                          <StatusChip variant={app.status} className="text-xs" />
-                        </TableCell>
-                        <TableCell>
-                          <div className="flex flex-wrap gap-2">
-                            <Button asChild size="sm" variant="outline">
-                              <Link href="/track">{t('actionTrack')}</Link>
-                            </Button>
-                            <Button asChild size="sm" variant="secondary">
+
+            {filtered.length === 0 ? (
+              <EmptyState
+                icon={Search}
+                title={t('emptyTitle')}
+                description={t('emptyDesc')}
+                actions={
+                  <>
+                    <Button
+                      variant="outline"
+                      onClick={() => {
+                        setQuery('');
+                        setFilterKind('all');
+                      }}
+                    >
+                      {t('resetFiltersBtn')}
+                    </Button>
+                    <Button asChild variant="primary">
+                      <Link href="/services/birth/apply">{t('newBirthBtn')}</Link>
+                    </Button>
+                  </>
+                }
+              />
+            ) : (
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>{t('colId')}</TableHead>
+                    <TableHead>{t('colType')}</TableHead>
+                    <TableHead>{t('colOffice')}</TableHead>
+                    <TableHead>{t('colStatus')}</TableHead>
+                    <TableHead>{t('colActions')}</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {filtered.map((app) => (
+                    <TableRow key={app.id}>
+                      <TableCell className="text-brand-primary font-mono text-xs font-bold whitespace-nowrap sm:text-sm">
+                        {formatDigits(app.id, locale)}
+                      </TableCell>
+                      <TableCell>
+                        <p className="text-text-primary font-semibold">
+                          {locale === 'bn' ? app.applicantNameBn : app.applicantNameEn}
+                        </p>
+                        <p className="text-text-secondary text-xs">{tPrint(app.kind)}</p>
+                      </TableCell>
+                      <TableCell className="text-text-secondary text-sm">
+                        {locale === 'bn' ? app.officeBn : app.officeEn}
+                      </TableCell>
+                      <TableCell>
+                        <StatusChip variant={app.status} className="text-xs" />
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex flex-wrap gap-2">
+                          <Button asChild size="sm" variant="outline">
+                            <Link href="/track">{t('actionTrack')}</Link>
+                          </Button>
+                          <Button asChild size="sm" variant="secondary">
+                            <Link
+                              href="/print"
+                              onClick={() =>
+                                setPrintHandoff({
+                                  appId: app.id,
+                                  type: app.kind === 'cancel' ? 'birth' : app.kind,
+                                })
+                              }
+                            >
+                              <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                              <span>{t('actionDownload')}</span>
+                            </Link>
+                          </Button>
+                          {!app.feePaid && app.feeBdt > 0 ? (
+                            <Button asChild size="sm" variant="primary">
                               <Link
-                                href="/print"
+                                href="/pay"
                                 onClick={() =>
-                                  setPrintHandoff({
+                                  setPayHandoff({
                                     appId: app.id,
-                                    type: app.kind === 'cancel' ? 'birth' : app.kind,
+                                    fee: app.feeBdt,
+                                    kind: app.kind === 'death' ? 'death' : 'birth',
+                                    mission: false,
                                   })
                                 }
                               >
-                                <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                                <span>{t('actionDownload')}</span>
+                                <CreditCard className="h-3.5 w-3.5" aria-hidden="true" />
+                                <span>{t('actionPay')}</span>
                               </Link>
                             </Button>
-                            {!app.feePaid && app.feeBdt > 0 ? (
-                              <Button asChild size="sm" variant="primary">
-                                <Link
-                                  href="/pay"
-                                  onClick={() =>
-                                    setPayHandoff({
-                                      appId: app.id,
-                                      fee: app.feeBdt,
-                                      kind: app.kind === 'death' ? 'death' : 'birth',
-                                      mission: false,
-                                    })
-                                  }
-                                >
-                                  <CreditCard className="h-3.5 w-3.5" aria-hidden="true" />
-                                  <span>{t('actionPay')}</span>
-                                </Link>
-                              </Button>
-                            ) : null}
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </CardContent>
-            </Card>
-          )}
+                          ) : null}
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            )}
+          </div>
         </section>
 
-        {/* System State Preview Panel (Session Timeout + Offline Notice + Loading Skeleton) */}
-        <Card>
-          <CardHeader>
-            <CardTitle as="h2">{t('systemPreviewTitle')}</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <p className="text-text-secondary text-sm">{t('systemPreviewDesc')}</p>
-            <div className="flex flex-wrap gap-3">
+        {/* 05. System State Interactive Demo Controls */}
+        <section className="border-border-subtle bg-surface rounded-[16px] border p-5 shadow-[var(--shadow-xs)] sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="space-y-0.5">
+              <h2 className="text-text-primary font-serif text-lg font-bold">
+                {t('systemPreviewTitle')}
+              </h2>
+              <p className="text-text-secondary text-sm">{t('systemPreviewDesc')}</p>
+            </div>
+            <div className="flex flex-wrap gap-2">
               <Button variant="outline" size="sm" onClick={() => triggerSessionTimeoutDialog()}>
                 <Clock className="h-4 w-4" aria-hidden="true" />
                 <span>{t('previewTimeoutBtn')}</span>
@@ -421,21 +484,22 @@ export function MyApplicationsDashboard() {
                 <span>{t('previewSkeletonBtn')}</span>
               </Button>
             </div>
-            {skeletonPreview ? (
-              <div
-                aria-busy="true"
-                className="border-border-subtle bg-canvas space-y-3 rounded-[var(--radius-md)] border p-4"
-              >
-                <Skeleton variant="text" className="w-1/3" />
-                <div className="grid gap-3 sm:grid-cols-3">
-                  <Skeleton className="h-16 w-full" />
-                  <Skeleton className="h-16 w-full" />
-                  <Skeleton className="h-16 w-full" />
-                </div>
+          </div>
+
+          {skeletonPreview ? (
+            <div
+              aria-busy="true"
+              className="border-border-subtle bg-canvas mt-4 space-y-3 rounded-[12px] border p-4"
+            >
+              <Skeleton variant="text" className="w-1/3" />
+              <div className="grid gap-3 sm:grid-cols-3">
+                <Skeleton className="h-16 w-full rounded-[10px]" />
+                <Skeleton className="h-16 w-full rounded-[10px]" />
+                <Skeleton className="h-16 w-full rounded-[10px]" />
               </div>
-            ) : null}
-          </CardContent>
-        </Card>
+            </div>
+          ) : null}
+        </section>
       </div>
     </div>
   );

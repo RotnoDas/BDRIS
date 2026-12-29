@@ -259,6 +259,7 @@ export function DeathServicePage() {
 
   return (
     <div className="pb-16">
+      {/* Sovereign Deep-Emerald Death Service Hero */}
       <PageHeader
         breadcrumbs={[{ label: tCommon('home'), href: '/' }, { label: t('breadcrumb') }]}
         title={t('hero.title')}
@@ -269,7 +270,7 @@ export function DeathServicePage() {
             <Button
               asChild
               size="lg"
-              className="border-white/20 bg-white text-[#003E30] hover:bg-[#E8F3EE] [html[data-contrast=high]_&]:border-white [html[data-contrast=high]_&]:bg-white [html[data-contrast=high]_&]:text-black"
+              className="rounded-[12px] border-white/20 bg-white text-[#003E30] hover:bg-[#E8F3EE] [html[data-contrast=high]_&]:border-white [html[data-contrast=high]_&]:bg-white [html[data-contrast=high]_&]:text-black"
             >
               <Link href="/services/death/apply">
                 <span>{hasSavedDraft ? t('hero.resumeCta') : t('hero.primaryCta')}</span>
@@ -280,7 +281,7 @@ export function DeathServicePage() {
               asChild
               variant="outline"
               size="lg"
-              className="border-white/35 bg-white/10 text-white hover:bg-white/20 hover:text-white"
+              className="rounded-[12px] border-white/35 bg-white/10 text-white hover:bg-white/20 hover:text-white"
             >
               <Link href="/verify?tab=death">
                 <ShieldCheck className="h-4 w-4" aria-hidden="true" />
@@ -291,79 +292,50 @@ export function DeathServicePage() {
         }
       />
 
-      <div className="bdris-container relative z-10 -mt-8 grid items-start gap-7 lg:grid-cols-12">
-        {/* Main Column */}
-        <div className="space-y-10 lg:col-span-8">
-          <Alert
-            variant="info"
-            title={t('ubrnAlertTitle')}
-            description={t('ubrnAlertBody')}
-          />
+      {/* Overlapping Balanced 12-Col Death Service Workspace (Checklist First + Sticky Sovereign Summary) */}
+      <div className="bdris-container relative z-10 -mt-9 space-y-8">
+        <div className="grid items-start gap-6 lg:grid-cols-12 lg:gap-7">
+          {/* Left 8 Cols: Primary Interactive Death Checklist & UBRN Prerequisite */}
+          <div className="space-y-6 lg:col-span-8">
+            <Alert
+              variant="info"
+              title={t('ubrnAlertTitle')}
+              description={t('ubrnAlertBody')}
+            />
 
-          {/* Service Overview (2x3 Grid on md+, Accordion on mobile) */}
-          <section aria-labelledby="death-overview-heading" className="space-y-4">
-            <div className="space-y-1">
-              <h2 id="death-overview-heading" className="heading-section text-text-primary">
-                {t('overview.title')}
-              </h2>
-              <p className="text-text-secondary text-sm sm:text-base">{t('overview.subtitle')}</p>
-            </div>
+            {/* Interactive Death Document & Fee Guide (Elevated Sovereign Card) */}
+            <section
+              aria-labelledby="death-guide-heading"
+              className="border-brand-tint-border/90 bg-surface overflow-hidden rounded-[18px] border shadow-[0_12px_36px_-10px_rgba(0,63,50,0.14)] [html[data-contrast=high]_&]:border-white"
+            >
+              <div
+                aria-hidden="true"
+                className="h-1 w-full bg-gradient-to-r from-[#005844] via-[#087A60] to-[#B8892B]"
+              />
+              <div className="nakshi-pattern border-border-subtle bg-[#EFF7F3] border-b px-5 py-4 sm:px-6 [html[data-contrast=high]_&]:bg-[#101916]">
+                <h2
+                  id="death-guide-heading"
+                  className="text-text-primary font-serif text-xl font-bold sm:text-2xl"
+                >
+                  {t('guide.title')}
+                </h2>
+                <p className="text-text-secondary mt-1 text-sm">{t('guide.subtitle')}</p>
+              </div>
 
-            <div className="hidden gap-4 md:grid md:grid-cols-2">
-              {overviewItems.map(({ key, icon: Icon }) => (
-                <Card key={key}>
-                  <CardHeader className="pb-2">
-                    <div className="flex items-center gap-2.5">
-                      <span className="bg-brand-tint text-brand-primary flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--radius-sm)]">
-                        <Icon className="h-4 w-4" aria-hidden="true" />
-                      </span>
-                      <CardTitle as="h3" className="text-base">
-                        {t(`overview.items.${key}.title`)}
-                      </CardTitle>
-                    </div>
-                  </CardHeader>
-                  <CardContent>
-                    <p className="text-text-secondary text-sm leading-relaxed">
-                      {t(`overview.items.${key}.desc`)}
-                    </p>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-
-            <div className="md:hidden">
-              <Accordion type="single" collapsible defaultValue="who">
-                {overviewItems.map(({ key }) => (
-                  <AccordionItem key={key} value={key}>
-                    <AccordionTrigger>{t(`overview.items.${key}.title`)}</AccordionTrigger>
-                    <AccordionContent>{t(`overview.items.${key}.desc`)}</AccordionContent>
-                  </AccordionItem>
-                ))}
-              </Accordion>
-            </div>
-          </section>
-
-          {/* Interactive Death Document & Fee Guide */}
-          <section aria-labelledby="death-guide-heading" className="space-y-4">
-            <div className="space-y-1">
-              <h2 id="death-guide-heading" className="heading-section text-text-primary">
-                {t('guide.title')}
-              </h2>
-              <p className="text-text-secondary text-sm sm:text-base">{t('guide.subtitle')}</p>
-            </div>
-
-            <Card accentTop>
-              <CardContent className="space-y-6 p-5 sm:p-6">
-                <div className="grid gap-5 md:grid-cols-3">
+              <div className="space-y-5 p-5 sm:p-6">
+                <div className="grid gap-4 md:grid-cols-3">
                   <div className="space-y-2">
-                    <p className="text-text-primary text-sm font-bold">{t('guide.delayLabel')}</p>
-                    <div className="flex flex-wrap gap-2">
+                    <p className="text-text-primary text-xs font-bold tracking-wide uppercase">
+                      {t('guide.delayLabel')}
+                    </p>
+                    <div className="flex flex-wrap gap-1.5">
                       {(['0to45', '46dTo5y', 'over5y'] as const).map((k) => (
                         <Button
                           key={k}
                           size="sm"
                           variant={delay === k ? 'primary' : 'outline'}
                           onClick={() => setDelay(k)}
+                          className="rounded-full text-xs"
                         >
                           {t(`guide.delays.${delayTranslationKey[k]}`)}
                         </Button>
@@ -372,8 +344,10 @@ export function DeathServicePage() {
                   </div>
 
                   <div className="space-y-2">
-                    <p className="text-text-primary text-sm font-bold">{t('guide.locationLabel')}</p>
-                    <div className="flex flex-wrap gap-2">
+                    <p className="text-text-primary text-xs font-bold tracking-wide uppercase">
+                      {t('guide.locationLabel')}
+                    </p>
+                    <div className="flex flex-wrap gap-1.5">
                       {(['domestic', 'mission'] as const).map((loc) => (
                         <Button
                           key={loc}
@@ -383,6 +357,7 @@ export function DeathServicePage() {
                             setScope(loc);
                             if (loc === 'mission') setPlace('abroad');
                           }}
+                          className="rounded-full text-xs"
                         >
                           {t(`guide.locations.${loc}`)}
                         </Button>
@@ -391,8 +366,10 @@ export function DeathServicePage() {
                   </div>
 
                   <div className="space-y-2">
-                    <p className="text-text-primary text-sm font-bold">{t('guide.placeLabel')}</p>
-                    <div className="flex flex-wrap gap-2">
+                    <p className="text-text-primary text-xs font-bold tracking-wide uppercase">
+                      {t('guide.placeLabel')}
+                    </p>
+                    <div className="flex flex-wrap gap-1.5">
                       {(['hospital', 'home', 'abroad'] as const).map((k) => (
                         <Button
                           key={k}
@@ -402,6 +379,7 @@ export function DeathServicePage() {
                             setPlace(k);
                             if (k === 'abroad') setScope('mission');
                           }}
+                          className="rounded-full text-xs"
                         >
                           {t(`guide.places.${k}`)}
                         </Button>
@@ -410,17 +388,17 @@ export function DeathServicePage() {
                   </div>
                 </div>
 
-                <div className="border-brand-tint-border bg-brand-tint flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-md)] border p-4">
+                <div className="border-brand-tint-border bg-[#EDF7F2] flex flex-wrap items-center justify-between gap-3 rounded-[14px] border p-4 [html[data-contrast=high]_&]:bg-[#101916]">
                   <div>
-                    <p className="text-brand-primary text-xs font-bold tracking-wider uppercase">
+                    <p className="text-brand-primary text-xs font-bold tracking-wider uppercase [html[data-contrast=high]_&]:text-white">
                       {t('guide.feeLabel')}
                     </p>
-                    <p className="text-brand-primary font-serif text-2xl font-bold tabular-nums [html[data-contrast=high]_&]:text-white">
+                    <p className="text-brand-dark font-serif text-2xl font-bold tabular-nums [html[data-contrast=high]_&]:text-white">
                       {feeText}
                     </p>
                   </div>
                   <div className="flex items-center gap-3">
-                    <span className="text-text-primary text-sm font-semibold tabular-nums">
+                    <span className="border-brand-tint-border bg-surface text-brand-primary rounded-full border px-3 py-1 text-xs font-bold tabular-nums [html[data-contrast=high]_&]:text-white">
                       {t('guide.progressLabel', {
                         checked: formatNumber(readiness.mandatoryCompleted, locale),
                         total: formatNumber(readiness.mandatoryTotal, locale),
@@ -436,14 +414,14 @@ export function DeathServicePage() {
                   </div>
                 </div>
 
-                <ul className="space-y-3">
+                <ul className="space-y-2.5">
                   {deathPlan.mandatoryRequirements.map((req) => {
                     const satisfied = isRequirementSatisfied(req, checkedIds);
                     if (req.kind === 'alternativeGroup') {
                       return (
                         <li
                           key={req.id}
-                          className="border-border-subtle bg-canvas space-y-2.5 rounded-[var(--radius-md)] border p-3.5"
+                          className="border-[#D8E7E1] bg-[#F7FBF9] space-y-2.5 rounded-[12px] border p-3.5 [html[data-contrast=high]_&]:border-white/30 [html[data-contrast=high]_&]:bg-[#101916]"
                         >
                           <div className="flex flex-wrap items-start justify-between gap-2">
                             <div>
@@ -477,7 +455,7 @@ export function DeathServicePage() {
                     return (
                       <li
                         key={req.id}
-                        className="border-border-subtle bg-canvas rounded-[var(--radius-md)] border p-3.5"
+                        className="border-[#D8E7E1] bg-[#F7FBF9] rounded-[12px] border p-3.5 [html[data-contrast=high]_&]:border-white/30 [html[data-contrast=high]_&]:bg-[#101916]"
                       >
                         <div className="flex items-start justify-between gap-3">
                           <Checkbox
@@ -514,7 +492,7 @@ export function DeathServicePage() {
                         return (
                           <li
                             key={doc.id}
-                            className="border-border-subtle bg-surface-subtle/40 rounded-[var(--radius-md)] border p-3.5"
+                            className="border-border-subtle bg-surface-subtle/40 rounded-[12px] border p-3.5"
                           >
                             <div className="flex items-start justify-between gap-3">
                               <Checkbox
@@ -536,8 +514,8 @@ export function DeathServicePage() {
                   </div>
                 ) : null}
 
-                {/* Post-submission printed copy reminder (excluded from pre-application readiness) */}
-                <div className="border-border-subtle bg-surface-subtle/50 rounded-[var(--radius-md)] border border-dashed p-3.5">
+                {/* Post-submission printed copy reminder */}
+                <div className="border-brand-tint-border bg-brand-tint/35 rounded-[12px] border p-3.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <p className="text-text-primary text-sm font-bold">
                       {t(`guide.docs.${deathPlan.postSubmissionItem.titleKey}`)}
@@ -548,20 +526,144 @@ export function DeathServicePage() {
                     {t(`guide.docs.${deathPlan.postSubmissionItem.descKey}`)}
                   </p>
                 </div>
-              </CardContent>
-            </Card>
+              </div>
+            </section>
+          </div>
+
+          {/* Right 4 Cols: Sticky Sovereign Summary & Helpline Panel */}
+          <aside className="space-y-5 lg:sticky lg:top-20 lg:col-span-4">
+            <div className="border-brand-tint-border/90 bg-surface overflow-hidden rounded-[18px] border shadow-[0_14px_38px_-10px_rgba(0,63,50,0.16)] [html[data-contrast=high]_&]:border-white">
+              <div className="nakshi-pattern-dark bg-brand-dark border-b-[3px] border-[#E5BE68]/70 px-5 py-4 text-white">
+                <h2 className="font-serif text-lg font-bold text-white">{t('sidebar.title')}</h2>
+                <p className="mt-1 font-serif text-2xl font-bold text-[#F3DFA2] tabular-nums [html[data-contrast=high]_&]:text-white">
+                  {feeText}
+                </p>
+                <p className="mt-0.5 text-xs text-white/80">
+                  {t(`guide.delays.${delayTranslationKey[delay]}`)} · {t(`guide.locations.${scope}`)}
+                </p>
+              </div>
+
+              <div className="space-y-4 p-5 text-sm">
+                <div className="space-y-1.5">
+                  <div className="flex justify-between gap-2 text-xs font-semibold">
+                    <span className="text-text-secondary">{t('sidebar.readiness')}</span>
+                    <span className="text-brand-primary font-bold tabular-nums">
+                      {formatNumber(readiness.mandatoryCompleted, locale)} /{' '}
+                      {formatNumber(readiness.mandatoryTotal, locale)} (
+                      {formatNumber(readiness.mandatoryPct, locale)}%)
+                    </span>
+                  </div>
+                  <div className="bg-surface-subtle h-2 w-full overflow-hidden rounded-full">
+                    <div
+                      className="bg-brand-primary h-full rounded-full transition-all duration-200"
+                      style={{ width: `${readiness.mandatoryPct}%` }}
+                    />
+                  </div>
+                </div>
+
+                <div className="border-border-subtle flex justify-between gap-2 border-t pt-3">
+                  <span className="text-text-secondary">{t('sidebar.estTime')}</span>
+                  <span className="text-text-primary font-bold">{t('sidebar.estTimeVal')}</span>
+                </div>
+
+                <Button asChild className="min-h-[48px] w-full rounded-[12px]">
+                  <Link href="/services/death/apply">
+                    <span>{hasSavedDraft ? t('hero.resumeCta') : t('hero.primaryCta')}</span>
+                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  </Link>
+                </Button>
+
+                <p className="text-text-secondary flex items-start gap-2 text-xs leading-relaxed">
+                  <Info
+                    className="text-brand-primary mt-0.5 h-3.5 w-3.5 shrink-0"
+                    aria-hidden="true"
+                  />
+                  <span>{t('sidebar.demoNote')}</span>
+                </p>
+              </div>
+            </div>
+
+            <div className="border-brand-tint-border/90 bg-surface space-y-3 rounded-[16px] border p-5 text-sm shadow-[0_10px_28px_-10px_rgba(0,63,50,0.1)] [html[data-contrast=high]_&]:border-white">
+              <div className="flex items-center gap-3">
+                <span className="bg-brand-tint text-brand-primary flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px]">
+                  <Phone className="h-4.5 w-4.5" aria-hidden="true" />
+                </span>
+                <div>
+                  <p className="text-text-primary font-bold">{tFaqHome('helpCardTitle')}</p>
+                  <p className="text-brand-primary font-serif text-xl font-bold tabular-nums">
+                    {tFaqHome('helplineNumber')}
+                  </p>
+                </div>
+              </div>
+              <p className="text-text-secondary text-xs">{tFaqHome('helplineHours')}</p>
+              <Button asChild variant="outline" size="sm" className="w-full rounded-[10px]">
+                <Link href="/help">{tFaqHome('helpCta')}</Link>
+              </Button>
+            </div>
+          </aside>
+        </div>
+
+        {/* Full-Width Secondary Sections: 5-Step Process, Service Overview, Related Services & FAQ */}
+        <div className="space-y-8">
+          {/* 5-Step Process */}
+          <section
+            aria-labelledby="death-process-heading"
+            className="border-brand-tint-border/90 bg-surface overflow-hidden rounded-[18px] border shadow-[0_10px_30px_-10px_rgba(0,63,50,0.1)] [html[data-contrast=high]_&]:border-white"
+          >
+            <div className="nakshi-pattern border-border-subtle bg-[#EFF7F3] border-b px-5 py-4 sm:px-6 [html[data-contrast=high]_&]:bg-[#101916]">
+              <h2
+                id="death-process-heading"
+                className="text-text-primary font-serif text-xl font-bold sm:text-2xl"
+              >
+                {t('process.title')}
+              </h2>
+            </div>
+            <div className="p-5 sm:p-6">
+              <Timeline items={processSteps} headingAs="h3" />
+            </div>
           </section>
 
-          {/* 5-Step Process */}
-          <section aria-labelledby="death-process-heading" className="space-y-4">
-            <h2 id="death-process-heading" className="heading-section text-text-primary">
-              {t('process.title')}
-            </h2>
-            <Card>
-              <CardContent className="p-6">
-                <Timeline items={processSteps} headingAs="h3" />
-              </CardContent>
-            </Card>
+          {/* Service Overview (6 Key Topics in Clean 3-Col Grid on Desktop, Accordion on Mobile) */}
+          <section aria-labelledby="death-overview-heading" className="space-y-4">
+            <div className="space-y-1">
+              <h2 id="death-overview-heading" className="heading-section text-text-primary">
+                {t('overview.title')}
+              </h2>
+              <p className="text-text-secondary text-sm sm:text-base">{t('overview.subtitle')}</p>
+            </div>
+
+            <div className="hidden gap-4 md:grid md:grid-cols-2 lg:grid-cols-3">
+              {overviewItems.map(({ key, icon: Icon }) => (
+                <Card key={key} className="rounded-[14px]">
+                  <CardHeader className="pb-2">
+                    <div className="flex items-center gap-2.5">
+                      <span className="bg-brand-tint text-brand-primary flex h-9 w-9 shrink-0 items-center justify-center rounded-[9px]">
+                        <Icon className="h-4 w-4" aria-hidden="true" />
+                      </span>
+                      <CardTitle as="h3" className="text-base">
+                        {t(`overview.items.${key}.title`)}
+                      </CardTitle>
+                    </div>
+                  </CardHeader>
+                  <CardContent>
+                    <p className="text-text-secondary text-sm leading-relaxed">
+                      {t(`overview.items.${key}.desc`)}
+                    </p>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+
+            <div className="border-border-subtle bg-surface rounded-[14px] border px-4 py-1 md:hidden">
+              <Accordion type="single" collapsible defaultValue="who">
+                {overviewItems.map(({ key }) => (
+                  <AccordionItem key={key} value={key}>
+                    <AccordionTrigger>{t(`overview.items.${key}.title`)}</AccordionTrigger>
+                    <AccordionContent>{t(`overview.items.${key}.desc`)}</AccordionContent>
+                  </AccordionItem>
+                ))}
+              </Accordion>
+            </div>
           </section>
 
           {/* Related Death Services */}
@@ -572,9 +674,9 @@ export function DeathServicePage() {
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {relatedServices.map(({ href, icon: Icon, title, desc }) => (
                 <Link key={href} href={href} className="group block h-full">
-                  <Card interactive className="flex h-full flex-col justify-between">
+                  <Card interactive className="flex h-full flex-col justify-between rounded-[14px]">
                     <CardHeader className="pb-2">
-                      <div className="bg-brand-tint text-brand-primary group-hover:bg-brand-primary group-hover:text-on-brand mb-2 flex h-10 w-10 items-center justify-center rounded-[var(--radius-sm)] transition-colors">
+                      <div className="bg-brand-tint text-brand-primary group-hover:bg-brand-primary group-hover:text-on-brand mb-2 flex h-10 w-10 items-center justify-center rounded-[10px] transition-colors">
                         <Icon className="h-5 w-5" aria-hidden="true" />
                       </div>
                       <CardTitle as="h3" className="group-hover:text-brand-primary text-base">
@@ -595,91 +697,30 @@ export function DeathServicePage() {
           </section>
 
           {/* FAQs */}
-          <section aria-labelledby="death-faq-heading" className="space-y-4">
-            <h2 id="death-faq-heading" className="heading-section text-text-primary">
-              {t('faq.title')}
-            </h2>
-            <Accordion type="single" collapsible defaultValue="q1">
-              {(['q1', 'q2', 'q3', 'q4'] as const).map((qk) => (
-                <AccordionItem key={qk} value={qk}>
-                  <AccordionTrigger>{t(`faq.${qk}`)}</AccordionTrigger>
-                  <AccordionContent>{t(`faq.a${qk.slice(1)}`)}</AccordionContent>
-                </AccordionItem>
-              ))}
-            </Accordion>
+          <section
+            aria-labelledby="death-faq-heading"
+            className="border-brand-tint-border/90 bg-surface overflow-hidden rounded-[18px] border shadow-[0_10px_28px_-10px_rgba(0,63,50,0.08)] [html[data-contrast=high]_&]:border-white"
+          >
+            <div className="nakshi-pattern border-border-subtle bg-[#EFF7F3] border-b px-5 py-4 sm:px-6 [html[data-contrast=high]_&]:bg-[#101916]">
+              <h2
+                id="death-faq-heading"
+                className="text-text-primary font-serif text-xl font-bold"
+              >
+                {t('faq.title')}
+              </h2>
+            </div>
+            <div className="px-5 py-2 sm:px-6">
+              <Accordion type="single" collapsible defaultValue="q1">
+                {(['q1', 'q2', 'q3', 'q4'] as const).map((qk) => (
+                  <AccordionItem key={qk} value={qk}>
+                    <AccordionTrigger>{t(`faq.${qk}`)}</AccordionTrigger>
+                    <AccordionContent>{t(`faq.a${qk.slice(1)}`)}</AccordionContent>
+                  </AccordionItem>
+                ))}
+              </Accordion>
+            </div>
           </section>
         </div>
-
-        {/* Sticky Desktop Summary Sidebar */}
-        <aside className="space-y-5 lg:sticky lg:top-16 lg:col-span-4">
-          <Card accentTop>
-            <CardHeader className="pb-3">
-              <CardTitle as="h2" className="text-lg">
-                {t('sidebar.title')}
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4 text-sm">
-              <div className="border-brand-tint-border bg-brand-tint rounded-[var(--radius-sm)] border p-3.5">
-                <p className="text-brand-primary text-xs font-bold tracking-wider uppercase">
-                  {t('guide.feeLabel')}
-                </p>
-                <p className="text-brand-primary mt-0.5 font-serif text-2xl font-bold tabular-nums [html[data-contrast=high]_&]:text-white">
-                  {feeText}
-                </p>
-                <p className="text-text-secondary mt-1 text-xs">
-                  {t(`guide.delays.${delayTranslationKey[delay]}`)} · {t(`guide.locations.${scope}`)}
-                </p>
-              </div>
-
-              <div className="border-border-subtle space-y-2 border-t pt-3">
-                <div className="flex justify-between gap-2">
-                  <span className="text-text-secondary">{t('sidebar.readiness')}</span>
-                  <span className="text-text-primary font-semibold tabular-nums">
-                    {formatNumber(readiness.mandatoryCompleted, locale)} /{' '}
-                    {formatNumber(readiness.mandatoryTotal, locale)} (
-                    {formatNumber(readiness.mandatoryPct, locale)}%)
-                  </span>
-                </div>
-                <div className="flex justify-between gap-2">
-                  <span className="text-text-secondary">{t('sidebar.estTime')}</span>
-                  <span className="text-text-primary font-semibold">{t('sidebar.estTimeVal')}</span>
-                </div>
-              </div>
-
-              <Button asChild className="w-full">
-                <Link href="/services/death/apply">
-                  <span>{hasSavedDraft ? t('hero.resumeCta') : t('hero.primaryCta')}</span>
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </Link>
-              </Button>
-
-              <p className="text-text-secondary flex items-start gap-2 text-xs leading-relaxed">
-                <Info className="text-brand-primary mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span>{t('sidebar.demoNote')}</span>
-              </p>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardContent className="space-y-3 p-5 text-sm">
-              <div className="flex items-center gap-2.5">
-                <span className="bg-brand-tint text-brand-primary flex h-9 w-9 shrink-0 items-center justify-center rounded-full">
-                  <Phone className="h-4 w-4" aria-hidden="true" />
-                </span>
-                <div>
-                  <p className="text-text-primary font-bold">{tFaqHome('helpCardTitle')}</p>
-                  <p className="text-brand-primary font-serif text-lg font-bold tabular-nums">
-                    {tFaqHome('helplineNumber')}
-                  </p>
-                </div>
-              </div>
-              <p className="text-text-secondary text-xs">{tFaqHome('helplineHours')}</p>
-              <Button asChild variant="outline" size="sm" className="w-full">
-                <Link href="/help">{tFaqHome('helpCta')}</Link>
-              </Button>
-            </CardContent>
-          </Card>
-        </aside>
       </div>
     </div>
   );
