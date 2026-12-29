@@ -1193,7 +1193,7 @@
       "applicationStatusLabel": "Application Status",
       "paymentStatusLabel": "Payment Status",
       "submittedDateLabel": "Submission Date",
-      "docsVerificationLabel": "Document Verification",
+      "docsVerificationLabel": "Preliminary Document Verification",
       "docsVerifiedCount": "{verified} of {total} verified",
       "paymentFree": "No fee required (Free)",
       "paymentPaid": "Paid ({amount} — Sample)",
@@ -1202,10 +1202,15 @@
       "timelineHeading": "Status Timeline",
       "sampleApplicant": "Mahmudul Hasan Rakib (Sample)",
       "sampleOffice": "Dhaka North City Corporation — Zone 3 (Sample)",
-      "submittedBannerTitle": "Application submitted — awaiting office review",
-      "submittedBannerBody": "Your application has been submitted and is awaiting initial verification at the local registrar office.",
-      "submittedFeeBannerTitle": "Application submitted — fee payment pending",
-      "submittedFeeBannerBody": "Your application has been submitted, and office verification has not started yet. Please settle the applicable sample fee ({amount}) online or at the office.",
+      "submittedBannerTitle": "Application submitted — registrar review pending",
+      "submittedBannerBody": "Your application has been submitted and is awaiting preliminary document verification and registrar review.",
+      "submittedPaidPartialBody": "Your application has been submitted and preliminary document verification is partially complete. Formal registrar review is pending.",
+      "submittedPaidAllDocsBody": "Your application has been submitted and preliminary document verification is complete. Formal registrar review is pending.",
+      "submittedFeeBannerTitle": "Application submitted — fee payment & registrar review pending",
+      "submittedFeePartialBody": "Your application has been submitted. Preliminary document verification is partially complete. Please pay the applicable fee to proceed to registrar review.",
+      "submittedFeeAllDocsBody": "Your application has been submitted and preliminary document verification is complete. Please pay the applicable sample fee ({amount}) to proceed to registrar review.",
+      "submittedFeeNoneDocsBody": "Your application has been submitted. Please pay the applicable sample fee ({amount}) to proceed to preliminary verification and registrar review.",
+      "submittedFeeBannerBody": "Your application has been submitted. Preliminary document verification is partially complete. Please pay the applicable fee to proceed to registrar review.",
       "resubmittedBannerBody": "Your updated details and clarification have been resubmitted and are awaiting re-review at the registrar office.",
       "collectedBannerTitle": "Certificate collected",
       "collectedBannerBody": "The final bilingual certificate for this sample application has been recorded as collected.",
@@ -1228,16 +1233,16 @@
           "desc": "Online application completed and submitted."
         },
         "underReview": {
-          "title": "Under review at local registrar",
-          "desc": "Supporting records and family details are being checked at the registrar office."
+          "title": "Under Registrar Review",
+          "desc": "Supporting records and family details are undergoing formal review at the local registrar office."
         },
         "underReviewPending": {
-          "title": "Office verification pending",
-          "desc": "Local registrar office review will begin once required fee and records are received."
+          "title": "Registrar Review Pending",
+          "desc": "Formal registrar review will begin once the applicable fee and preliminary documents are confirmed."
         },
         "underReviewCompleted": {
-          "title": "Office verification completed",
-          "desc": "Initial review of supporting records and family details at the registrar office is complete."
+          "title": "Registrar Review Completed",
+          "desc": "Formal review of supporting records and family details at the registrar office is complete."
         },
         "feeExempt": {
           "title": "No government fee required (Free)",
@@ -3680,7 +3685,7 @@
       "colField": "Field",
       "colCurrent": "Existing Value",
       "colProposed": "Proposed Value",
-      "sampleDocsTitle": "Sample Document Checklist",
+      "sampleDocsTitle": "Preliminary Document Verification Checklist (Sample)",
       "docChecked": "Verified",
       "docPending": "Pending",
       "historyTitle": "Previous Activity History",

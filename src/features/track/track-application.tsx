@@ -422,6 +422,14 @@ export function TrackApplication() {
       : t('result.paymentPending', { amount });
   }, [matchedRecord, locale, t, tCommon]);
 
+  const docVerificationState = React.useMemo<'none' | 'partial' | 'all'>(() => {
+    if (!matchedRecord || matchedRecord.sampleDocuments.length === 0) return 'none';
+    const verified = matchedRecord.sampleDocuments.filter((d) => d.verified).length;
+    if (verified === matchedRecord.sampleDocuments.length) return 'all';
+    if (verified > 0) return 'partial';
+    return 'none';
+  }, [matchedRecord]);
+
   const verifiedDocsSummary = React.useMemo(() => {
     if (!matchedRecord) return '';
     const total = matchedRecord.sampleDocuments.length;
@@ -815,15 +823,29 @@ export function TrackApplication() {
                   <Alert
                     variant="warning"
                     title={t('result.submittedFeeBannerTitle')}
-                    description={t('result.submittedFeeBannerBody', {
-                      amount: formatFeeBDT(matchedRecord.feeBdt, locale, tCommon('free')),
-                    })}
+                    description={
+                      docVerificationState === 'partial'
+                        ? t('result.submittedFeePartialBody')
+                        : docVerificationState === 'all'
+                          ? t('result.submittedFeeAllDocsBody', {
+                              amount: formatFeeBDT(matchedRecord.feeBdt, locale, tCommon('free')),
+                            })
+                          : t('result.submittedFeeNoneDocsBody', {
+                              amount: formatFeeBDT(matchedRecord.feeBdt, locale, tCommon('free')),
+                            })
+                    }
                   />
                 ) : matchedRecord.status === 'submitted' ? (
                   <Alert
                     variant="info"
                     title={t('result.submittedBannerTitle')}
-                    description={t('result.submittedBannerBody')}
+                    description={
+                      docVerificationState === 'partial'
+                        ? t('result.submittedPaidPartialBody')
+                        : docVerificationState === 'all'
+                          ? t('result.submittedPaidAllDocsBody')
+                          : t('result.submittedBannerBody')
+                    }
                   />
                 ) : matchedRecord.status === 'resubmitted' ? (
                   <Alert
