@@ -1190,16 +1190,31 @@
       "applicantLabel": "Applicant Name (Sample)",
       "appIdLabel": "Application ID",
       "typeLabel": "Service Type",
+      "applicationStatusLabel": "Application Status",
+      "paymentStatusLabel": "Payment Status",
+      "submittedDateLabel": "Submission Date",
+      "docsVerificationLabel": "Document Verification",
+      "docsVerifiedCount": "{verified} of {total} verified",
+      "paymentFree": "No fee required (Free)",
+      "paymentPaid": "Paid ({amount} — Sample)",
+      "paymentPending": "Payment pending ({amount} — Sample)",
       "officeLabel": "Designated Registrar Office",
       "timelineHeading": "Status Timeline",
       "sampleApplicant": "Mahmudul Hasan Rakib (Sample)",
       "sampleOffice": "Dhaka North City Corporation — Zone 3 (Sample)",
+      "submittedBannerTitle": "Application submitted — awaiting office review",
+      "submittedBannerBody": "Your application has been submitted and is awaiting initial verification at the local registrar office.",
+      "submittedFeeBannerTitle": "Application submitted — fee payment pending",
+      "submittedFeeBannerBody": "Your application has been submitted, and office verification has not started yet. Please settle the applicable sample fee ({amount}) online or at the office.",
+      "resubmittedBannerBody": "Your updated details and clarification have been resubmitted and are awaiting re-review at the registrar office.",
+      "collectedBannerTitle": "Certificate collected",
+      "collectedBannerBody": "The final bilingual certificate for this sample application has been recorded as collected.",
       "readyBannerTitle": "Your certificate is ready for collection",
       "readyBannerBody": "The registrar has approved your application. Visit the designated office with your printed application sheet and original ID to collect your bilingual certificate.",
       "reviewBannerTitle": "Under review at local registrar",
       "reviewBannerBody": "Your submitted documents are being checked by the registrar office. If you have not yet delivered original copies, please submit them promptly.",
       "feeBannerTitle": "Government fee payment awaiting confirmation",
-      "feeBannerBody": "Initial verification passed. Settle the applicable sample fee (BDT 25 — demo) online or at the registrar office to move to final approval.",
+      "feeBannerBody": "Settle the applicable sample fee (BDT 25 — demo) online or at the registrar office.",
       "notFoundTitle": "No matching application found",
       "notFoundBody": "No application matched the provided information. Please verify the application number, application type and date, then try again.",
       "notFoundTip1": "Double-check the Application ID printed at the top right of your submission sheet.",
@@ -1210,27 +1225,68 @@
       "steps": {
         "submitted": {
           "title": "Submitted",
-          "desc": "Online application completed and 6-digit mobile OTP confirmed."
+          "desc": "Online application completed and submitted."
         },
         "underReview": {
           "title": "Under review at local registrar",
-          "desc": "Supporting records and family details are checked at the registrar office."
+          "desc": "Supporting records and family details are being checked at the registrar office."
+        },
+        "underReviewPending": {
+          "title": "Office verification pending",
+          "desc": "Local registrar office review will begin once required fee and records are received."
+        },
+        "underReviewCompleted": {
+          "title": "Office verification completed",
+          "desc": "Initial review of supporting records and family details at the registrar office is complete."
+        },
+        "feeExempt": {
+          "title": "No government fee required (Free)",
+          "desc": "Registration within 0–45 days is exempt from government fees."
         },
         "feePaid": {
           "title": "Fee paid",
-          "desc": "Applicable government fee receipt verified (sample)."
+          "desc": "Applicable sample government fee payment confirmed."
         },
         "feePending": {
           "title": "Awaiting fee payment",
-          "desc": "Application will advance to approval once the sample fee is confirmed."
+          "desc": "Application will proceed to office verification once the sample fee is settled.",
+          "descWithAmount": "Applicable sample fee ({amount}) is still unpaid. Settle online or at the registrar office."
+        },
+        "infoRequired": {
+          "title": "Returned for additional information",
+          "desc": "The registrar office requested clarification or clearer supporting documents."
+        },
+        "resubmitted": {
+          "title": "Resubmitted by applicant",
+          "desc": "Applicant submitted updated notes/proofs for registrar re-review."
+        },
+        "rejected": {
+          "title": "Application rejected",
+          "desc": "This sample application was rejected with a recorded reason."
         },
         "approved": {
           "title": "Approved",
           "desc": "Local registrar completed final verification and digital sign-off."
         },
+        "approvedPending": {
+          "title": "Awaiting registrar approval",
+          "desc": "Final approval will be granted once verification and applicable fee are confirmed."
+        },
         "ready": {
           "title": "Certificate ready",
           "desc": "Signed Bangla and English certificate is ready for collection at your registrar office."
+        },
+        "readyPreparing": {
+          "title": "Certificate preparation underway",
+          "desc": "Approved; Bangla and English certificate will be ready for office collection shortly."
+        },
+        "readyPending": {
+          "title": "Certificate issuance pending",
+          "desc": "Bilingual certificate will be prepared for collection after registrar approval."
+        },
+        "collected": {
+          "title": "Certificate collected",
+          "desc": "Certificate collection has been completed at the designated office."
         }
       }
     }
@@ -2314,6 +2370,9 @@
     "actionTrack": "Track",
     "actionDownload": "Print / PDF",
     "actionPay": "Pay fee",
+    "paymentFree": "Fee: Free",
+    "paymentPaid": "Fee: Paid ({amount})",
+    "paymentPending": "Fee: Unpaid ({amount})",
     "emptyTitle": "No matching applications",
     "emptyDesc": "No sample applications matched your search or category filter. Clear your filters or start a new application.",
     "resetFiltersBtn": "Reset filters",
@@ -3601,7 +3660,8 @@
       "markReady": "Mark Certificate Ready (Demo)",
       "markCollected": "Mark Collected (Demo)",
       "citizenResubmit": "Resubmitted by Citizen (Demo)",
-      "citizenSubmit": "Sample Application Submitted"
+      "citizenSubmit": "Sample Application Submitted",
+      "payFee": "Sample Fee Paid (Demo)"
     },
     "roles": {
       "registrar": "Registrar (Demo)",

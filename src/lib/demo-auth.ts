@@ -7,6 +7,7 @@ import {
   upsertSanitizedWorkflowRecord,
   useWorkflowRecords,
   type DemoLifecycleStatus,
+  type DemoWorkflowRecord,
 } from './demo-workflow-store';
 
 export interface DemoUserSession {
@@ -72,60 +73,36 @@ export const DEFAULT_DEMO_REGISTRAR: DemoUserSession = {
   signedInAt: '2026-12-18T09:00:00.000Z',
 };
 
-export const SEEDED_DEMO_APPLICATIONS: readonly DemoApplicationItem[] = [
-  {
-    id: 'BDRIS-2026-BR-10421',
-    kind: 'birth',
-    applicantNameBn: 'আয়ান রহমান (নমুনা)',
-    applicantNameEn: 'Ayan Rahman (Sample)',
-    submittedDateIso: '2026-12-10',
-    dobIso: '2026-11-28',
-    officeBn: 'ঢাকা উত্তর সিটি কর্পোরেশন, অঞ্চল-২',
-    officeEn: 'Dhaka North City Corporation, Zone-2',
-    status: 'approved',
-    feeBdt: 0,
-    feePaid: true,
-  },
-  {
-    id: 'BDRIS-2026-CR-30512',
-    kind: 'correction',
-    applicantNameBn: 'তানজিনা আক্তার মিথিলা (নমুনা)',
-    applicantNameEn: 'Tanjina Akter Mithila (Sample)',
-    submittedDateIso: '2026-12-14',
-    dobIso: '2001-05-14',
-    officeBn: 'সাভার পৌরসভা, ঢাকা',
-    officeEn: 'Savar Pourashava, Dhaka',
-    status: 'inReview',
-    feeBdt: 100,
-    feePaid: true,
-  },
-  {
-    id: 'BDRIS-2026-DR-20843',
-    kind: 'death',
-    applicantNameBn: 'মরহুম আব্দুল করিম মৃধা (নমুনা)',
-    applicantNameEn: 'Late Abdul Karim Mridha (Sample)',
-    submittedDateIso: '2026-12-16',
-    dobIso: '1948-03-10',
-    officeBn: 'সাভার পৌরসভা, ঢাকা',
-    officeEn: 'Savar Pourashava, Dhaka',
-    status: 'pending',
-    feeBdt: 25,
-    feePaid: false,
-  },
-  {
-    id: 'BDRIS-2026-RP-40191',
-    kind: 'reprint',
-    applicantNameBn: 'মোঃ তানভীর রহমান (নমুনা)',
-    applicantNameEn: 'Md. Tanvir Rahman (Sample)',
-    submittedDateIso: '2026-12-08',
-    dobIso: '1991-06-15',
-    officeBn: 'চট্টগ্রাম সিটি কর্পোরেশন, ওয়ার্ড ১৪',
-    officeEn: 'Chattogram City Corporation, Ward 14',
-    status: 'approved',
-    feeBdt: 50,
-    feePaid: true,
-  },
-] as const;
+function toDemoApplicationItem(rec: DemoWorkflowRecord): DemoApplicationItem {
+  const mapped = mapLifecycleToStatusChip(rec.status);
+  const chipStatus: DemoApplicationItem['status'] =
+    mapped === 'approved' ||
+    mapped === 'inReview' ||
+    mapped === 'pending' ||
+    mapped === 'escalated' ||
+    mapped === 'rejected'
+      ? mapped
+      : 'inReview';
+  return {
+    id: rec.id,
+    kind: rec.kind,
+    applicantNameBn: rec.applicantNameBn,
+    applicantNameEn: rec.applicantNameEn,
+    submittedDateIso: rec.submittedDateIso,
+    dobIso: rec.dobIso,
+    officeBn: rec.officeBn,
+    officeEn: rec.officeEn,
+    status: chipStatus,
+    lifecycleStatus: rec.status,
+    returnReason: rec.returnReason,
+    feeBdt: rec.feeBdt,
+    feePaid: rec.feePaid,
+  };
+}
+
+/** Derived directly from the single connected workflow store (never duplicated). */
+export const SEEDED_DEMO_APPLICATIONS: readonly DemoApplicationItem[] =
+  SEEDED_WORKFLOW_RECORDS.map(toDemoApplicationItem);
 
 function getAuthSnapshot(): DemoUserSession | null {
   if (typeof window === 'undefined') return null;
@@ -195,32 +172,7 @@ export function useDemoApplications(): DemoApplicationItem[] {
   const workflowRecords = useWorkflowRecords();
   return React.useMemo<DemoApplicationItem[]>(() => {
     const source = workflowRecords.length > 0 ? workflowRecords : SEEDED_WORKFLOW_RECORDS;
-    return source.map((rec) => {
-      const mapped = mapLifecycleToStatusChip(rec.status);
-      const chipStatus: DemoApplicationItem['status'] =
-        mapped === 'approved' ||
-        mapped === 'inReview' ||
-        mapped === 'pending' ||
-        mapped === 'escalated' ||
-        mapped === 'rejected'
-          ? mapped
-          : 'inReview';
-      return {
-        id: rec.id,
-        kind: rec.kind,
-        applicantNameBn: rec.applicantNameBn,
-        applicantNameEn: rec.applicantNameEn,
-        submittedDateIso: rec.submittedDateIso,
-        dobIso: rec.dobIso,
-        officeBn: rec.officeBn,
-        officeEn: rec.officeEn,
-        status: chipStatus,
-        lifecycleStatus: rec.status,
-        returnReason: rec.returnReason,
-        feeBdt: rec.feeBdt,
-        feePaid: rec.feePaid,
-      };
-    });
+    return source.map(toDemoApplicationItem);
   }, [workflowRecords]);
 }
 

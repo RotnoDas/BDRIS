@@ -31,38 +31,32 @@ import { Timeline, type TimelineEntry } from '@/components/ui/timeline';
 import type { Locale } from '@/i18n/config';
 import { cn } from '@/lib/cn';
 import {
+  buildWorkflowTimelineMilestones,
   lookupVerifiedWorkflowRecord,
   mapLifecycleToStatusChip,
   normalizeApplicationId,
   normalizeIsoDateOnly,
-  type DemoLifecycleStatus,
+  parseCalendarIsoDate,
+  useWorkflowHistory,
+  useWorkflowRecords,
   type TrackApplicationType,
 } from '@/lib/demo-workflow-store';
 import { setPayHandoff } from '@/lib/ephemeral-handoff';
-import { formatDate, formatDigits, formatNumber, normalizeAsciiDigits } from '@/lib/format';
+import { formatDate, formatDigits, formatFeeBDT, formatNumber, normalizeAsciiDigits } from '@/lib/format';
 
-type TrackOutcome =
-  | 'ready'
-  | 'approved'
-  | 'underReview'
-  | 'infoRequired'
-  | 'resubmitted'
-  | 'submitted'
-  | 'awaitingFee'
-  | 'rejected'
-  | 'notFound';
-
-interface TrackLookupResult {
-  outcome: TrackOutcome;
-  applicationType: TrackApplicationType;
-  applicationId: string;
-  dobIso: string;
-  syncedApplicantName?: string;
-  syncedOfficeName?: string;
-  syncedFeeBdt?: number;
-  syncedLifecycle?: DemoLifecycleStatus;
-  syncedReturnReason?: string;
-}
+type TrackLookupState =
+  | {
+      status: 'matched';
+      recordId: string;
+      applicationType: TrackApplicationType;
+      dobIso: string;
+    }
+  | {
+      status: 'notFound';
+      applicationId: string;
+      applicationType: TrackApplicationType;
+      dobIso: string;
+    };
 
 interface TrackDemoFixture {
   type: TrackApplicationType;
@@ -114,7 +108,9 @@ export function TrackApplication() {
     dob?: string;
   }>({});
   const [isTracking, setIsTracking] = React.useState(false);
-  const [result, setResult] = React.useState<TrackLookupResult | null>(null);
+  const [lookupState, setLookupState] = React.useState<TrackLookupState | null>(null);
+  const workflowRecords = useWorkflowRecords();
+  const workflowHistory = useWorkflowHistory();
   const resultRef = React.useRef<HTMLDivElement>(null);
   const timerRef = React.useRef<number | null>(null);
   const lookupSeqRef = React.useRef(0);
@@ -126,7 +122,7 @@ export function TrackApplication() {
       timerRef.current = null;
     }
     setIsTracking(false);
-    setResult(null);
+    setLookupState(null);
   }, []);
 
   React.useEffect(() => {
@@ -186,38 +182,15 @@ export function TrackApplication() {
       });
 
       if (matched) {
-        const mappedOutcome: TrackOutcome =
-          matched.status === 'certificateReady' || matched.status === 'collected'
-            ? 'ready'
-            : matched.status === 'approved'
-              ? 'approved'
-              : matched.status === 'infoRequired'
-                ? 'infoRequired'
-                : matched.status === 'resubmitted'
-                  ? 'resubmitted'
-                  : matched.status === 'rejected'
-                    ? 'rejected'
-                    : matched.status === 'submitted' && !matched.feePaid && matched.feeBdt > 0
-                      ? 'awaitingFee'
-                      : matched.status === 'submitted'
-                        ? 'submitted'
-                        : 'underReview';
-
-        setResult({
-          outcome: mappedOutcome,
+        setLookupState({
+          status: 'matched',
+          recordId: matched.id,
           applicationType: nextType,
-          applicationId: matched.id,
           dobIso: normDob,
-          syncedApplicantName:
-            locale === 'bn' ? matched.applicantNameBn : matched.applicantNameEn,
-          syncedOfficeName: locale === 'bn' ? matched.officeBn : matched.officeEn,
-          syncedFeeBdt: matched.feeBdt,
-          syncedLifecycle: matched.status,
-          syncedReturnReason: matched.returnReason,
         });
       } else {
-        setResult({
-          outcome: 'notFound',
+        setLookupState({
+          status: 'notFound',
           applicationType: nextType,
           applicationId: cleanId,
           dobIso: normDob,
@@ -236,7 +209,7 @@ export function TrackApplication() {
       finalize();
     } else {
       setIsTracking(true);
-      setResult(null);
+      setLookupState(null);
       timerRef.current = window.setTimeout(finalize, 220);
     }
   };
@@ -267,211 +240,197 @@ export function TrackApplication() {
     ...(fieldErrors.dob ? [{ fieldId: 'track-dob', message: fieldErrors.dob }] : []),
   ];
 
+  // Live single-source record derived from the shared workflow store
+  const matchedRecord = React.useMemo(() => {
+    if (!lookupState || lookupState.status !== 'matched') return null;
+    return workflowRecords.find((r) => r.id === lookupState.recordId) ?? null;
+  }, [lookupState, workflowRecords]);
+
+  const formatCalendarIso = React.useCallback(
+    (iso: string) => {
+      const d = parseCalendarIsoDate(iso);
+      return d ? formatDate(d, locale) : formatDigits(iso, locale);
+    },
+    [locale],
+  );
+
   const timelineItems = React.useMemo<TimelineEntry[]>(() => {
-    if (!result || result.outcome === 'notFound') return [];
+    if (!matchedRecord) return [];
 
-    const d1 = formatDate(new Date(2026, 11, 10), locale);
-    const d2 = formatDate(new Date(2026, 11, 12), locale);
-    const d3 = formatDate(new Date(2026, 11, 14), locale);
-    const d4 = formatDate(new Date(2026, 11, 16), locale);
-    const d5 = formatDate(new Date(2026, 11, 17), locale);
+    const milestones = buildWorkflowTimelineMilestones(matchedRecord, workflowHistory);
+    const feeStr = formatFeeBDT(matchedRecord.feeBdt, locale, tCommon('free'));
 
-    if (result.outcome === 'ready') {
-      return [
-        {
-          id: 'submitted',
-          title: t('result.steps.submitted.title'),
-          description: t('result.steps.submitted.desc'),
-          timestamp: d1,
-          state: 'completed',
-        },
-        {
-          id: 'review',
-          title: t('result.steps.underReview.title'),
-          description: t('result.steps.underReview.desc'),
-          timestamp: d2,
-          state: 'completed',
-        },
-        {
-          id: 'fee',
-          title: t('result.steps.feePaid.title'),
-          description: t('result.steps.feePaid.desc'),
-          timestamp: d3,
-          state: 'completed',
-        },
-        {
-          id: 'approved',
-          title: t('result.steps.approved.title'),
-          description: t('result.steps.approved.desc'),
-          timestamp: d4,
-          state: 'completed',
-        },
-        {
-          id: 'ready',
-          title: t('result.steps.ready.title'),
-          description: t('result.steps.ready.desc'),
-          timestamp: d5,
-          state: 'completed',
-        },
-      ];
-    }
+    return milestones.map((m): TimelineEntry => {
+      const timestamp = m.dateIso ? formatCalendarIso(m.dateIso) : undefined;
+      switch (m.key) {
+        case 'submitted':
+          return {
+            id: m.id,
+            title: t('result.steps.submitted.title'),
+            description: t('result.steps.submitted.desc'),
+            timestamp,
+            state: m.state,
+          };
+        case 'feeExempt':
+          return {
+            id: m.id,
+            title: t('result.steps.feeExempt.title'),
+            description: t('result.steps.feeExempt.desc'),
+            timestamp,
+            state: m.state,
+          };
+        case 'feePaid':
+          return {
+            id: m.id,
+            title: t('result.steps.feePaid.title'),
+            description: t('result.steps.feePaid.desc'),
+            timestamp,
+            state: m.state,
+          };
+        case 'feePending':
+          return {
+            id: m.id,
+            title: t('result.steps.feePending.title'),
+            description: t('result.steps.feePending.descWithAmount', { amount: feeStr }),
+            state: m.state,
+          };
+        case 'review': {
+          const awaitingReview = matchedRecord.status === 'submitted' || m.state === 'pending';
+          return {
+            id: m.id,
+            title: awaitingReview
+              ? t('result.steps.underReviewPending.title')
+              : m.state === 'completed'
+                ? t('result.steps.underReviewCompleted.title')
+                : t('result.steps.underReview.title'),
+            description: awaitingReview
+              ? t('result.steps.underReviewPending.desc')
+              : m.state === 'completed'
+                ? t('result.steps.underReviewCompleted.desc')
+                : t('result.steps.underReview.desc'),
+            timestamp,
+            state: m.state,
+          };
+        }
+        case 'infoRequired':
+          return {
+            id: m.id,
+            title: t('result.steps.infoRequired.title'),
+            description: m.note ?? t('result.steps.infoRequired.desc'),
+            timestamp,
+            state: m.state,
+          };
+        case 'resubmitted':
+          return {
+            id: m.id,
+            title: t('result.steps.resubmitted.title'),
+            description: m.note ?? t('result.steps.resubmitted.desc'),
+            timestamp,
+            state: m.state,
+          };
+        case 'rejected':
+          return {
+            id: m.id,
+            title: t('result.steps.rejected.title'),
+            description: m.note ?? t('result.steps.rejected.desc'),
+            timestamp,
+            state: m.state,
+          };
+        case 'approved':
+          return {
+            id: m.id,
+            title:
+              m.state === 'completed'
+                ? t('result.steps.approved.title')
+                : t('result.steps.approvedPending.title'),
+            description:
+              m.state === 'completed'
+                ? t('result.steps.approved.desc')
+                : t('result.steps.approvedPending.desc'),
+            timestamp,
+            state: m.state,
+          };
+        case 'ready':
+          return {
+            id: m.id,
+            title:
+              m.state === 'completed'
+                ? t('result.steps.ready.title')
+                : m.state === 'current'
+                  ? t('result.steps.readyPreparing.title')
+                  : t('result.steps.readyPending.title'),
+            description:
+              m.state === 'completed'
+                ? t('result.steps.ready.desc')
+                : m.state === 'current'
+                  ? t('result.steps.readyPreparing.desc')
+                  : t('result.steps.readyPending.desc'),
+            timestamp,
+            state: m.state,
+          };
+        case 'collected':
+          return {
+            id: m.id,
+            title: t('result.steps.collected.title'),
+            description: t('result.steps.collected.desc'),
+            timestamp,
+            state: m.state,
+          };
+      }
+    });
+  }, [matchedRecord, workflowHistory, locale, formatCalendarIso, t, tCommon]);
 
-    if (result.outcome === 'approved') {
-      return [
-        {
-          id: 'submitted',
-          title: t('result.steps.submitted.title'),
-          description: t('result.steps.submitted.desc'),
-          timestamp: d1,
-          state: 'completed',
-        },
-        {
-          id: 'review',
-          title: t('result.steps.underReview.title'),
-          description: t('result.steps.underReview.desc'),
-          timestamp: d2,
-          state: 'completed',
-        },
-        {
-          id: 'fee',
-          title: t('result.steps.feePaid.title'),
-          description: t('result.steps.feePaid.desc'),
-          timestamp: d3,
-          state: 'completed',
-        },
-        {
-          id: 'approved',
-          title: t('result.steps.approved.title'),
-          description: t('result.steps.approved.desc'),
-          timestamp: d4,
-          state: 'completed',
-        },
-        {
-          id: 'ready',
-          title: t('result.steps.ready.title'),
-          description: t('result.steps.ready.desc'),
-          state: 'current',
-        },
-      ];
-    }
+  const statusChipVariant: StatusBadgeVariant = matchedRecord
+    ? mapLifecycleToStatusChip(matchedRecord.status)
+    : 'rejected';
 
-    if (
-      result.outcome === 'underReview' ||
-      result.outcome === 'submitted' ||
-      result.outcome === 'resubmitted' ||
-      result.outcome === 'infoRequired' ||
-      result.outcome === 'rejected'
-    ) {
-      return [
-        {
-          id: 'submitted',
-          title: t('result.steps.submitted.title'),
-          description: t('result.steps.submitted.desc'),
-          timestamp: d1,
-          state: 'completed',
-        },
-        {
-          id: 'review',
-          title: t('result.steps.underReview.title'),
-          description: result.syncedReturnReason ?? t('result.steps.underReview.desc'),
-          timestamp: d2,
-          state:
-            result.outcome === 'infoRequired' || result.outcome === 'rejected'
-              ? 'warning'
-              : 'current',
-        },
-        {
-          id: 'fee',
-          title: t('result.steps.feePaid.title'),
-          description: t('result.steps.feePaid.desc'),
-          state: 'pending',
-        },
-        {
-          id: 'approved',
-          title: t('result.steps.approved.title'),
-          description: t('result.steps.approved.desc'),
-          state: 'pending',
-        },
-        {
-          id: 'ready',
-          title: t('result.steps.ready.title'),
-          description: t('result.steps.ready.desc'),
-          state: 'pending',
-        },
-      ];
-    }
-
-    return [
-      {
-        id: 'submitted',
-        title: t('result.steps.submitted.title'),
-        description: t('result.steps.submitted.desc'),
-        timestamp: d1,
-        state: 'completed',
-      },
-      {
-        id: 'review',
-        title: t('result.steps.underReview.title'),
-        description: t('result.steps.underReview.desc'),
-        timestamp: d2,
-        state: 'completed',
-      },
-      {
-        id: 'fee',
-        title: t('result.steps.feePending.title'),
-        description: t('result.steps.feePending.desc'),
-        timestamp: d3,
-        state: 'warning',
-      },
-      {
-        id: 'approved',
-        title: t('result.steps.approved.title'),
-        description: t('result.steps.approved.desc'),
-        state: 'pending',
-      },
-      {
-        id: 'ready',
-        title: t('result.steps.ready.title'),
-        description: t('result.steps.ready.desc'),
-        state: 'pending',
-      },
-    ];
-  }, [result, locale, t]);
-
-  const statusChipVariant: StatusBadgeVariant = result?.syncedLifecycle
-    ? mapLifecycleToStatusChip(result.syncedLifecycle)
-    : result?.outcome === 'ready' || result?.outcome === 'approved'
-      ? 'approved'
-      : result?.outcome === 'underReview' || result?.outcome === 'resubmitted'
-        ? 'inReview'
-        : result?.outcome === 'infoRequired'
-          ? 'escalated'
-          : result?.outcome === 'awaitingFee' || result?.outcome === 'submitted'
-            ? 'pending'
-            : 'rejected';
-
-  const statusChipLabel = result?.syncedLifecycle
-    ? tReg(`statuses.${result.syncedLifecycle}`)
+  const statusChipLabel = matchedRecord
+    ? tReg(`statuses.${matchedRecord.status}`)
     : undefined;
 
-  const outcomeProgressPct =
-    result?.outcome === 'ready'
+  const isFeeUnpaid = Boolean(
+    matchedRecord && !matchedRecord.feePaid && matchedRecord.feeBdt > 0,
+  );
+
+  const outcomeProgressPct = !matchedRecord
+    ? 0
+    : matchedRecord.status === 'certificateReady' || matchedRecord.status === 'collected'
       ? 100
-      : result?.outcome === 'approved'
+      : matchedRecord.status === 'approved'
         ? 85
-        : result?.outcome === 'awaitingFee'
-          ? 55
-          : result?.outcome === 'underReview' ||
-              result?.outcome === 'resubmitted' ||
-              result?.outcome === 'infoRequired'
-            ? 40
-            : result?.outcome === 'submitted'
+        : matchedRecord.status === 'underReview' ||
+            matchedRecord.status === 'resubmitted' ||
+            matchedRecord.status === 'infoRequired'
+          ? 50
+          : matchedRecord.status === 'submitted'
+            ? isFeeUnpaid
               ? 20
-              : 0;
+              : 30
+            : 0;
 
   const selectedTypeLabel =
-    typeOptions.find((opt) => opt.value === (result?.applicationType ?? applicationType))?.label ??
-    '';
+    typeOptions.find(
+      (opt) => opt.value === (lookupState?.applicationType ?? applicationType),
+    )?.label ?? '';
+
+  const paymentStatusText = React.useMemo(() => {
+    if (!matchedRecord) return '';
+    if (matchedRecord.feeBdt === 0) return t('result.paymentFree');
+    const amount = formatFeeBDT(matchedRecord.feeBdt, locale, tCommon('free'));
+    return matchedRecord.feePaid
+      ? t('result.paymentPaid', { amount })
+      : t('result.paymentPending', { amount });
+  }, [matchedRecord, locale, t, tCommon]);
+
+  const verifiedDocsSummary = React.useMemo(() => {
+    if (!matchedRecord) return '';
+    const total = matchedRecord.sampleDocuments.length;
+    const verified = matchedRecord.sampleDocuments.filter((d) => d.verified).length;
+    return t('result.docsVerifiedCount', {
+      verified: formatNumber(verified, locale),
+      total: formatNumber(total, locale),
+    });
+  }, [matchedRecord, locale, t]);
 
   const blueprintSteps = [
     { key: 'submitted', title: t('result.steps.submitted.title'), desc: t('result.steps.submitted.desc') },
@@ -670,10 +629,14 @@ export function TrackApplication() {
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   {TRACK_DEMO_FIXTURES.map((demo) => {
+                    const currentId =
+                      lookupState?.status === 'matched'
+                        ? lookupState.recordId
+                        : lookupState?.applicationId;
                     const active =
-                      result?.applicationId === demo.id &&
-                      result?.applicationType === demo.type &&
-                      result?.dobIso === demo.dob;
+                      currentId === demo.id &&
+                      lookupState?.applicationType === demo.type &&
+                      lookupState?.dobIso === demo.dob;
                     return (
                       <button
                         key={demo.id}
@@ -719,7 +682,7 @@ export function TrackApplication() {
                   </div>
                 </div>
               </FormalMount>
-            ) : !result ? (
+            ) : !lookupState ? (
               <FormalMount variant="fade-up" triggerKey="track-blueprint">
                 <div className="border-brand-tint-border/90 bg-surface overflow-hidden rounded-[18px] border shadow-[0_12px_36px_-10px_rgba(0,63,50,0.12)] [html[data-contrast=high]_&]:border-white">
                   {/* Live Form Readiness Header Strip */}
@@ -794,8 +757,11 @@ export function TrackApplication() {
                   </div>
                 </div>
               </FormalMount>
-            ) : result.outcome === 'notFound' ? (
-              <FormalMount variant="fade-up" triggerKey={`track-nf-${result.applicationId}`}>
+            ) : lookupState.status === 'notFound' || !matchedRecord ? (
+              <FormalMount
+                variant="fade-up"
+                triggerKey={`track-nf-${lookupState.status === 'notFound' ? lookupState.applicationId : lookupState.recordId}`}
+              >
                 <div className="border-error/60 bg-surface rounded-[18px] border p-6 shadow-[0_12px_36px_-10px_rgba(180,35,24,0.1)]">
                   <Alert
                     variant="error"
@@ -812,50 +778,64 @@ export function TrackApplication() {
             ) : (
               <FormalMount
                 variant="fade-up"
-                triggerKey={`track-ok-${result.applicationId}-${result.outcome}`}
+                triggerKey={`track-ok-${matchedRecord.id}-${matchedRecord.status}-${matchedRecord.feePaid}`}
                 className="space-y-5"
               >
-                {result.outcome === 'ready' ? (
+                {matchedRecord.status === 'certificateReady' ? (
                   <Alert
                     variant="success"
                     title={t('result.readyBannerTitle')}
                     description={t('result.readyBannerBody')}
                   />
-                ) : result.outcome === 'approved' ? (
+                ) : matchedRecord.status === 'collected' ? (
+                  <Alert
+                    variant="success"
+                    title={t('result.collectedBannerTitle')}
+                    description={t('result.collectedBannerBody')}
+                  />
+                ) : matchedRecord.status === 'approved' ? (
                   <Alert
                     variant="success"
                     title={tReg('statuses.approved')}
                     description={tReg('trackSync.approvedDesc')}
                   />
-                ) : result.outcome === 'infoRequired' ? (
+                ) : matchedRecord.status === 'infoRequired' ? (
                   <Alert
                     variant="warning"
                     title={tReg('statuses.infoRequired')}
-                    description={result.syncedReturnReason ?? tReg('trackSync.infoRequiredDesc')}
+                    description={matchedRecord.returnReason ?? tReg('trackSync.infoRequiredDesc')}
                   />
-                ) : result.outcome === 'rejected' ? (
+                ) : matchedRecord.status === 'rejected' ? (
                   <Alert
                     variant="error"
                     title={tReg('statuses.rejected')}
-                    description={result.syncedReturnReason ?? tReg('trackSync.rejectedDesc')}
+                    description={matchedRecord.returnReason ?? tReg('trackSync.rejectedDesc')}
                   />
-                ) : result.outcome === 'underReview' ||
-                  result.outcome === 'resubmitted' ||
-                  result.outcome === 'submitted' ? (
+                ) : matchedRecord.status === 'submitted' && isFeeUnpaid ? (
+                  <Alert
+                    variant="warning"
+                    title={t('result.submittedFeeBannerTitle')}
+                    description={t('result.submittedFeeBannerBody', {
+                      amount: formatFeeBDT(matchedRecord.feeBdt, locale, tCommon('free')),
+                    })}
+                  />
+                ) : matchedRecord.status === 'submitted' ? (
                   <Alert
                     variant="info"
-                    title={
-                      result.syncedLifecycle
-                        ? tReg(`statuses.${result.syncedLifecycle}`)
-                        : t('result.reviewBannerTitle')
-                    }
-                    description={t('result.reviewBannerBody')}
+                    title={t('result.submittedBannerTitle')}
+                    description={t('result.submittedBannerBody')}
+                  />
+                ) : matchedRecord.status === 'resubmitted' ? (
+                  <Alert
+                    variant="info"
+                    title={tReg('statuses.resubmitted')}
+                    description={t('result.resubmittedBannerBody')}
                   />
                 ) : (
                   <Alert
-                    variant="warning"
-                    title={t('result.feeBannerTitle')}
-                    description={t('result.feeBannerBody')}
+                    variant="info"
+                    title={tReg('statuses.underReview')}
+                    description={t('result.reviewBannerBody')}
                   />
                 )}
 
@@ -868,7 +848,7 @@ export function TrackApplication() {
                           {t('result.summaryTitle')}
                         </p>
                         <p className="mt-0.5 font-mono text-lg font-bold tracking-wide text-white tabular-nums sm:text-xl">
-                          {formatDigits(result.applicationId, locale)}
+                          {formatDigits(matchedRecord.id, locale)}
                         </p>
                       </div>
                       <StatusBadge variant={statusChipVariant} label={statusChipLabel} />
@@ -885,14 +865,16 @@ export function TrackApplication() {
                   </div>
 
                   <div className="space-y-6 p-5 sm:p-6">
-                    {/* Crisp 2x2 Official Metadata Tiles */}
+                    {/* Synchronized Official Metadata Tiles (Distinct Application Status vs Payment Status) */}
                     <div className="grid gap-3 sm:grid-cols-2">
                       <div className="rounded-[12px] border border-[#DCEAE4] bg-[#F4F9F7] px-3.5 py-2.5 [html[data-contrast=high]_&]:border-white/30 [html[data-contrast=high]_&]:bg-[#101916]">
                         <p className="text-text-secondary text-xs font-semibold">
                           {t('result.applicantLabel')}
                         </p>
                         <p className="text-text-primary mt-0.5 text-sm font-bold sm:text-base">
-                          {result.syncedApplicantName ?? t('result.sampleApplicant')}
+                          {locale === 'bn'
+                            ? matchedRecord.applicantNameBn
+                            : matchedRecord.applicantNameEn}
                         </p>
                       </div>
                       <div className="rounded-[12px] border border-[#DCEAE4] bg-[#F4F9F7] px-3.5 py-2.5 [html[data-contrast=high]_&]:border-white/30 [html[data-contrast=high]_&]:bg-[#101916]">
@@ -903,12 +885,52 @@ export function TrackApplication() {
                           {selectedTypeLabel}
                         </p>
                       </div>
+                      <div className="rounded-[12px] border border-[#DCEAE4] bg-[#F4F9F7] px-3.5 py-2.5 [html[data-contrast=high]_&]:border-white/30 [html[data-contrast=high]_&]:bg-[#101916]">
+                        <p className="text-text-secondary text-xs font-semibold">
+                          {t('result.applicationStatusLabel')}
+                        </p>
+                        <p className="text-text-primary mt-0.5 text-sm font-bold">
+                          {statusChipLabel}
+                        </p>
+                      </div>
+                      <div className="rounded-[12px] border border-[#DCEAE4] bg-[#F4F9F7] px-3.5 py-2.5 [html[data-contrast=high]_&]:border-white/30 [html[data-contrast=high]_&]:bg-[#101916]">
+                        <p className="text-text-secondary text-xs font-semibold">
+                          {t('result.paymentStatusLabel')}
+                        </p>
+                        <p
+                          className={cn(
+                            'mt-0.5 text-sm font-bold',
+                            isFeeUnpaid ? 'text-warning' : 'text-brand-primary [html[data-contrast=high]_&]:text-white',
+                          )}
+                        >
+                          {paymentStatusText}
+                        </p>
+                      </div>
+                      <div className="rounded-[12px] border border-[#DCEAE4] bg-[#F4F9F7] px-3.5 py-2.5 [html[data-contrast=high]_&]:border-white/30 [html[data-contrast=high]_&]:bg-[#101916]">
+                        <p className="text-text-secondary text-xs font-semibold">
+                          {t('result.submittedDateLabel')}
+                        </p>
+                        <p
+                          data-track-submitted-date={matchedRecord.submittedDateIso}
+                          className="text-text-primary mt-0.5 text-sm font-bold"
+                        >
+                          {formatCalendarIso(matchedRecord.submittedDateIso)}
+                        </p>
+                      </div>
+                      <div className="rounded-[12px] border border-[#DCEAE4] bg-[#F4F9F7] px-3.5 py-2.5 [html[data-contrast=high]_&]:border-white/30 [html[data-contrast=high]_&]:bg-[#101916]">
+                        <p className="text-text-secondary text-xs font-semibold">
+                          {t('result.docsVerificationLabel')}
+                        </p>
+                        <p className="text-text-primary mt-0.5 text-sm font-bold">
+                          {verifiedDocsSummary}
+                        </p>
+                      </div>
                       <div className="rounded-[12px] border border-[#DCEAE4] bg-[#F4F9F7] px-3.5 py-2.5 sm:col-span-2 [html[data-contrast=high]_&]:border-white/30 [html[data-contrast=high]_&]:bg-[#101916]">
                         <p className="text-text-secondary text-xs font-semibold">
                           {t('result.officeLabel')}
                         </p>
                         <p className="text-brand-primary mt-0.5 text-sm font-bold sm:text-base [html[data-contrast=high]_&]:text-white">
-                          {result.syncedOfficeName ?? t('result.sampleOffice')}
+                          {locale === 'bn' ? matchedRecord.officeBn : matchedRecord.officeEn}
                         </p>
                       </div>
                     </div>
@@ -922,19 +944,19 @@ export function TrackApplication() {
 
                     <div className="no-print border-border-subtle flex flex-wrap items-center justify-between gap-3 border-t pt-4">
                       <div className="flex flex-wrap gap-2.5">
-                        {result.outcome === 'awaitingFee' ? (
+                        {isFeeUnpaid && matchedRecord.status !== 'rejected' ? (
                           <Button asChild size="sm">
                             <Link
                               href="/pay"
                               onClick={() =>
                                 setPayHandoff({
-                                  appId: result.applicationId,
+                                  appId: matchedRecord.id,
                                   kind:
-                                    result.applicationType === 'deathNew' ||
-                                    result.applicationType === 'deathCorrection'
+                                    matchedRecord.kind === 'death' ||
+                                    lookupState.applicationType === 'deathCorrection'
                                       ? 'death'
                                       : 'birth',
-                                  fee: result.syncedFeeBdt ?? 25,
+                                  fee: matchedRecord.feeBdt,
                                   mission: false,
                                 })
                               }

@@ -40,7 +40,8 @@ export type WorkflowActionType =
   | 'markReady'
   | 'markCollected'
   | 'citizenResubmit'
-  | 'citizenSubmit';
+  | 'citizenSubmit'
+  | 'payFee';
 
 export interface SampleDocCheckItem {
   id: string;
@@ -69,6 +70,7 @@ export interface DemoWorkflowRecord {
   status: DemoLifecycleStatus;
   feeBdt: number;
   feePaid: boolean;
+  feePaidDateIso?: string;
   summaryBn: string;
   summaryEn: string;
   registrationMetaBn: string;
@@ -139,6 +141,7 @@ export const SEEDED_WORKFLOW_RECORDS: readonly DemoWorkflowRecord[] = [
     status: 'underReview',
     feeBdt: 50,
     feePaid: true,
+    feePaidDateIso: '2026-12-14',
     summaryBn: 'ইংরেজি নামের বানান ও মাতার নামের বানান সংশোধনের নমুনা আবেদন।',
     summaryEn: 'Sample request to correct English spelling and mother name spelling.',
     registrationMetaBn: 'জন্ম নিবন্ধন সংশোধন · শিক্ষাগত সনদভিত্তিক যাচাই (নমুনা)',
@@ -198,6 +201,7 @@ export const SEEDED_WORKFLOW_RECORDS: readonly DemoWorkflowRecord[] = [
     status: 'approved',
     feeBdt: 50,
     feePaid: true,
+    feePaidDateIso: '2026-12-08',
     summaryBn: 'হালনাগাদ বাংলা ও ইংরেজি দ্বিভাষিক সনদ পুনর্মুদ্রণের নমুনা আবেদন।',
     summaryEn: 'Sample request for updated bilingual Bangla-English certificate reprint.',
     registrationMetaBn: 'জন্ম সনদ পুনর্মুদ্রণ · ফি পরিশোধিত (নমুনা)',
@@ -220,6 +224,7 @@ export const SEEDED_WORKFLOW_RECORDS: readonly DemoWorkflowRecord[] = [
     status: 'infoRequired',
     feeBdt: 25,
     feePaid: true,
+    feePaidDateIso: '2026-12-12',
     summaryBn: '৪৬ দিন–৫ বছর বয়সী শিশুর বাড়িতে জন্ম নিবন্ধনের নমুনা আবেদন।',
     summaryEn: 'Sample home-birth registration for child aged 46 days–5 years.',
     registrationMetaBn: 'স্থায়ী ঠিকানা · অতিরিক্ত ঠিকানার প্রমাণপত্র চেয়ে ফেরত পাঠানো হয়েছে (নমুনা)',
@@ -244,6 +249,7 @@ export const SEEDED_WORKFLOW_RECORDS: readonly DemoWorkflowRecord[] = [
     status: 'submitted',
     feeBdt: 100,
     feePaid: true,
+    feePaidDateIso: '2026-12-18',
     summaryBn: 'বোর্ড পরীক্ষার সনদ অনুযায়ী জন্ম তারিখ সংশোধনের নমুনা আবেদন।',
     summaryEn: 'Sample date of birth correction request supported by board certificate.',
     registrationMetaBn: 'জন্ম তারিখ সংশোধন · প্রাথমিক কার্যালয় যাচাই অপেক্ষমাণ (নমুনা)',
@@ -297,6 +303,7 @@ export const SEEDED_WORKFLOW_RECORDS: readonly DemoWorkflowRecord[] = [
     status: 'resubmitted',
     feeBdt: 50,
     feePaid: true,
+    feePaidDateIso: '2026-12-15',
     summaryBn: '৫ বছরের বেশি বয়সী শিশুর জন্ম নিবন্ধন — বিদ্যালয়ের প্রত্যয়ন সংযুক্ত করে পুনরায় দাখিলকৃত।',
     summaryEn: 'Over-5 birth registration resubmitted with school age attestation.',
     registrationMetaBn: 'স্থায়ী ঠিকানা · আবেদনকারীর সংশোধিত প্রমাণপত্র পুনরায় দাখিল (নমুনা)',
@@ -358,6 +365,70 @@ export const SEEDED_WORKFLOW_HISTORY: readonly DemoActivityEntry[] = [
     fromStatus: 'underReview',
     toStatus: 'approved',
   },
+  {
+    id: 'act-106',
+    applicationId: 'BDRIS-2026-BR-10421',
+    action: 'startReview',
+    actorRole: 'registrar',
+    timestampIso: '2026-12-12T09:30:00.000Z',
+    fromStatus: 'submitted',
+    toStatus: 'underReview',
+  },
+  {
+    id: 'act-107',
+    applicationId: 'BDRIS-2026-BR-10421',
+    action: 'approve',
+    actorRole: 'registrar',
+    timestampIso: '2026-12-16T14:00:00.000Z',
+    fromStatus: 'underReview',
+    toStatus: 'approved',
+  },
+  {
+    id: 'act-108',
+    applicationId: 'BDRIS-2026-RP-40191',
+    action: 'startReview',
+    actorRole: 'registrar',
+    timestampIso: '2026-12-09T10:15:00.000Z',
+    fromStatus: 'submitted',
+    toStatus: 'underReview',
+  },
+  {
+    id: 'act-109',
+    applicationId: 'BDRIS-2026-BR-10485',
+    action: 'startReview',
+    actorRole: 'registrar',
+    timestampIso: '2026-12-13T11:00:00.000Z',
+    fromStatus: 'submitted',
+    toStatus: 'underReview',
+  },
+  {
+    id: 'act-110',
+    applicationId: 'BDRIS-2026-BR-10519',
+    action: 'startReview',
+    actorRole: 'registrar',
+    timestampIso: '2026-12-16T10:00:00.000Z',
+    fromStatus: 'submitted',
+    toStatus: 'underReview',
+  },
+  {
+    id: 'act-111',
+    applicationId: 'BDRIS-2026-BR-10519',
+    action: 'requestInfo',
+    actorRole: 'registrar',
+    timestampIso: '2026-12-16T15:30:00.000Z',
+    fromStatus: 'underReview',
+    toStatus: 'infoRequired',
+    reason: 'প্রাথমিক বিদ্যালয়ের বয়স প্রত্যয়নপত্র সংযুক্ত করে পুনরায় দাখিল করুন (নমুনা)।',
+  },
+  {
+    id: 'act-112',
+    applicationId: 'BDRIS-2026-DR-20876',
+    action: 'startReview',
+    actorRole: 'registrar',
+    timestampIso: '2026-12-20T09:15:00.000Z',
+    fromStatus: 'submitted',
+    toStatus: 'underReview',
+  },
 ];
 
 /** Strict transition rules preventing invalid, repeated, or conflicting workflow jumps. */
@@ -397,6 +468,7 @@ export function getTargetStatusForAction(action: WorkflowActionType): DemoLifecy
     case 'citizenResubmit':
       return 'resubmitted';
     case 'citizenSubmit':
+    case 'payFee':
       return 'submitted';
   }
 }
@@ -427,8 +499,8 @@ export function mapLifecycleToStatusChip(status: DemoLifecycleStatus): StatusChi
   }
 }
 
-const RECORDS_STORAGE_KEY = 'bdris.workflowRecords.v1';
-const HISTORY_STORAGE_KEY = 'bdris.workflowHistory.v1';
+const RECORDS_STORAGE_KEY = 'bdris.workflowRecords.v2';
+const HISTORY_STORAGE_KEY = 'bdris.workflowHistory.v2';
 
 const workflowListeners = new Set<() => void>();
 let cachedRecordsSig: string | null | undefined;
@@ -583,6 +655,314 @@ export function normalizeApplicationId(input: string): string {
   return normalizeAsciiDigits(input).trim().replace(/\s+/g, '').toUpperCase();
 }
 
+/**
+ * Parse a YYYY-MM-DD calendar date (or full ISO timestamp) into a timezone-safe
+ * local Date object so calendar dates never shift by +/-1 day across UTC offsets.
+ */
+export function parseCalendarIsoDate(iso: string): Date | null {
+  const dateOnly = normalizeIsoDateOnly(iso);
+  if (dateOnly) {
+    const [y, m, d] = dateOnly.split('-').map(Number);
+    return new Date(y!, m! - 1, d!);
+  }
+  const parsed = new Date(iso);
+  return Number.isNaN(parsed.getTime()) ? null : parsed;
+}
+
+function toLocalCalendarDateIso(d: Date): string {
+  const y = String(d.getFullYear()).padStart(4, '0');
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+export type WorkflowMilestoneKey =
+  | 'submitted'
+  | 'feePaid'
+  | 'feeExempt'
+  | 'feePending'
+  | 'review'
+  | 'infoRequired'
+  | 'resubmitted'
+  | 'rejected'
+  | 'approved'
+  | 'ready'
+  | 'collected';
+
+export interface WorkflowTimelineMilestone {
+  id: string;
+  key: WorkflowMilestoneKey;
+  state: 'completed' | 'current' | 'warning' | 'pending';
+  /** Present ONLY for genuinely occurred/active events; always undefined for pending/future steps */
+  dateIso?: string;
+  note?: string;
+}
+
+const SEEDED_REFERENCE_CEILING_MS = Date.parse('2026-12-29T23:59:59.999Z');
+
+function extractCalendarDateIso(rawIso: string): string | null {
+  const direct = normalizeIsoDateOnly(rawIso);
+  if (direct) return direct;
+  const parsed = new Date(rawIso);
+  if (Number.isNaN(parsed.getTime())) return null;
+  return toLocalCalendarDateIso(parsed);
+}
+
+/**
+ * Build a strictly chronological, non-fabricated application timeline directly from
+ * a DemoWorkflowRecord and its actual workflow history entries.
+ *
+ * Guaranteed invariants:
+ * - No event date precedes record.submittedDateIso.
+ * - No completed event carries a future timestamp beyond current time.
+ * - Pending/future steps never display fabricated completion dates.
+ * - Approval never completes before verification; certificate-ready never completes before approval.
+ * - Genuine infoRequired / resubmitted / rejected branches are preserved in order.
+ */
+export function buildWorkflowTimelineMilestones(
+  record: DemoWorkflowRecord,
+  allHistory: readonly DemoActivityEntry[],
+  nowMs: number = Date.now(),
+): WorkflowTimelineMilestone[] {
+  const subDate = normalizeIsoDateOnly(record.submittedDateIso) ?? record.submittedDateIso;
+  const ceilingMs = Math.max(nowMs, SEEDED_REFERENCE_CEILING_MS);
+
+  const isEventAllowed = (rawIso?: string, minCalendarIso: string = subDate): string | undefined => {
+    if (!rawIso) return undefined;
+    const calIso = extractCalendarDateIso(rawIso);
+    if (!calIso || calIso < minCalendarIso) return undefined;
+    const ms = normalizeIsoDateOnly(rawIso)
+      ? Date.parse(`${calIso}T00:00:00.000Z`)
+      : Date.parse(rawIso);
+    if (Number.isNaN(ms) || ms > ceilingMs) return undefined;
+    return rawIso;
+  };
+
+  // Record-scoped history ordered oldest-first, rejecting any event earlier than submission
+  const recordHistoryAsc = allHistory
+    .filter((entry) => normalizeApplicationId(entry.applicationId) === normalizeApplicationId(record.id))
+    .map((entry, idx) => ({ entry, idx, ts: Date.parse(entry.timestampIso) }))
+    .filter((item) => !Number.isNaN(item.ts) && Boolean(isEventAllowed(item.entry.timestampIso, subDate)))
+    .sort((a, b) => (a.ts !== b.ts ? a.ts - b.ts : a.idx - b.idx))
+    .map((item) => item.entry);
+
+  const findFirst = (actions: readonly WorkflowActionType[]) =>
+    recordHistoryAsc.find((e) => actions.includes(e.action));
+  const findLast = (actions: readonly WorkflowActionType[]) => {
+    for (let i = recordHistoryAsc.length - 1; i >= 0; i--) {
+      if (actions.includes(recordHistoryAsc[i]!.action)) return recordHistoryAsc[i];
+    }
+    return undefined;
+  };
+
+  const milestones: WorkflowTimelineMilestone[] = [];
+
+  // 1. Submitted (always completed on record's own submittedDateIso)
+  milestones.push({
+    id: 'submitted',
+    key: 'submitted',
+    state: 'completed',
+    dateIso: subDate,
+  });
+
+  // 2. Payment / Fee status (distinct from office verification & approval)
+  if (record.feeBdt === 0) {
+    milestones.push({
+      id: 'fee',
+      key: 'feeExempt',
+      state: 'completed',
+      dateIso: subDate,
+    });
+  } else if (record.feePaid) {
+    const payEntry = findLast(['payFee']);
+    const resolvedFeeDate =
+      isEventAllowed(payEntry?.timestampIso, subDate) ??
+      isEventAllowed(record.feePaidDateIso, subDate) ??
+      subDate;
+    milestones.push({
+      id: 'fee',
+      key: 'feePaid',
+      state: 'completed',
+      dateIso: resolvedFeeDate,
+    });
+  } else {
+    // Unpaid fee: warning state with NO fabricated completion date
+    milestones.push({
+      id: 'fee',
+      key: 'feePending',
+      state: 'warning',
+    });
+  }
+
+  // 3. Office Verification / Review
+  const firstReview = findFirst(['startReview']);
+  const latestReview = findLast(['startReview']);
+  const reviewStartedIso = isEventAllowed(firstReview?.timestampIso, subDate);
+  const latestReviewIso = isEventAllowed(latestReview?.timestampIso, subDate);
+
+  const isVerificationComplete =
+    record.status === 'approved' ||
+    record.status === 'certificateReady' ||
+    record.status === 'collected';
+
+  let reviewFloorIso = subDate;
+  if (isVerificationComplete) {
+    const dateIso = reviewStartedIso;
+    if (dateIso) reviewFloorIso = extractCalendarDateIso(dateIso) ?? subDate;
+    milestones.push({
+      id: 'review',
+      key: 'review',
+      state: 'completed',
+      dateIso,
+    });
+  } else if (record.status === 'underReview') {
+    const dateIso = latestReviewIso ?? reviewStartedIso;
+    if (dateIso) reviewFloorIso = extractCalendarDateIso(dateIso) ?? subDate;
+    milestones.push({
+      id: 'review',
+      key: 'review',
+      state: 'current',
+      dateIso,
+    });
+  } else if (
+    record.status === 'infoRequired' ||
+    record.status === 'resubmitted' ||
+    record.status === 'rejected'
+  ) {
+    const dateIso = reviewStartedIso;
+    if (dateIso) reviewFloorIso = extractCalendarDateIso(dateIso) ?? subDate;
+    milestones.push({
+      id: 'review',
+      key: 'review',
+      state: 'completed',
+      dateIso,
+    });
+  } else {
+    // Submitted only: NOT yet reviewed — never mark completed or attach a fake date
+    milestones.push({
+      id: 'review',
+      key: 'review',
+      state: record.feePaid || record.feeBdt === 0 ? 'current' : 'pending',
+    });
+  }
+
+  // 4. Legitimate Chronological Branches (Additional Info / Return, Resubmission, Rejection)
+  const branchEntries = recordHistoryAsc.filter((e) =>
+    ['requestInfo', 'returnForFix', 'citizenResubmit', 'reject'].includes(e.action),
+  );
+  let branchFloorIso = reviewFloorIso;
+  branchEntries.forEach((entry, idx) => {
+    const isLatest = idx === branchEntries.length - 1;
+    const validIso = isEventAllowed(entry.timestampIso, branchFloorIso);
+    if (validIso) {
+      branchFloorIso = extractCalendarDateIso(validIso) ?? branchFloorIso;
+    }
+    if (entry.action === 'requestInfo' || entry.action === 'returnForFix') {
+      milestones.push({
+        id: `branch-info-${entry.id}`,
+        key: 'infoRequired',
+        state: record.status === 'infoRequired' && isLatest ? 'warning' : 'completed',
+        dateIso: validIso,
+        note: entry.reason ?? (record.status === 'infoRequired' ? record.returnReason : undefined),
+      });
+    } else if (entry.action === 'citizenResubmit') {
+      milestones.push({
+        id: `branch-resubmit-${entry.id}`,
+        key: 'resubmitted',
+        state: record.status === 'resubmitted' && isLatest ? 'current' : 'completed',
+        dateIso: validIso,
+        note: entry.reason ?? record.citizenNote,
+      });
+    } else if (entry.action === 'reject') {
+      milestones.push({
+        id: `branch-reject-${entry.id}`,
+        key: 'rejected',
+        state: 'warning',
+        dateIso: validIso,
+        note: entry.reason ?? record.returnReason,
+      });
+    }
+  });
+
+  // Fallback if record is rejected/infoRequired/resubmitted without a matching history entry
+  if (
+    record.status === 'rejected' &&
+    !branchEntries.some((e) => e.action === 'reject')
+  ) {
+    milestones.push({
+      id: 'branch-reject-current',
+      key: 'rejected',
+      state: 'warning',
+      note: record.returnReason,
+    });
+  }
+
+  // Terminal rejection: do not show pending approval/certificate-ready milestones
+  if (record.status === 'rejected') {
+    return milestones;
+  }
+
+  // 5. Registrar Approval (only completed after verification & approval event)
+  const approveEntry = findLast(['approve']);
+  const approvedIso = isEventAllowed(approveEntry?.timestampIso, branchFloorIso);
+  let approvalFloorIso = branchFloorIso;
+  if (isVerificationComplete) {
+    if (approvedIso) approvalFloorIso = extractCalendarDateIso(approvedIso) ?? approvalFloorIso;
+    milestones.push({
+      id: 'approved',
+      key: 'approved',
+      state: 'completed',
+      dateIso: approvedIso,
+    });
+  } else {
+    milestones.push({
+      id: 'approved',
+      key: 'approved',
+      state: 'pending',
+    });
+  }
+
+  // 6. Certificate Ready (only completed after approval)
+  const readyEntry = findLast(['markReady']);
+  const readyIso = isEventAllowed(readyEntry?.timestampIso, approvalFloorIso);
+  let readyFloorIso = approvalFloorIso;
+  if (record.status === 'certificateReady' || record.status === 'collected') {
+    if (readyIso) readyFloorIso = extractCalendarDateIso(readyIso) ?? readyFloorIso;
+    milestones.push({
+      id: 'ready',
+      key: 'ready',
+      state: 'completed',
+      dateIso: readyIso,
+    });
+  } else if (record.status === 'approved') {
+    milestones.push({
+      id: 'ready',
+      key: 'ready',
+      state: 'current',
+    });
+  } else {
+    milestones.push({
+      id: 'ready',
+      key: 'ready',
+      state: 'pending',
+    });
+  }
+
+  // 7. Certificate Collected (only when marked collected)
+  if (record.status === 'collected') {
+    const collectedEntry = findLast(['markCollected']);
+    const collectedIso = isEventAllowed(collectedEntry?.timestampIso, readyFloorIso);
+    milestones.push({
+      id: 'collected',
+      key: 'collected',
+      state: 'completed',
+      dateIso: collectedIso,
+    });
+  }
+
+  return milestones;
+}
+
 function isDeathCorrectionRecord(record: DemoWorkflowRecord): boolean {
   const idUpper = record.id.toUpperCase();
   return (
@@ -688,7 +1068,7 @@ export function getActivityForApplication(id: string): DemoActivityEntry[] {
  */
 export function applyRegistrarAction(args: {
   applicationId: string;
-  action: Exclude<WorkflowActionType, 'citizenResubmit' | 'citizenSubmit'>;
+  action: Exclude<WorkflowActionType, 'citizenResubmit' | 'citizenSubmit' | 'payFee'>;
   reason?: string;
 }): { ok: boolean; error?: 'notFound' | 'invalidTransition' | 'reasonRequired' } {
   const records = readWorkflowRecords();
@@ -713,7 +1093,15 @@ export function applyRegistrarAction(args: {
   const updated: DemoWorkflowRecord = {
     ...current,
     status: target,
-    returnReason: requiresReason ? cleanReason : target === 'approved' || target === 'certificateReady' ? undefined : current.returnReason,
+    sampleDocuments:
+      target === 'approved' || target === 'certificateReady' || target === 'collected'
+        ? current.sampleDocuments.map((doc) => ({ ...doc, verified: true }))
+        : current.sampleDocuments,
+    returnReason: requiresReason
+      ? cleanReason
+      : target === 'approved' || target === 'certificateReady'
+        ? undefined
+        : current.returnReason,
   };
 
   const nextRecords = [...records];
@@ -733,6 +1121,49 @@ export function applyRegistrarAction(args: {
 
   writeWorkflowState(nextRecords, [entry, ...currentHistory]);
   return { ok: true };
+}
+
+/**
+ * Mark a fictional application's demo fee as paid across all synchronized views
+ * (/track, /dashboard, /registrar, /print), respecting Shared Device privacy mode.
+ */
+export function markWorkflowFeePaid(applicationId: string): boolean {
+  const normId = normalizeApplicationId(applicationId);
+  if (!normId) return false;
+  const records = readWorkflowRecords();
+  const idx = records.findIndex((r) => normalizeApplicationId(r.id) === normId);
+  if (idx === -1) return false;
+
+  const current = records[idx]!;
+  if (current.feePaid) return true;
+
+  const currentHistory = readWorkflowHistory();
+  const tsIso = createNextActivityTimestampIso(currentHistory);
+  const subDate = normalizeIsoDateOnly(current.submittedDateIso) ?? current.submittedDateIso;
+  const paidCalDate = extractCalendarDateIso(tsIso) ?? subDate;
+  const feePaidDateIso = paidCalDate >= subDate ? paidCalDate : subDate;
+
+  const updated: DemoWorkflowRecord = {
+    ...current,
+    feePaid: true,
+    feePaidDateIso,
+  };
+
+  const nextRecords = [...records];
+  nextRecords[idx] = updated;
+
+  const entry: DemoActivityEntry = {
+    id: `act-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    applicationId: current.id,
+    action: 'payFee',
+    actorRole: 'citizen',
+    timestampIso: tsIso,
+    fromStatus: current.status,
+    toStatus: current.status,
+  };
+
+  writeWorkflowState(nextRecords, [entry, ...currentHistory]);
+  return true;
 }
 
 /**
@@ -826,6 +1257,7 @@ export function upsertSanitizedWorkflowRecord(input: {
     status: 'submitted',
     feeBdt: input.feeBdt,
     feePaid: input.feePaid,
+    ...(input.feePaid && input.feeBdt > 0 ? { feePaidDateIso: input.submittedDateIso } : {}),
     summaryBn: 'অনলাইনে দাখিলকৃত নমুনা আবেদন — কার্যালয়ের প্রাথমিক যাচাই অপেক্ষমাণ।',
     summaryEn: 'Sample online application submitted — awaiting initial office review.',
     registrationMetaBn: 'ডেমো সাবমিশন · কোনো প্রকৃত ব্যক্তিগত দলিল সংরক্ষিত নয়',

@@ -13,6 +13,7 @@ import { RadioGroup } from '@/components/ui/radio';
 import { StatusChip } from '@/components/ui/status-chip';
 import type { Locale } from '@/i18n/config';
 import { saveDemoPayment } from '@/lib/demo-submissions';
+import { markWorkflowFeePaid } from '@/lib/demo-workflow-store';
 import { peekPayHandoff } from '@/lib/ephemeral-handoff';
 import { formatDigits, formatFeeBDT } from '@/lib/format';
 
@@ -53,6 +54,7 @@ export function MockPaymentView() {
       paidAt: new Date().toISOString(),
       method: feeBdt === 0 ? 'free' : method,
     });
+    markWorkflowFeePaid(appId);
     setReceiptId(generatedReceipt);
   };
 

@@ -61,9 +61,12 @@ import {
   useDemoSession,
   type DemoApplicationItem,
 } from '@/lib/demo-auth';
-import { resubmitReturnedDemoApplication } from '@/lib/demo-workflow-store';
+import {
+  parseCalendarIsoDate,
+  resubmitReturnedDemoApplication,
+} from '@/lib/demo-workflow-store';
 import { setPayHandoff, setPrintHandoff } from '@/lib/ephemeral-handoff';
-import { formatDate, formatDigits, formatNumber } from '@/lib/format';
+import { formatDate, formatDigits, formatFeeBDT, formatNumber } from '@/lib/format';
 
 export function MyApplicationsDashboard() {
   const session = useDemoSession();
@@ -139,6 +142,11 @@ function CitizenDashboardView() {
     const next = !offlineOn;
     setOfflineOn(next);
     setOfflinePreviewMode(next);
+  };
+
+  const formatSubmittedIso = (iso: string) => {
+    const d = parseCalendarIsoDate(iso);
+    return d ? formatDate(d, locale) : formatDigits(iso, locale);
   };
 
   const approvedCount = applications.filter((a) => a.status === 'approved').length;
@@ -457,26 +465,48 @@ function CitizenDashboardView() {
                         <p className="text-text-primary font-semibold">
                           {locale === 'bn' ? app.applicantNameBn : app.applicantNameEn}
                         </p>
-                        <p className="text-text-secondary text-xs">{tPrint(app.kind)}</p>
+                        <p className="text-text-secondary text-xs">
+                          {tPrint(app.kind)} · {formatSubmittedIso(app.submittedDateIso)}
+                        </p>
                       </TableCell>
                       <TableCell className="text-text-secondary text-sm">
                         {locale === 'bn' ? app.officeBn : app.officeEn}
                       </TableCell>
                       <TableCell>
-                        <StatusChip
-                          variant={app.status}
-                          label={
-                            app.lifecycleStatus
-                              ? tReg(`statuses.${app.lifecycleStatus}`)
-                              : undefined
-                          }
-                          className="text-xs"
-                        />
-                        {app.lifecycleStatus === 'infoRequired' && app.returnReason ? (
-                          <p className="text-warning mt-1 max-w-[240px] text-[11px] leading-snug font-medium">
-                            {app.returnReason}
+                        <div className="space-y-1">
+                          <StatusChip
+                            variant={app.status}
+                            label={
+                              app.lifecycleStatus
+                                ? tReg(`statuses.${app.lifecycleStatus}`)
+                                : undefined
+                            }
+                            className="text-xs"
+                          />
+                          <p
+                            className={cn(
+                              'text-[11px] font-semibold',
+                              !app.feePaid && app.feeBdt > 0
+                                ? 'text-warning'
+                                : 'text-text-secondary',
+                            )}
+                          >
+                            {app.feeBdt === 0
+                              ? t('paymentFree')
+                              : app.feePaid
+                                ? t('paymentPaid', {
+                                    amount: formatFeeBDT(app.feeBdt, locale, tCommon('free')),
+                                  })
+                                : t('paymentPending', {
+                                    amount: formatFeeBDT(app.feeBdt, locale, tCommon('free')),
+                                  })}
                           </p>
-                        ) : null}
+                          {app.lifecycleStatus === 'infoRequired' && app.returnReason ? (
+                            <p className="text-warning max-w-[240px] text-[11px] leading-snug font-medium">
+                              {app.returnReason}
+                            </p>
+                          ) : null}
+                        </div>
                       </TableCell>
                       <TableCell>
                         <div className="flex flex-wrap gap-2">

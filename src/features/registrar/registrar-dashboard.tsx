@@ -71,6 +71,7 @@ import {
   DEMO_OFFICE_INFO,
   isActionAllowedForRecord,
   mapLifecycleToStatusChip,
+  parseCalendarIsoDate,
   resetWorkflowDemoData,
   sortActivityEntriesDesc,
   useWorkflowHistory,
@@ -94,7 +95,7 @@ type NavSection =
 
 type RegistrarActionKey = Exclude<
   WorkflowActionType,
-  'citizenResubmit' | 'citizenSubmit' | 'markCollected'
+  'citizenResubmit' | 'citizenSubmit' | 'markCollected' | 'payFee'
 >;
 
 export function RegistrarDashboard() {
@@ -269,8 +270,8 @@ export function RegistrarDashboard() {
   };
 
   const formatIsoShort = (iso: string) => {
-    const d = new Date(iso);
-    return Number.isNaN(d.getTime()) ? formatDigits(iso, locale) : formatDate(d, locale);
+    const d = parseCalendarIsoDate(iso);
+    return d ? formatDate(d, locale) : formatDigits(iso, locale);
   };
 
   const formatTimestamp = (iso: string) => {

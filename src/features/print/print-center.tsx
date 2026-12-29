@@ -19,6 +19,11 @@ import {
   useDemoApplications,
   type DemoApplicationItem,
 } from '@/lib/demo-auth';
+import {
+  DEMO_OFFICE_INFO,
+  normalizeApplicationId,
+  parseCalendarIsoDate,
+} from '@/lib/demo-workflow-store';
 import { peekPrintHandoff } from '@/lib/ephemeral-handoff';
 import { formatDate, formatDigits, formatFeeBDT } from '@/lib/format';
 
@@ -26,6 +31,7 @@ export function PrintCenter() {
   const searchParams = useSearchParams();
   const locale = useLocale() as Locale;
   const t = useTranslations('printCenter');
+  const tReg = useTranslations('registrar');
   const tCommon = useTranslations('common');
   const tNav = useTranslations('nav');
   const tConfirm = useTranslations('wizard.confirmation');
@@ -81,8 +87,8 @@ export function PrintCenter() {
       return;
     }
     setErrors({});
-    const cleanId = appId.trim().toUpperCase();
-    const matched = allApps.find((a) => a.id.toUpperCase() === cleanId);
+    const cleanId = normalizeApplicationId(appId);
+    const matched = allApps.find((a) => normalizeApplicationId(a.id) === cleanId);
     setManualPreview(
       matched ?? {
         id: cleanId,
@@ -91,9 +97,10 @@ export function PrintCenter() {
         applicantNameEn: 'Ayan Rahman (Sample)',
         submittedDateIso: new Date().toISOString().slice(0, 10),
         dobIso: dateIso,
-        officeBn: 'ঢাকা উত্তর সিটি কর্পোরেশন, অঞ্চল-২',
-        officeEn: 'Dhaka North City Corporation, Zone-2',
+        officeBn: DEMO_OFFICE_INFO.nameBn,
+        officeEn: DEMO_OFFICE_INFO.nameEn,
         status: 'inReview',
+        lifecycleStatus: 'underReview',
         feeBdt: appType === 'correction' ? 100 : appType === 'reprint' ? 50 : 25,
         feePaid: true,
       },
@@ -106,7 +113,7 @@ export function PrintCenter() {
   }));
 
   const formatIso = (iso: string) => {
-    const d = parseIsoDate(iso);
+    const d = parseCalendarIsoDate(iso);
     return d ? formatDate(d, locale) : formatDigits(iso, locale);
   };
 
@@ -255,7 +262,14 @@ export function PrintCenter() {
                     <p className="text-xs text-[#F3DFA2]">{tConfirm('printWatermark')}</p>
                   </div>
                 </div>
-                <StatusChip variant={previewApp.status} />
+                <StatusChip
+                  variant={previewApp.status}
+                  label={
+                    previewApp.lifecycleStatus
+                      ? tReg(`statuses.${previewApp.lifecycleStatus}`)
+                      : undefined
+                  }
+                />
               </div>
             </div>
 
