@@ -33,12 +33,18 @@ import {
   type AlternativeDocumentRequirement,
   type SingleDocumentRequirement,
 } from '@/lib/registration-rules';
+import type {
+  BirthAssistantConfirmedMap,
+  BirthAssistantField,
+  BirthAssistantInvalidationReason,
+  BirthAssistantMode,
+  BirthAssistantValues,
+} from '@/lib/registration-assistant';
 import {
   type AgeGroup,
   type ApplicantRelation,
   type BirthPlace,
   type EligibilityPlan,
-  type EligibilitySelection,
   type RegistrationLocation,
 } from './eligibility-data';
 
@@ -71,8 +77,9 @@ const LOCATION_OPTIONS: readonly {
 const QUESTION_STEP_KEYS = ['stepAge', 'stepPlace', 'stepRelation', 'stepLocation'] as const;
 
 export interface BirthAssistantQuestionsProps {
-  selection: EligibilitySelection;
-  onPatchSelection: (patch: Partial<EligibilitySelection>) => void;
+  confirmed: BirthAssistantConfirmedMap;
+  invalidations: readonly BirthAssistantInvalidationReason[];
+  onSelectField: <K extends BirthAssistantField>(field: K, value: BirthAssistantValues[K]) => void;
   onResetAll: () => void;
   mobileStep: number;
   onMobileStepChange: (step: number) => void;
@@ -81,25 +88,40 @@ export interface BirthAssistantQuestionsProps {
 /**
  * Interactive 4-Question Radio-Card Panel (Desktop: all 4 questions side-by-side with Summary;
  * Mobile: compact progressive disclosure 1 question at a time with tappable answer pills).
+ * Only explicitly confirmed fields render as selected — unconfirmed answers stay unselected!
  */
 export function BirthAssistantQuestions({
-  selection,
-  onPatchSelection,
+  confirmed,
+  invalidations,
+  onSelectField,
   onResetAll,
   mobileStep,
   onMobileStepChange,
 }: BirthAssistantQuestionsProps) {
   const locale = useLocale() as Locale;
   const t = useTranslations('birthService.guide');
+  const tSummary = useTranslations('birthService.summary');
   const tCommon = useTranslations('common');
 
   const relationOptions = React.useMemo(
-    () => getAvailableBirthApplicantRelations(selection.ageGroup),
-    [selection.ageGroup],
+    () =>
+      confirmed.ageGroup
+        ? getAvailableBirthApplicantRelations(confirmed.ageGroup)
+        : [
+            { value: 'parent' as const, allowed: true },
+            { value: 'guardian' as const, allowed: true },
+            { value: 'self' as const, allowed: true },
+          ],
+    [confirmed.ageGroup],
   );
 
   const sampleWord = t('sampleWord');
-  const officeScope = selection.location === 'mission' ? 'mission' : 'domestic';
+  const confirmedOfficeScope =
+    confirmed.registrationOffice === 'mission'
+      ? 'mission'
+      : confirmed.registrationOffice
+        ? 'domestic'
+        : null;
 
   const renderAgeQuestion = () => (
     <fieldset className="space-y-2">
@@ -115,21 +137,30 @@ export function BirthAssistantQuestions({
         className="grid grid-cols-1 gap-2 min-[360px]:grid-cols-2 [html[data-large-text=true]_&]:grid-cols-1"
       >
         {AGE_OPTIONS.map((value) => {
-          const active = selection.ageGroup === value;
-          const tierFee = resolveRegistrationFee(getBirthFeeTierForAge(value), officeScope);
-          const badgeFee = formatResolvedFee(
-            tierFee,
-            locale,
-            tCommon('free'),
-            tierFee.isSampleFee ? sampleWord : undefined,
-          );
+          const active = confirmed.ageGroup === value;
+          const feeTier = getBirthFeeTierForAge(value);
+          // Show exact verified free badge for 0–45d always; show fee badge for post-45d only when office scope is established
+          const tierFee =
+            feeTier === '0to45'
+              ? resolveRegistrationFee('0to45', 'domestic')
+              : confirmedOfficeScope
+                ? resolveRegistrationFee(feeTier, confirmedOfficeScope)
+                : null;
+          const badgeFee = tierFee
+            ? formatResolvedFee(
+                tierFee,
+                locale,
+                tCommon('free'),
+                tierFee.isSampleFee ? sampleWord : undefined,
+              )
+            : null;
           return (
             <button
               key={value}
               type="button"
               role="radio"
               aria-checked={active}
-              onClick={() => onPatchSelection({ ageGroup: value })}
+              onClick={() => onSelectField('ageGroup', value)}
               className={cn(
                 'flex min-h-[50px] min-w-0 cursor-pointer items-center justify-between gap-2 rounded-[var(--radius-md)] border-[1.5px] px-3 py-1.5 text-left break-words transition-colors duration-150',
                 active
@@ -139,16 +170,18 @@ export function BirthAssistantQuestions({
             >
               <span className="min-w-0">
                 <span className="block text-sm leading-snug font-bold">{t(`age.${value}`)}</span>
-                <span
-                  className={cn(
-                    'block text-xs font-medium',
-                    active
-                      ? 'text-text-secondary [html[data-contrast=high]_&]:text-[#080D0B]/90'
-                      : 'text-text-secondary',
-                  )}
-                >
-                  {badgeFee}
-                </span>
+                {badgeFee ? (
+                  <span
+                    className={cn(
+                      'block text-xs font-medium',
+                      active
+                        ? 'text-text-secondary [html[data-contrast=high]_&]:text-[#080D0B]/90'
+                        : 'text-text-secondary',
+                    )}
+                  >
+                    {badgeFee}
+                  </span>
+                ) : null}
               </span>
               <span
                 aria-hidden="true"
@@ -182,14 +215,14 @@ export function BirthAssistantQuestions({
         className="grid grid-cols-1 gap-2 sm:grid-cols-3 [html[data-large-text=true]_&]:grid-cols-1"
       >
         {PLACE_OPTIONS.map(({ value, icon: Icon }) => {
-          const active = selection.birthPlace === value;
+          const active = confirmed.birthLocation === value;
           return (
             <button
               key={value}
               type="button"
               role="radio"
               aria-checked={active}
-              onClick={() => onPatchSelection({ birthPlace: value })}
+              onClick={() => onSelectField('birthLocation', value)}
               className={cn(
                 'flex min-h-[46px] min-w-0 cursor-pointer items-center justify-between gap-2 rounded-[var(--radius-md)] border-[1.5px] px-3 py-1.5 text-left text-sm leading-snug font-semibold transition-colors duration-150',
                 active
@@ -227,6 +260,14 @@ export function BirthAssistantQuestions({
         </span>
         <span>{t('qRelation')}</span>
       </legend>
+      {invalidations.includes('selfInvalidatedForMinor') ? (
+        <p
+          role="status"
+          className="border-warning-border bg-warning-bg text-warning rounded-[8px] border px-2.5 py-1.5 text-xs font-semibold"
+        >
+          {tSummary('invalidationSelfMinor')}
+        </p>
+      ) : null}
       <div
         role="radiogroup"
         aria-label={t('qRelation')}
@@ -234,7 +275,7 @@ export function BirthAssistantQuestions({
       >
         {relationOptions.map(({ value, allowed, unavailableReasonKey }) => {
           const Icon = RELATION_ICONS[value];
-          const active = selection.relation === value;
+          const active = confirmed.applicantRelationship === value;
           return (
             <button
               key={value}
@@ -242,7 +283,7 @@ export function BirthAssistantQuestions({
               role="radio"
               aria-checked={active}
               disabled={!allowed}
-              onClick={() => onPatchSelection({ relation: value })}
+              onClick={() => onSelectField('applicantRelationship', value)}
               className={cn(
                 'flex min-h-[48px] min-w-0 items-center justify-between gap-2 rounded-[var(--radius-md)] border-[1.5px] px-3 py-1.5 text-left text-sm leading-snug font-semibold transition-colors duration-150',
                 !allowed
@@ -292,14 +333,22 @@ export function BirthAssistantQuestions({
         <span>{t('qLocation')}</span>
       </legend>
       <p className="text-text-secondary text-xs leading-relaxed">{t('locationDistinctionNote')}</p>
+      {invalidations.includes('birthplaceOfficeInvalidForAbroad') ? (
+        <p
+          role="status"
+          className="border-warning-border bg-warning-bg text-warning rounded-[8px] border px-2.5 py-1.5 text-xs font-semibold"
+        >
+          {tSummary('invalidationBirthplaceAbroad')}
+        </p>
+      ) : null}
       <div
         role="radiogroup"
         aria-label={t('qLocation')}
         className="grid grid-cols-1 gap-2 sm:grid-cols-3 [html[data-large-text=true]_&]:grid-cols-1"
       >
         {LOCATION_OPTIONS.map(({ value, icon: Icon }) => {
-          const unavailable = selection.birthPlace === 'abroad' && value === 'birthplace';
-          const active = selection.location === value;
+          const unavailable = confirmed.birthLocation === 'abroad' && value === 'birthplace';
+          const active = confirmed.registrationOffice === value;
           return (
             <button
               key={value}
@@ -307,7 +356,7 @@ export function BirthAssistantQuestions({
               role="radio"
               aria-checked={active}
               disabled={unavailable}
-              onClick={() => onPatchSelection({ location: value })}
+              onClick={() => onSelectField('registrationOffice', value)}
               className={cn(
                 'flex min-h-[48px] min-w-0 items-center justify-between gap-2 rounded-[var(--radius-md)] border-[1.5px] px-3 py-1.5 text-left text-sm leading-snug font-semibold transition-colors duration-150',
                 unavailable
@@ -349,10 +398,14 @@ export function BirthAssistantQuestions({
   );
 
   const mobileAnswerValues = [
-    t(`age.${selection.ageGroup}`),
-    t(`place.${selection.birthPlace}`),
-    t(`relation.${selection.relation}`),
-    t(`location.${selection.location}`),
+    confirmed.ageGroup ? t(`age.${confirmed.ageGroup}`) : tSummary('notSelectedYet'),
+    confirmed.birthLocation ? t(`place.${confirmed.birthLocation}`) : tSummary('notSelectedYet'),
+    confirmed.applicantRelationship
+      ? t(`relation.${confirmed.applicantRelationship}`)
+      : tSummary('notSelectedYet'),
+    confirmed.registrationOffice
+      ? t(`location.${confirmed.registrationOffice}`)
+      : tSummary('notSelectedYet'),
   ];
 
   return (
@@ -473,6 +526,8 @@ export function BirthAssistantQuestions({
 }
 
 export interface BirthDocumentChecklistProps {
+  mode: BirthAssistantMode;
+  remainingCount: number;
   plan: EligibilityPlan;
   checkedIds: readonly string[];
   onToggleDoc: (id: string) => void;
@@ -484,6 +539,8 @@ export interface BirthDocumentChecklistProps {
  * so desktop has ZERO empty right-side void and mobile has ZERO duplicated fee/action blocks!).
  */
 export function BirthDocumentChecklist({
+  mode,
+  remainingCount,
   plan,
   checkedIds,
   onToggleDoc,
@@ -491,6 +548,7 @@ export function BirthDocumentChecklist({
 }: BirthDocumentChecklistProps) {
   const locale = useLocale() as Locale;
   const t = useTranslations('birthService.guide');
+  const tSummary = useTranslations('birthService.summary');
 
   const readiness = React.useMemo(
     () =>
@@ -595,6 +653,23 @@ export function BirthDocumentChecklist({
           ) : null}
         </div>
       </div>
+
+      {/* Context Banner when showing Initial Example or Partial Confirmed List */}
+      {mode !== 'complete' ? (
+        <div
+          role="status"
+          className="border-warning-border bg-warning-bg/75 text-text-primary mt-3 flex items-start gap-2 rounded-[10px] border px-3 py-2 text-xs leading-relaxed font-medium"
+        >
+          <Info className="text-warning mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>
+            {mode === 'initial'
+              ? tSummary('checklistExampleNotice')
+              : tSummary('checklistPartialNotice', {
+                  remaining: formatNumber(remainingCount, locale),
+                })}
+          </span>
+        </div>
+      ) : null}
 
       {/* Balanced Full-Width 2-Column Checklist Grid on Desktop (7 cols Mandatory + 5 cols Supporting, Guidance & Readiness) */}
       <div className="mt-4 grid items-start gap-4 lg:grid-cols-12 lg:gap-5">

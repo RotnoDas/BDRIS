@@ -50,7 +50,11 @@ import {
   formatResolvedFee,
   resolveRegistrationFee,
 } from '@/lib/registration-rules';
-import { computeAgeBracket, computeSampleFeeBdt, isValidBdMobile } from '@/lib/validation';
+import {
+  resolveDeathWizardFeeGuidance,
+  type DeathApplyHandoffContext,
+} from '@/lib/registration-assistant';
+import { isValidBdMobile } from '@/lib/validation';
 import { validateAddressObject } from '@/features/birth-wizard/birth-schema';
 import {
   deathStep1Schema,
@@ -67,20 +71,50 @@ const DEATH_DRAFT_KEY = 'bdris.draft.death.v1';
 const DEMO_DEATH_APP_ID = 'BDRIS-2026-DR-20841';
 const DEMO_OTP = '123456';
 
-export function DeathWizard() {
+export function DeathWizard({
+  incomingContext = {},
+}: {
+  incomingContext?: DeathApplyHandoffContext;
+} = {}) {
   const locale = useLocale() as Locale;
   const t = useTranslations('deathWizard');
   const tBirth = useTranslations('birthWizard');
   const tWiz = useTranslations('wizard');
   const tFee = useTranslations('feeFinder');
+  const tBirthSvc = useTranslations('birthService.guide');
   const tCommon = useTranslations('common');
   const tNav = useTranslations('nav');
   const { toast } = useToast();
 
+  const [activePreliminaryContext, setActivePreliminaryContext] =
+    React.useState<DeathApplyHandoffContext>(() => ({ ...incomingContext }));
   const [otpSent, setOtpSent] = React.useState(false);
   const [otpError, setOtpError] = React.useState<string | undefined>();
   const [mobileSummaryOpen, setMobileSummaryOpen] = React.useState(false);
   const isPaidDemo = useIsDemoPaid(DEMO_DEATH_APP_ID);
+
+  const incomingPatch = React.useMemo<Partial<DeathFormData>>(() => {
+    const patch: Partial<DeathFormData> = {};
+    if (incomingContext.officeType) {
+      patch.officeType = incomingContext.officeType;
+    }
+    return patch;
+  }, [incomingContext]);
+
+  const incomingContextSummary = React.useMemo(() => {
+    const parts: string[] = [];
+    if (incomingContext.delay) {
+      parts.push(tFee(`preview.periods.${incomingContext.delay}`));
+    }
+    if (incomingContext.officeType) {
+      parts.push(tBirthSvc(`location.${incomingContext.officeType}`));
+    }
+    return parts.join(' · ') || undefined;
+  }, [incomingContext, tFee, tBirthSvc]);
+
+  const clearPreliminaryContext = React.useCallback(() => {
+    setActivePreliminaryContext({});
+  }, []);
 
   const translateErr = React.useCallback((code: string) => tWiz(`validation.${code}`), [tWiz]);
 
@@ -193,13 +227,19 @@ export function DeathWizard() {
   const wizard = useWizard<DeathFormData>({
     storageKey: DEATH_DRAFT_KEY,
     initialData: INITIAL_DEATH_DATA,
+    incomingPatch,
+    incomingContextSummary,
+    onDiscardIncomingContext: clearPreliminaryContext,
     steps,
     onSubmitFinal: (submittedData) => {
       const mission = OVERSEAS_MISSIONS.find((m) => m.id === submittedData.missionCountry);
       const geoBn = resolveGeoLabel(submittedData.deathPlaceAddress, 'bn');
       const geoEn = resolveGeoLabel(submittedData.deathPlaceAddress, 'en');
-      const bracket = computeAgeBracket(submittedData.dateOfDeath);
-      const fee = computeSampleFeeBdt(bracket, submittedData.officeType === 'mission');
+      const finalFeeRule = resolveRegistrationFee(
+        computeFeeTierFromIsoDate(submittedData.dateOfDeath),
+        submittedData.officeType === 'mission' ? 'mission' : 'domestic',
+      );
+      const fee = finalFeeRule.amount;
       recordDemoApplication({
         id: DEMO_DEATH_APP_ID,
         kind: 'death',
@@ -227,13 +267,21 @@ export function DeathWizard() {
   const { data, errors, updateData, clearFieldError } = wizard;
 
   const isMission = data.officeType === 'mission';
-  const delayBracket = computeAgeBracket(data.dateOfDeath);
-  const resolvedFeeRule = resolveRegistrationFee(
-    computeFeeTierFromIsoDate(data.dateOfDeath),
-    isMission ? 'mission' : 'domestic',
-  );
-  const feeBdt = resolvedFeeRule.amount;
-  const feeDisplay = formatResolvedFee(resolvedFeeRule, locale, tCommon('free'));
+  const feeGuidance = resolveDeathWizardFeeGuidance({
+    dateOfDeath: data.dateOfDeath,
+    officeType: data.officeType,
+    preliminaryDelay: activePreliminaryContext.delay,
+    preliminaryOfficeType: activePreliminaryContext.officeType,
+  });
+  const feeBdt = feeGuidance.feeRule?.amount ?? 0;
+  const feeDisplay = feeGuidance.feeRule
+    ? formatResolvedFee(
+        feeGuidance.feeRule,
+        locale,
+        tCommon('free'),
+        feeGuidance.feeRule.isSampleFee ? tCommon('demoBadge') : undefined,
+      )
+    : '';
 
   const missionOptions = React.useMemo(
     () =>
@@ -416,7 +464,18 @@ export function DeathWizard() {
     ? formatDate(parseIsoDate(data.deceasedDob)!, locale)
     : formatDigits(data.deceasedDob, locale);
 
-  const bracketKey = isMission ? 'abroad' : delayBracket;
+  const deathOfficeLabel =
+    data.officeType === 'birthplace'
+      ? tBirth('fields.officeBirthplace')
+      : data.officeType === 'permanent'
+        ? tBirth('fields.officePermanent')
+        : data.officeType === 'mission'
+          ? tBirth('fields.officeMission')
+          : tBirth('sidebar.officePending');
+
+  const deathPeriodText = feeGuidance.tier
+    ? tFee(`preview.periods.${feeGuidance.tier}`)
+    : '';
 
   const sidebar = (
     <Card accentTop>
@@ -426,21 +485,54 @@ export function DeathWizard() {
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4 text-sm">
-        <div className="border-brand-tint-border bg-brand-tint rounded-[var(--radius-sm)] border p-3.5">
-          <p className="text-brand-primary text-xs font-bold tracking-wider uppercase">
-            {tBirth('sidebar.sampleFee')}
-          </p>
-          <p className="text-brand-primary mt-0.5 font-serif text-2xl font-bold tabular-nums [html[data-contrast=high]_&]:text-white">
-            {feeDisplay}
-          </p>
-          <p className="text-text-secondary mt-1 text-xs">{tFee(`brackets.${bracketKey}.tab`)}</p>
+        <div
+          data-fee-guidance-status={feeGuidance.status}
+          className="border-brand-tint-border bg-brand-tint rounded-[var(--radius-sm)] border p-3.5"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-1.5">
+            <p className="text-brand-primary text-xs font-bold tracking-wider uppercase">
+              {tBirth('sidebar.feeTitle')}
+            </p>
+            {feeGuidance.status === 'preliminary' ? (
+              <span className="border-warning-border bg-warning-bg text-warning rounded-full border px-2 py-0.5 text-[10px] font-bold">
+                {tBirth('sidebar.feePreliminaryBadge')}
+              </span>
+            ) : null}
+          </div>
+
+          {feeGuidance.status === 'pending' ? (
+            <p className="text-text-primary mt-1.5 text-xs leading-relaxed font-medium">
+              {tBirth('sidebar.feePendingNote')}
+            </p>
+          ) : (
+            <>
+              <p className="text-brand-primary mt-0.5 font-serif text-2xl font-bold tabular-nums [html[data-contrast=high]_&]:text-white">
+                {feeDisplay}
+              </p>
+              <p className="text-text-secondary mt-1 text-xs">
+                {feeGuidance.status === 'preliminary' ? (
+                  tBirth('sidebar.feePreliminaryDeathNote')
+                ) : (
+                  <>
+                    {tBirth('sidebar.deathPeriodLabel')}: <strong>{deathPeriodText}</strong>
+                  </>
+                )}
+              </p>
+            </>
+          )}
         </div>
 
-        <div className="border-border-subtle flex items-center justify-between gap-2 border-t pt-3">
-          <span className="text-text-secondary">{tBirth('sidebar.docsAttached')}</span>
-          <span className="text-text-primary font-semibold tabular-nums">
-            {formatNumber(data.documents.length, locale)}
-          </span>
+        <div className="border-border-subtle space-y-2 border-t pt-3">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-text-secondary">{tBirth('sidebar.officeSelected')}</span>
+            <span className="text-text-primary text-right font-semibold">{deathOfficeLabel}</span>
+          </div>
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-text-secondary">{tBirth('sidebar.docsAttached')}</span>
+            <span className="text-text-primary font-semibold tabular-nums">
+              {formatNumber(data.documents.length, locale)}
+            </span>
+          </div>
         </div>
 
         <p className="border-border-subtle text-text-secondary border-t pt-3 text-xs leading-relaxed">
@@ -459,12 +551,23 @@ export function DeathWizard() {
         className="flex min-h-[48px] w-full cursor-pointer items-center justify-between gap-3 px-4 py-2.5 text-left text-sm"
       >
         <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
-          <span className="text-brand-primary font-bold tabular-nums">
-            {tBirth('sidebar.sampleFee')}: {feeDisplay}
-          </span>
-          <span className="text-text-secondary text-xs">
-            · {tFee(`brackets.${bracketKey}.tab`)}
-          </span>
+          {feeGuidance.status === 'pending' ? (
+            <span className="text-brand-primary font-bold">
+              {tBirth('sidebar.feeTitle')} · {deathOfficeLabel}
+            </span>
+          ) : (
+            <>
+              <span className="text-brand-primary font-bold tabular-nums">
+                {tBirth('sidebar.feeTitle')}: {feeDisplay}
+              </span>
+              <span className="text-text-secondary text-xs">
+                ·{' '}
+                {feeGuidance.status === 'preliminary'
+                  ? tBirth('sidebar.feePreliminaryBadge')
+                  : deathPeriodText}
+              </span>
+            </>
+          )}
         </div>
         <ChevronDown
           className={`text-brand-primary h-4 w-4 shrink-0 transition-transform duration-150 ${mobileSummaryOpen ? 'rotate-180' : ''}`}
@@ -473,6 +576,19 @@ export function DeathWizard() {
       </button>
       {mobileSummaryOpen ? (
         <div className="border-border-subtle space-y-2 border-t px-4 py-3 text-xs">
+          {feeGuidance.status === 'pending' ? (
+            <p className="text-text-primary leading-relaxed font-medium">
+              {tBirth('sidebar.feePendingNote')}
+            </p>
+          ) : feeGuidance.status === 'preliminary' ? (
+            <p className="text-text-secondary leading-relaxed">
+              {tBirth('sidebar.feePreliminaryDeathNote')}
+            </p>
+          ) : null}
+          <div className="flex justify-between gap-2">
+            <span className="text-text-secondary">{tBirth('sidebar.officeSelected')}</span>
+            <span className="text-text-primary font-semibold">{deathOfficeLabel}</span>
+          </div>
           <div className="flex justify-between gap-2">
             <span className="text-text-secondary">{tBirth('sidebar.docsAttached')}</span>
             <span className="text-text-primary font-semibold tabular-nums">

@@ -52,7 +52,12 @@ import {
   isBirthSelfApplicationAllowed,
   resolveRegistrationFee,
 } from '@/lib/registration-rules';
-import { computeAgeBracket, computeSampleFeeBdt, isValidBdMobile } from '@/lib/validation';
+import {
+  mapAssistantRelationToBirthWizard,
+  resolveBirthWizardFeeGuidance,
+  type BirthApplyHandoffContext,
+} from '@/lib/registration-assistant';
+import { isValidBdMobile } from '@/lib/validation';
 import {
   birthStep1Schema,
   birthStep2Schema,
@@ -71,19 +76,62 @@ const BIRTH_DRAFT_KEY = 'bdris.draft.birth.v1';
 const DEMO_APP_ID = 'BDRIS-2026-BR-10421';
 const DEMO_OTP = '123456';
 
-export function BirthWizard() {
+export function BirthWizard({
+  incomingContext = {},
+}: {
+  incomingContext?: BirthApplyHandoffContext;
+} = {}) {
   const locale = useLocale() as Locale;
   const t = useTranslations('birthWizard');
   const tWiz = useTranslations('wizard');
   const tFee = useTranslations('feeFinder');
+  const tBirthSvc = useTranslations('birthService.guide');
   const tCommon = useTranslations('common');
   const tNav = useTranslations('nav');
   const { toast } = useToast();
 
+  const [activePreliminaryContext, setActivePreliminaryContext] =
+    React.useState<BirthApplyHandoffContext>(() => ({ ...incomingContext }));
   const [otpSent, setOtpSent] = React.useState(false);
   const [otpError, setOtpError] = React.useState<string | undefined>();
   const [mobileSummaryOpen, setMobileSummaryOpen] = React.useState(false);
   const isPaidDemo = useIsDemoPaid(DEMO_APP_ID);
+
+  const incomingPatch = React.useMemo<Partial<BirthFormData>>(() => {
+    const patch: Partial<BirthFormData> = {};
+    if (incomingContext.officeType) {
+      patch.officeType = incomingContext.officeType;
+    }
+    const mappedApplicant = mapAssistantRelationToBirthWizard(
+      incomingContext.applicantRelationship,
+      incomingContext.ageGroup,
+    );
+    if (mappedApplicant.applicantType) {
+      patch.applicantType = mappedApplicant.applicantType;
+    }
+    if (mappedApplicant.applicantRelation) {
+      patch.applicantRelation = mappedApplicant.applicantRelation;
+    }
+    return patch;
+  }, [incomingContext]);
+
+  const incomingContextSummary = React.useMemo(() => {
+    const parts: string[] = [];
+    if (incomingContext.ageGroup) {
+      parts.push(tBirthSvc(`age.${incomingContext.ageGroup}`));
+    }
+    if (incomingContext.officeType) {
+      parts.push(tBirthSvc(`location.${incomingContext.officeType}`));
+    }
+    if (incomingContext.applicantRelationship) {
+      parts.push(tBirthSvc(`relation.${incomingContext.applicantRelationship}`));
+    }
+    return parts.join(' · ') || undefined;
+  }, [incomingContext, tBirthSvc]);
+
+  const clearPreliminaryContext = React.useCallback(() => {
+    setActivePreliminaryContext({});
+  }, []);
 
   const translateErr = React.useCallback((code: string) => tWiz(`validation.${code}`), [tWiz]);
 
@@ -220,11 +268,17 @@ export function BirthWizard() {
   const wizard = useWizard<BirthFormData>({
     storageKey: BIRTH_DRAFT_KEY,
     initialData: INITIAL_BIRTH_DATA,
+    incomingPatch,
+    incomingContextSummary,
+    onDiscardIncomingContext: clearPreliminaryContext,
     steps,
     onSubmitFinal: (finalData) => {
       const mission = OVERSEAS_MISSIONS.find((m) => m.id === finalData.missionCountry);
-      const bracket = computeAgeBracket(finalData.dob);
-      const finalFee = computeSampleFeeBdt(bracket, finalData.officeType === 'mission');
+      const finalFeeRule = resolveRegistrationFee(
+        computeFeeTierFromIsoDate(finalData.dob),
+        finalData.officeType === 'mission' ? 'mission' : 'domestic',
+      );
+      const finalFee = finalFeeRule.amount;
       const geoBn = resolveGeoLabel(finalData.birthplaceAddress, 'bn');
       const geoEn = resolveGeoLabel(finalData.birthplaceAddress, 'en');
       recordDemoApplication({
@@ -254,15 +308,28 @@ export function BirthWizard() {
   const { data, errors, updateData, clearFieldError } = wizard;
 
   const isMission = data.officeType === 'mission';
-  const ageBracket = computeAgeBracket(data.dob);
-  const birthAgeCategory = computeBirthAgeCategoryFromIsoDate(data.dob);
-  const canApplySelf = isBirthSelfApplicationAllowed(birthAgeCategory);
-  const resolvedFeeRule = resolveRegistrationFee(
-    computeFeeTierFromIsoDate(data.dob),
-    isMission ? 'mission' : 'domestic',
-  );
-  const feeBdt = resolvedFeeRule.amount;
-  const feeDisplay = formatResolvedFee(resolvedFeeRule, locale, tCommon('free'));
+  const hasValidDob = parseIsoDate(data.dob) !== null;
+  const effectiveAgeCategory = hasValidDob
+    ? computeBirthAgeCategoryFromIsoDate(data.dob)
+    : activePreliminaryContext.ageGroup ?? null;
+  const canApplySelf =
+    effectiveAgeCategory === null ? true : isBirthSelfApplicationAllowed(effectiveAgeCategory);
+
+  const feeGuidance = resolveBirthWizardFeeGuidance({
+    dob: data.dob,
+    officeType: data.officeType,
+    preliminaryAgeGroup: activePreliminaryContext.ageGroup,
+    preliminaryOfficeType: activePreliminaryContext.officeType,
+  });
+  const feeBdt = feeGuidance.feeRule?.amount ?? 0;
+  const feeDisplay = feeGuidance.feeRule
+    ? formatResolvedFee(
+        feeGuidance.feeRule,
+        locale,
+        tCommon('free'),
+        feeGuidance.feeRule.isSampleFee ? tCommon('demoBadge') : undefined,
+      )
+    : '';
 
   const childOrderOptions = React.useMemo(
     () =>
@@ -442,7 +509,7 @@ export function BirthWizard() {
         ? t('fields.officePermanent')
         : data.officeType === 'mission'
           ? t('fields.officeMission')
-          : tWiz('review.notProvided');
+          : t('sidebar.officePending');
 
   const genderLabel =
     data.gender === 'male'
@@ -453,7 +520,14 @@ export function BirthWizard() {
           ? t('fields.genderThird')
           : tWiz('review.notProvided');
 
-  const ageBracketKey = isMission ? 'abroad' : ageBracket;
+  const ageBracketKey =
+    feeGuidance.scope === 'mission'
+      ? 'abroad'
+      : feeGuidance.tier === '46dTo5y'
+        ? 'age46dTo5y'
+        : feeGuidance.tier === 'over5y'
+          ? 'ageOver5y'
+          : 'age0to45';
 
   const isPost2001Birth = React.useMemo(() => {
     const parsed = parseIsoDate(data.dob);
@@ -475,16 +549,42 @@ export function BirthWizard() {
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4 text-sm">
-          <div className="border-brand-tint-border bg-brand-tint rounded-[var(--radius-sm)] border p-3.5">
-            <p className="text-brand-primary text-xs font-bold tracking-wider uppercase">
-              {t('sidebar.sampleFee')}
-            </p>
-            <p className="text-brand-primary mt-0.5 font-serif text-2xl font-bold tabular-nums [html[data-contrast=high]_&]:text-white">
-              {feeDisplay}
-            </p>
-            <p className="text-text-secondary mt-1 text-xs">
-              {t('sidebar.ageBracket')}: <strong>{tFee(`brackets.${ageBracketKey}.tab`)}</strong>
-            </p>
+          <div
+            data-fee-guidance-status={feeGuidance.status}
+            className="border-brand-tint-border bg-brand-tint rounded-[var(--radius-sm)] border p-3.5"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-1.5">
+              <p className="text-brand-primary text-xs font-bold tracking-wider uppercase">
+                {t('sidebar.feeTitle')}
+              </p>
+              {feeGuidance.status === 'preliminary' ? (
+                <span className="border-warning-border bg-warning-bg text-warning rounded-full border px-2 py-0.5 text-[10px] font-bold">
+                  {t('sidebar.feePreliminaryBadge')}
+                </span>
+              ) : null}
+            </div>
+
+            {feeGuidance.status === 'pending' ? (
+              <p className="text-text-primary mt-1.5 text-xs leading-relaxed font-medium">
+                {t('sidebar.feePendingNote')}
+              </p>
+            ) : (
+              <>
+                <p className="text-brand-primary mt-0.5 font-serif text-2xl font-bold tabular-nums [html[data-contrast=high]_&]:text-white">
+                  {feeDisplay}
+                </p>
+                <p className="text-text-secondary mt-1 text-xs">
+                  {feeGuidance.status === 'preliminary' ? (
+                    t('sidebar.feePreliminaryNote')
+                  ) : (
+                    <>
+                      {t('sidebar.ageBracket')}:{' '}
+                      <strong>{tFee(`brackets.${ageBracketKey}.tab`)}</strong>
+                    </>
+                  )}
+                </p>
+              </>
+            )}
           </div>
 
           <div className="border-border-subtle space-y-2 border-t pt-3">
@@ -517,12 +617,23 @@ export function BirthWizard() {
         className="flex min-h-[48px] w-full cursor-pointer items-center justify-between gap-3 px-4 py-2.5 text-left text-sm"
       >
         <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
-          <span className="text-brand-primary font-bold tabular-nums">
-            {t('sidebar.sampleFee')}: {feeDisplay}
-          </span>
-          <span className="text-text-secondary text-xs">
-            · {tFee(`brackets.${ageBracketKey}.tab`)}
-          </span>
+          {feeGuidance.status === 'pending' ? (
+            <span className="text-brand-primary font-bold">
+              {t('sidebar.feeTitle')} · {officeTypeLabel}
+            </span>
+          ) : (
+            <>
+              <span className="text-brand-primary font-bold tabular-nums">
+                {t('sidebar.feeTitle')}: {feeDisplay}
+              </span>
+              <span className="text-text-secondary text-xs">
+                ·{' '}
+                {feeGuidance.status === 'preliminary'
+                  ? t('sidebar.feePreliminaryBadge')
+                  : tFee(`brackets.${ageBracketKey}.tab`)}
+              </span>
+            </>
+          )}
         </div>
         <ChevronDown
           className={`text-brand-primary h-4 w-4 shrink-0 transition-transform duration-150 ${mobileSummaryOpen ? 'rotate-180' : ''}`}
@@ -531,6 +642,15 @@ export function BirthWizard() {
       </button>
       {mobileSummaryOpen ? (
         <div className="border-border-subtle space-y-2 border-t px-4 py-3 text-xs">
+          {feeGuidance.status === 'pending' ? (
+            <p className="text-text-primary leading-relaxed font-medium">
+              {t('sidebar.feePendingNote')}
+            </p>
+          ) : feeGuidance.status === 'preliminary' ? (
+            <p className="text-text-secondary leading-relaxed">
+              {t('sidebar.feePreliminaryNote')}
+            </p>
+          ) : null}
           <div className="flex justify-between gap-2">
             <span className="text-text-secondary">{t('sidebar.officeSelected')}</span>
             <span className="text-text-primary font-semibold">{officeTypeLabel}</span>
@@ -698,10 +818,13 @@ export function BirthWizard() {
                 error={errors['birth-dob']}
                 required
                 onChange={(next) => {
-                  const nextAge = computeBirthAgeCategoryFromIsoDate(next);
+                  const nextParsed = parseIsoDate(next);
+                  const nextAge = nextParsed ? computeBirthAgeCategoryFromIsoDate(next) : null;
                   const resetSelf =
-                    !isBirthSelfApplicationAllowed(nextAge) && data.applicantType === 'self';
-                  updateData(resetSelf ? { dob: next, applicantType: 'father' } : { dob: next });
+                    nextAge !== null &&
+                    !isBirthSelfApplicationAllowed(nextAge) &&
+                    data.applicantType === 'self';
+                  updateData(resetSelf ? { dob: next, applicantType: '' } : { dob: next });
                   clearFieldError('birth-dob');
                 }}
               />

@@ -61,7 +61,7 @@ export const INITIAL_DEATH_DATA: DeathFormData = {
   deceasedGender: '',
   deceasedFatherBn: '',
   deceasedMotherBn: '',
-  officeType: 'birthplace',
+  officeType: '',
   missionCountry: '',
   dateOfDeath: '',
   placeCategory: '',

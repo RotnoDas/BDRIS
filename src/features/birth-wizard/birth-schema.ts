@@ -70,7 +70,7 @@ export interface BirthFormData {
 }
 
 export const INITIAL_BIRTH_DATA: BirthFormData = {
-  officeType: 'birthplace',
+  officeType: '',
   missionCountry: '',
   firstNameBn: '',
   lastNameBn: '',
@@ -100,7 +100,7 @@ export const INITIAL_BIRTH_DATA: BirthFormData = {
   permanentAddress: { ...EMPTY_ADDRESS },
   sameAsPermanent: true,
   presentAddress: { ...EMPTY_ADDRESS },
-  applicantType: 'father',
+  applicantType: '',
   applicantRelation: '',
   applicantNameBn: '',
   applicantNameEn: '',

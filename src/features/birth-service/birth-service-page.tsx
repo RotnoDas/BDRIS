@@ -37,20 +37,26 @@ import { formatNumber } from '@/lib/format';
 import {
   computeChecklistReadiness,
   formatResolvedFee,
-  sanitizeBirthRelation,
   type AlternativeDocumentRequirement,
   type SingleDocumentRequirement,
 } from '@/lib/registration-rules';
+import {
+  acceptExampleSelections,
+  buildBirthApplyHref,
+  createBirthAssistantState,
+  deriveBirthAssistantView,
+  resetBirthAssistantState,
+  selectBirthAssistantField,
+  type BirthAssistantConfirmedMap,
+  type BirthAssistantField,
+  type BirthAssistantState,
+  type BirthAssistantValues,
+} from '@/lib/registration-assistant';
 import {
   downloadPrintableChecklist,
   type PrintableChecklistGroup,
 } from './checklist-export';
 import {
-  computeEligibilityPlan,
-  DEFAULT_ELIGIBILITY,
-  type AgeGroup,
-  type EligibilitySelection,
-  type RegistrationLocation,
   useBirthDocumentChecklist,
   useHasBirthDraft,
 } from './eligibility-data';
@@ -90,33 +96,32 @@ const RELATED_SERVICES = [
 ] as const;
 
 export function BirthServicePage({
-  initialAge,
-  initialLocation,
+  incomingSelections = {},
 }: {
-  initialAge?: AgeGroup;
-  initialLocation?: RegistrationLocation;
+  incomingSelections?: BirthAssistantConfirmedMap;
 } = {}) {
   const locale = useLocale() as Locale;
   const t = useTranslations('birthService');
   const tHeader = useTranslations('header');
   const tCommon = useTranslations('common');
 
-  // Preserve incoming non-sensitive preferences cleanly without auto-assuming birthPlace === abroad for mission!
-  const [selection, setSelection] = React.useState<EligibilitySelection>(() => ({
-    ...DEFAULT_ELIGIBILITY,
-    ...(initialAge ? { ageGroup: initialAge } : {}),
-    ...(initialLocation ? { location: initialLocation } : {}),
-  }));
-  // Explicitly distinguish preliminary default preview from confirmed/customized citizen selections
-  const [hasUserCustomized, setHasUserCustomized] = React.useState<boolean>(() =>
-    Boolean(initialAge || initialLocation),
+  // Strict 3-state model: INITIAL (example only) -> PARTIAL (confirmed subset) -> COMPLETE (all 4 confirmed)
+  const [assistantState, setAssistantState] = React.useState<BirthAssistantState>(() =>
+    createBirthAssistantState(incomingSelections),
   );
-  const [mobileStep, setMobileStep] = React.useState(0);
+  const [mobileStep, setMobileStep] = React.useState(() => {
+    if (incomingSelections.ageGroup && !incomingSelections.birthLocation) return 1;
+    return 0;
+  });
   const { checkedIds, toggleDoc, resetChecklist } = useBirthDocumentChecklist();
   const hasSavedDraft = useHasBirthDraft();
   const [liveStatus, setLiveStatus] = React.useState('');
 
-  const plan = React.useMemo(() => computeEligibilityPlan(selection), [selection]);
+  const view = React.useMemo(() => deriveBirthAssistantView(assistantState), [assistantState]);
+  const { mode, plan } = view;
+  const displayValues =
+    mode === 'initial' ? assistantState.exampleValues : assistantState.confirmed;
+
   const readiness = React.useMemo(
     () =>
       computeChecklistReadiness(
@@ -130,18 +135,39 @@ export function BirthServicePage({
   const totalMandatory = readiness.mandatoryTotal;
   const remainingMandatory = Math.max(0, totalMandatory - completedCount);
   const progressPct = readiness.mandatoryPct;
-  const feeDisplay = formatResolvedFee(
-    plan.feeRule,
-    locale,
-    tCommon('free'),
-    plan.feeRule.isSampleFee ? t('guide.sampleWord') : undefined,
+
+  const feeDisplay = view.feeRule
+    ? formatResolvedFee(
+        view.feeRule,
+        locale,
+        tCommon('free'),
+        view.feeRule.isSampleFee ? t('guide.sampleWord') : undefined,
+      )
+    : assistantState.confirmed.ageGroup
+      ? t('summary.feePendingOffice')
+      : t('summary.feePendingAge');
+
+  const officeDisplay = view.officeKey
+    ? t(`summary.officeType.${view.officeKey}`)
+    : t('summary.officePending');
+
+  const applyHref = React.useMemo(
+    () => buildBirthApplyHref(assistantState.confirmed),
+    [assistantState.confirmed],
   );
 
-  const nextActionText = readiness.allMandatoryReady
-    ? t('summary.nextActionReady')
-    : t('summary.nextActionRemaining', {
-        count: formatNumber(remainingMandatory, locale),
-      });
+  const nextActionText =
+    mode === 'initial'
+      ? t('summary.nextActionInitial')
+      : mode === 'partial'
+        ? t('summary.nextActionPartial', {
+            remaining: formatNumber(view.remainingCount, locale),
+          })
+        : readiness.allMandatoryReady
+          ? t('summary.nextActionReady')
+          : t('summary.nextActionRemaining', {
+              count: formatNumber(remainingMandatory, locale),
+            });
 
   const handleJumpToAssistant = () => {
     const heading = document.getElementById('eligibility-guide-heading');
@@ -153,34 +179,23 @@ export function BirthServicePage({
     }
   };
 
-  const handlePatchSelection = React.useCallback(
-    (patch: Partial<EligibilitySelection>) => {
-      setHasUserCustomized(true);
-      setSelection((prev) => {
-        const nextAge = patch.ageGroup ?? prev.ageGroup;
-        const nextBirthPlace = patch.birthPlace ?? prev.birthPlace;
-        let nextLocation = patch.location ?? prev.location;
-        if (nextBirthPlace === 'abroad' && nextLocation === 'birthplace') {
-          // Do not automatically assume foreign birth === overseas mission; default to Bangladesh permanent address
-          nextLocation = 'permanent';
-        }
-        const next: EligibilitySelection = {
-          ageGroup: nextAge,
-          birthPlace: nextBirthPlace,
-          relation: sanitizeBirthRelation(nextAge, patch.relation ?? prev.relation),
-          location: nextLocation,
-        };
-        const nextPlan = computeEligibilityPlan(next);
-        const nextFee = formatResolvedFee(
-          nextPlan.feeRule,
-          locale,
-          tCommon('free'),
-          nextPlan.feeRule.isSampleFee ? t('guide.sampleWord') : undefined,
-        );
+  const handleSelectField = React.useCallback(
+    <K extends BirthAssistantField>(field: K, value: BirthAssistantValues[K]) => {
+      setAssistantState((prev) => {
+        const next = selectBirthAssistantField(prev, field, value);
+        const nextView = deriveBirthAssistantView(next);
+        const nextFee = nextView.feeRule
+          ? formatResolvedFee(
+              nextView.feeRule,
+              locale,
+              tCommon('free'),
+              nextView.feeRule.isSampleFee ? t('guide.sampleWord') : undefined,
+            )
+          : t('summary.feePendingOffice');
         setLiveStatus(
           t('summary.liveAnnouncement', {
             fee: nextFee,
-            count: formatNumber(nextPlan.mandatoryRequirements.length, locale),
+            count: formatNumber(nextView.plan.mandatoryRequirements.length, locale),
           }),
         );
         return next;
@@ -189,9 +204,30 @@ export function BirthServicePage({
     [locale, t, tCommon],
   );
 
+  const handleAcceptExample = React.useCallback(() => {
+    setAssistantState((prev) => {
+      const next = acceptExampleSelections(prev);
+      const nextView = deriveBirthAssistantView(next);
+      const nextFee = nextView.feeRule
+        ? formatResolvedFee(
+            nextView.feeRule,
+            locale,
+            tCommon('free'),
+            nextView.feeRule.isSampleFee ? t('guide.sampleWord') : undefined,
+          )
+        : tCommon('free');
+      setLiveStatus(
+        t('summary.liveAnnouncement', {
+          fee: nextFee,
+          count: formatNumber(nextView.plan.mandatoryRequirements.length, locale),
+        }),
+      );
+      return next;
+    });
+  }, [locale, t, tCommon]);
+
   const handleResetAll = () => {
-    setSelection(DEFAULT_ELIGIBILITY);
-    setHasUserCustomized(false);
+    setAssistantState(resetBirthAssistantState());
     resetChecklist();
     setMobileStep(0);
     setLiveStatus(t('guide.resetAllAnnouncement'));
@@ -268,10 +304,25 @@ export function BirthServicePage({
       generatedLabel: t('printSheet.noPersonalDataNote'),
       conditionsHeading: t('summary.title'),
       conditions: [
-        { label: t('summary.ageLabel'), value: t(`guide.age.${selection.ageGroup}`) },
-        { label: t('summary.birthPlaceLabel'), value: t(`guide.place.${selection.birthPlace}`) },
-        { label: t('summary.applicantLabel'), value: t(`guide.relation.${selection.relation}`) },
-        { label: t('summary.officeLabel'), value: t(`summary.officeType.${plan.officeKey}`) },
+        {
+          label: t('summary.ageLabel'),
+          value: displayValues.ageGroup
+            ? t(`guide.age.${displayValues.ageGroup}`)
+            : t('summary.notSelectedYet'),
+        },
+        {
+          label: t('summary.birthPlaceLabel'),
+          value: displayValues.birthLocation
+            ? t(`guide.place.${displayValues.birthLocation}`)
+            : t('summary.notSelectedYet'),
+        },
+        {
+          label: t('summary.applicantLabel'),
+          value: displayValues.applicantRelationship
+            ? t(`guide.relation.${displayValues.applicantRelationship}`)
+            : t('summary.notSelectedYet'),
+        },
+        { label: t('summary.officeLabel'), value: officeDisplay },
         { label: t('summary.feeLabel'), value: feeDisplay },
       ],
       readinessLabel: t('summary.docsProgressLabel'),
@@ -322,7 +373,7 @@ export function BirthServicePage({
 
               <div className="grid grid-cols-1 gap-2 min-[360px]:grid-cols-2 sm:flex sm:flex-wrap sm:items-center lg:shrink-0 [html[data-large-text=true]_&]:grid-cols-1">
                 <Link
-                  href="/services/birth/apply"
+                  href={applyHref}
                   className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-[var(--radius-sm)] bg-white px-4 py-2 text-xs font-bold text-[#003E30] shadow-[var(--shadow-sm)] transition-colors hover:bg-[#EAF4F0] sm:min-h-[48px] sm:px-5 sm:text-base [html[data-contrast=high]_&]:bg-brand-primary [html[data-contrast=high]_&]:text-[#080D0B]"
                 >
                   <Baby className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -432,82 +483,143 @@ export function BirthServicePage({
               {/* Left ~58%: Guided 4-Question Selection Panel */}
               <div id="birth-assistant-questions" className="min-w-0 lg:col-span-7">
                 <BirthAssistantQuestions
-                  selection={selection}
-                  onPatchSelection={handlePatchSelection}
+                  confirmed={assistantState.confirmed}
+                  invalidations={assistantState.lastInvalidations}
+                  onSelectField={handleSelectField}
                   onResetAll={handleResetAll}
                   mobileStep={mobileStep}
                   onMobileStepChange={setMobileStep}
                 />
               </div>
 
-              {/* Right ~42%: Single Authoritative Personalized Result Summary (No Duplicate Mobile Fee/Buttons!) */}
+              {/* Right ~42%: Single Authoritative 3-State Result Summary (Initial / Partial / Complete) */}
               <aside aria-label={t('summary.ariaLabel')} className="min-w-0 lg:col-span-5">
                 <Card accentTop variant="elevated" className="flex h-full flex-col justify-between">
                   <CardHeader className="pb-2">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span
+                        data-assistant-mode={mode}
                         className={
-                          hasUserCustomized
+                          mode === 'complete'
                             ? 'border-success-border bg-success-bg text-success inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-bold'
-                            : 'border-warning-border bg-warning-bg text-warning inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-bold'
+                            : mode === 'partial'
+                              ? 'border-info-border bg-info-bg text-info inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-bold'
+                              : 'border-warning-border bg-warning-bg text-warning inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-bold'
                         }
                       >
-                        {hasUserCustomized
+                        {mode === 'complete'
                           ? t('summary.confirmedBadge')
-                          : t('summary.preliminaryBadge')}
+                          : mode === 'partial'
+                            ? t('summary.partialBadge', {
+                                done: formatNumber(view.confirmedCount, locale),
+                                total: formatNumber(view.totalCount, locale),
+                              })
+                            : t('summary.preliminaryBadge')}
                       </span>
-                      {!hasUserCustomized ? (
+                      {mode === 'initial' ? (
                         <button
                           type="button"
-                          onClick={() => setHasUserCustomized(true)}
+                          onClick={handleAcceptExample}
                           className="text-brand-primary cursor-pointer text-xs font-bold underline underline-offset-4 hover:opacity-80"
                         >
                           {t('summary.confirmDefaultBtn')}
                         </button>
-                      ) : null}
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={handleJumpToAssistant}
+                          className="text-brand-primary cursor-pointer text-xs font-bold underline underline-offset-4 hover:opacity-80"
+                        >
+                          {t('summary.editSelectionBtn')}
+                        </button>
+                      )}
                     </div>
                     <CardTitle as="h3" className="pt-1 text-base sm:text-lg">
-                      {hasUserCustomized ? t('summary.title') : t('summary.preliminaryTitle')}
+                      {mode === 'complete'
+                        ? t('summary.title')
+                        : mode === 'partial'
+                          ? t('summary.partialTitle')
+                          : t('summary.preliminaryTitle')}
                     </CardTitle>
-                    {!hasUserCustomized ? (
+                    {mode === 'initial' ? (
                       <p className="text-text-secondary text-xs leading-relaxed">
                         {t('summary.preliminaryNote')}
+                      </p>
+                    ) : mode === 'partial' ? (
+                      <p className="text-text-secondary text-xs leading-relaxed font-medium">
+                        {view.isIncomingAgeAndOfficePartial
+                          ? t('summary.incomingAgeOfficeNote')
+                          : t('summary.partialProgressNote', {
+                              done: formatNumber(view.confirmedCount, locale),
+                              total: formatNumber(view.totalCount, locale),
+                              remaining: formatNumber(view.remainingCount, locale),
+                            })}
                       </p>
                     ) : null}
                   </CardHeader>
 
                   <CardContent className="flex flex-1 flex-col justify-between space-y-3">
-                    {/* Compact 2-Col Metadata Grid + Fee */}
+                    {/* Compact 2-Col Metadata Grid + Fee (Displays ONLY confirmed values in partial/complete) */}
                     <dl className="border-border-subtle bg-canvas grid grid-cols-2 gap-x-3 gap-y-2 rounded-[var(--radius-md)] border p-3 text-xs sm:text-sm">
                       <div className="min-w-0">
                         <dt className="text-text-secondary text-xs font-medium">
                           {t('summary.ageLabel')}
                         </dt>
-                        <dd className="text-text-primary font-bold">
-                          {t(`guide.age.${selection.ageGroup}`)}
+                        <dd
+                          className={
+                            displayValues.ageGroup
+                              ? 'text-text-primary font-bold'
+                              : 'text-text-muted font-medium italic'
+                          }
+                        >
+                          {displayValues.ageGroup
+                            ? t(`guide.age.${displayValues.ageGroup}`)
+                            : t('summary.notSelectedYet')}
                         </dd>
                       </div>
                       <div className="min-w-0">
                         <dt className="text-text-secondary text-xs font-medium">
                           {t('summary.birthPlaceLabel')}
                         </dt>
-                        <dd className="text-text-primary font-bold">
-                          {t(`guide.place.${selection.birthPlace}`)}
+                        <dd
+                          className={
+                            displayValues.birthLocation
+                              ? 'text-text-primary font-bold'
+                              : 'text-text-muted font-medium italic'
+                          }
+                        >
+                          {displayValues.birthLocation
+                            ? t(`guide.place.${displayValues.birthLocation}`)
+                            : t('summary.notSelectedYet')}
                         </dd>
                       </div>
                       <div className="min-w-0">
                         <dt className="text-text-secondary text-xs font-medium">
                           {t('summary.applicantLabel')}
                         </dt>
-                        <dd className="text-text-primary font-bold">
-                          {t(`guide.relation.${selection.relation}`)}
+                        <dd
+                          className={
+                            displayValues.applicantRelationship
+                              ? 'text-text-primary font-bold'
+                              : 'text-text-muted font-medium italic'
+                          }
+                        >
+                          {displayValues.applicantRelationship
+                            ? t(`guide.relation.${displayValues.applicantRelationship}`)
+                            : t('summary.notSelectedYet')}
                         </dd>
                       </div>
                       <div className="min-w-0">
                         <dt className="text-text-secondary text-xs font-medium">
                           {t('summary.feeLabel')}
                         </dt>
-                        <dd className="text-brand-primary font-serif text-base font-bold tabular-nums [html[data-contrast=high]_&]:text-white">
+                        <dd
+                          className={
+                            view.feeRule
+                              ? 'text-brand-primary font-serif text-base font-bold tabular-nums [html[data-contrast=high]_&]:text-white'
+                              : 'text-text-secondary text-xs leading-snug font-semibold'
+                          }
+                        >
                           {feeDisplay}
                         </dd>
                       </div>
@@ -515,8 +627,14 @@ export function BirthServicePage({
                         <dt className="text-text-secondary text-xs font-medium">
                           {t('summary.officeLabel')}
                         </dt>
-                        <dd className="text-text-primary text-xs font-bold sm:text-sm">
-                          {t(`summary.officeType.${plan.officeKey}`)}
+                        <dd
+                          className={
+                            view.officeKey
+                              ? 'text-text-primary text-xs font-bold sm:text-sm'
+                              : 'text-text-muted text-xs font-medium italic sm:text-sm'
+                          }
+                        >
+                          {officeDisplay}
                         </dd>
                       </div>
                     </dl>
@@ -559,10 +677,10 @@ export function BirthServicePage({
                       </p>
                     </div>
 
-                    {/* Single Authoritative Action Set: Apply, Print, Download, Start Over */}
+                    {/* Single Authoritative Action Set: Apply (with confirmed context), Print, Download, Start Over */}
                     <div className="space-y-2">
                       <Button asChild size="sm" className="min-h-[46px] w-full text-sm sm:text-base">
-                        <Link href="/services/birth/apply">
+                        <Link href={applyHref}>
                           <span>{t('hero.primaryCta')}</span>
                           <ArrowRight className="h-4 w-4" aria-hidden="true" />
                         </Link>
@@ -613,6 +731,8 @@ export function BirthServicePage({
 
           {/* 05. FULL-WIDTH BALANCED DOCUMENT READINESS CHECKLIST (Directly Underneath Assistant) */}
           <BirthDocumentChecklist
+            mode={mode}
+            remainingCount={view.remainingCount}
             plan={plan}
             checkedIds={checkedIds}
             onToggleDoc={toggleDoc}
@@ -887,19 +1007,31 @@ export function BirthServicePage({
         <dl className="mt-4 grid grid-cols-2 gap-3 rounded border border-neutral-300 bg-neutral-50 p-3 text-xs">
           <div>
             <dt className="font-semibold text-neutral-600">{t('summary.ageLabel')}</dt>
-            <dd className="font-bold">{t(`guide.age.${selection.ageGroup}`)}</dd>
+            <dd className="font-bold">
+              {displayValues.ageGroup
+                ? t(`guide.age.${displayValues.ageGroup}`)
+                : t('summary.notSelectedYet')}
+            </dd>
           </div>
           <div>
             <dt className="font-semibold text-neutral-600">{t('summary.birthPlaceLabel')}</dt>
-            <dd className="font-bold">{t(`guide.place.${selection.birthPlace}`)}</dd>
+            <dd className="font-bold">
+              {displayValues.birthLocation
+                ? t(`guide.place.${displayValues.birthLocation}`)
+                : t('summary.notSelectedYet')}
+            </dd>
           </div>
           <div>
             <dt className="font-semibold text-neutral-600">{t('summary.applicantLabel')}</dt>
-            <dd className="font-bold">{t(`guide.relation.${selection.relation}`)}</dd>
+            <dd className="font-bold">
+              {displayValues.applicantRelationship
+                ? t(`guide.relation.${displayValues.applicantRelationship}`)
+                : t('summary.notSelectedYet')}
+            </dd>
           </div>
           <div>
             <dt className="font-semibold text-neutral-600">{t('summary.officeLabel')}</dt>
-            <dd className="font-bold">{t(`summary.officeType.${plan.officeKey}`)}</dd>
+            <dd className="font-bold">{officeDisplay}</dd>
           </div>
           <div>
             <dt className="font-semibold text-neutral-600">{t('summary.feeLabel')}</dt>

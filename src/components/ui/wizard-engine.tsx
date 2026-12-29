@@ -50,6 +50,12 @@ export interface StoredWizardDraft<TData> {
 export interface UseWizardOptions<TData> {
   storageKey: string;
   initialData: TData;
+  /** Optional validated non-sensitive handoff patch from homepage or service assistant */
+  incomingPatch?: Partial<TData>;
+  /** Human-readable localized summary of incoming context (shown in conflict / prefill notice) */
+  incomingContextSummary?: string;
+  /** Optional callback invoked when user chooses to resume draft or discard incoming context */
+  onDiscardIncomingContext?: () => void;
   steps: readonly WizardStepConfig<TData>[];
   onSubmitFinal?: (data: TData) => void;
 }
@@ -118,13 +124,22 @@ function writeDeviceMode(next: DevicePrivacyMode): void {
 export function useWizard<TData>({
   storageKey,
   initialData,
+  incomingPatch,
+  incomingContextSummary,
+  onDiscardIncomingContext,
   steps,
   onSubmitFinal,
 }: UseWizardOptions<TData>) {
+  const hasIncomingPatch = Boolean(incomingPatch && Object.keys(incomingPatch).length > 0);
+  const hasIncomingContext = Boolean(hasIncomingPatch || incomingContextSummary);
+  const mergedInitialData = React.useMemo<TData>(
+    () => (hasIncomingPatch ? { ...initialData, ...incomingPatch } : initialData),
+    [initialData, incomingPatch, hasIncomingPatch],
+  );
   const [stepIndex, setStepIndex] = React.useState(0);
   const [stepDirection, setStepDirection] = React.useState<1 | -1>(1);
-  const [data, setData] = React.useState<TData>(initialData);
-  const dataRef = React.useRef<TData>(initialData);
+  const [data, setData] = React.useState<TData>(() => mergedInitialData);
+  const dataRef = React.useRef<TData>(mergedInitialData);
   const [errors, setErrors] = React.useState<WizardFieldErrors>({});
   const [completedSteps, setCompletedSteps] = React.useState<Set<number>>(() => new Set());
   const deviceMode = React.useSyncExternalStore(
@@ -134,6 +149,7 @@ export function useWizard<TData>({
   );
   const [draftDismissed, setDraftDismissed] = React.useState(false);
   const [draftSavedNotice, setDraftSavedNotice] = React.useState(false);
+  const [incomingActive, setIncomingActive] = React.useState(hasIncomingContext);
   const [submitted, setSubmitted] = React.useState(false);
   const [validationTick, setValidationTick] = React.useState(0);
 
@@ -262,8 +278,28 @@ export function useWizard<TData>({
     setCompletedSteps(completed);
     setDraftDismissed(true);
     setDraftSavedNotice(true);
+    setIncomingActive(false);
+    onDiscardIncomingContext?.();
     setErrors({});
-  }, [savedDraft]);
+  }, [savedDraft, onDiscardIncomingContext]);
+
+  const applyIncomingAndDiscardDraft = React.useCallback(() => {
+    try {
+      window.localStorage.removeItem(storageKey);
+      notifyDraft(storageKey);
+    } catch {
+      // Ignore
+    }
+    setDraftDismissed(true);
+    dataRef.current = mergedInitialData;
+    setData(mergedInitialData);
+    setStepIndex(0);
+    setCompletedSteps(new Set());
+    setErrors({});
+    setDraftSavedNotice(false);
+    setIncomingActive(hasIncomingContext);
+    setSubmitted(false);
+  }, [mergedInitialData, storageKey, hasIncomingContext]);
 
   const discardDraft = React.useCallback(() => {
     try {
@@ -279,8 +315,10 @@ export function useWizard<TData>({
     setCompletedSteps(new Set());
     setErrors({});
     setDraftSavedNotice(false);
+    setIncomingActive(false);
+    onDiscardIncomingContext?.();
     setSubmitted(false);
-  }, [initialData, storageKey]);
+  }, [initialData, storageKey, onDiscardIncomingContext]);
 
   const validateCurrentStep = React.useCallback(
     (overrideData?: TData): WizardFieldErrors => {
@@ -379,6 +417,8 @@ export function useWizard<TData>({
     return steps.slice(stepIndex, steps.length - 1).reduce((sum, s) => sum + s.estimatedMinutes, 0);
   }, [stepIndex, steps]);
 
+  const hasIncomingConflict = Boolean(savedDraft && incomingActive && hasIncomingContext);
+
   return {
     stepIndex,
     stepDirection,
@@ -393,10 +433,14 @@ export function useWizard<TData>({
     setDeviceMode,
     savedDraft,
     hasStoredDraft,
+    hasIncomingConflict,
+    incomingActive,
+    incomingContextSummary,
     draftSavedNotice,
     submitted,
     remainingMinutes,
     resumeDraft,
+    applyIncomingAndDiscardDraft,
     discardDraft,
     goNext,
     goBack,
@@ -601,32 +645,59 @@ export function WizardShell<TData>({
       </div>
 
       <div className="bdris-container mt-7 space-y-6">
-        {/* Resume Draft Banner */}
+        {/* Resume Draft OR Incoming Context Conflict Banner (Never Silently Overwrites Saved Drafts) */}
         {wizard.savedDraft && !isConfirmationStep ? (
-          <div className="no-print">
+          <div className="no-print" data-wizard-draft-banner={wizard.hasIncomingConflict ? 'conflict' : 'resume'}>
             <Alert
-              variant="info"
-              title={t('resumeTitle')}
+              variant={wizard.hasIncomingConflict ? 'warning' : 'info'}
+              title={wizard.hasIncomingConflict ? t('conflictTitle') : t('resumeTitle')}
               description={
                 <div className="mt-1 space-y-3">
                   <p>
-                    {t('resumeBody', {
-                      step: formatNumber(wizard.savedDraft.stepIndex + 1, locale),
-                      date: savedDateLabel,
-                    })}
+                    {wizard.hasIncomingConflict
+                      ? t('conflictBody', {
+                          step: formatNumber(wizard.savedDraft.stepIndex + 1, locale),
+                          date: savedDateLabel,
+                          summary: wizard.incomingContextSummary ?? '',
+                        })
+                      : t('resumeBody', {
+                          step: formatNumber(wizard.savedDraft.stepIndex + 1, locale),
+                          date: savedDateLabel,
+                        })}
                   </p>
                   <div className="flex flex-wrap gap-2">
                     <Button size="sm" variant="primary" onClick={wizard.resumeDraft}>
                       <Check className="h-4 w-4" aria-hidden="true" />
                       <span>{t('resumeBtn')}</span>
                     </Button>
-                    <Button size="sm" variant="outline" onClick={wizard.discardDraft}>
-                      <RotateCcw className="h-4 w-4" aria-hidden="true" />
-                      <span>{t('startFreshBtn')}</span>
-                    </Button>
+                    {wizard.hasIncomingConflict ? (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={wizard.applyIncomingAndDiscardDraft}
+                      >
+                        <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                        <span>{t('useNewSelectionsBtn')}</span>
+                      </Button>
+                    ) : (
+                      <Button size="sm" variant="outline" onClick={wizard.discardDraft}>
+                        <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                        <span>{t('startFreshBtn')}</span>
+                      </Button>
+                    )}
                   </div>
                 </div>
               }
+            />
+          </div>
+        ) : wizard.incomingActive && wizard.incomingContextSummary && !isConfirmationStep ? (
+          <div className="no-print" data-wizard-prefill-banner="true">
+            <Alert
+              variant="info"
+              title={t('prefilledContextTitle')}
+              description={t('prefilledContextBody', {
+                summary: wizard.incomingContextSummary,
+              })}
             />
           </div>
         ) : null}

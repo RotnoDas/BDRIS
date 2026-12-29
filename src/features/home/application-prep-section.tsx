@@ -26,6 +26,7 @@ import {
   type RegistrationFeeTier,
   type RegistrationOfficeScope,
 } from '@/lib/registration-rules';
+import { buildBirthApplyHref, buildDeathApplyHref } from '@/lib/registration-assistant';
 
 type PreviewServiceType = 'birth' | 'death';
 const BIRTH_AGE_OPTIONS: readonly BirthAgeCategory[] = [
@@ -46,6 +47,7 @@ export const ApplicationPrepSection = React.memo(function ApplicationPrepSection
   const [locationScope, setLocationScope] = React.useState<RegistrationOfficeScope>('domestic');
   const [birthAge, setBirthAge] = React.useState<BirthAgeCategory>('0to45');
   const [deathPeriod, setDeathPeriod] = React.useState<RegistrationFeeTier>('0to45');
+  const [hasUserInteracted, setHasUserInteracted] = React.useState(false);
 
   const resolvedTier: RegistrationFeeTier =
     serviceType === 'birth' ? getBirthFeeTierForAge(birthAge) : deathPeriod;
@@ -73,13 +75,34 @@ export const ApplicationPrepSection = React.memo(function ApplicationPrepSection
             ? (['b46d_1', 'b46d_2', 'b46d_3'] as const)
             : (['bOver5_1', 'bOver5_2', 'bOver5_3'] as const);
 
-  // Carry forward exact non-sensitive age & location enums — NEVER misclassifies minors > 5 as adults!
-  const checklistHref =
-    serviceType === 'death'
-      ? '/services/death'
-      : `/services/birth?age=${birthAge}&loc=${locationScope === 'mission' ? 'mission' : 'birthplace'}#eligibility-guide`;
+  // Preserve valid homepage deep links without assuming birthplace vs permanent for domestic
+  // and without sending unconfirmed example defaults when user has not interacted yet.
+  const checklistHref = React.useMemo(() => {
+    if (serviceType === 'death') return '/services/death';
+    if (!hasUserInteracted) return '/services/birth#eligibility-guide';
+    const sp = new URLSearchParams();
+    sp.set('age', birthAge);
+    if (locationScope === 'mission') {
+      sp.set('loc', 'mission');
+    }
+    return `/services/birth?${sp.toString()}#eligibility-guide`;
+  }, [serviceType, hasUserInteracted, birthAge, locationScope]);
 
-  const applyHref = serviceType === 'death' ? '/services/death/apply' : '/services/birth/apply';
+  const applyHref = React.useMemo(() => {
+    if (!hasUserInteracted) {
+      return serviceType === 'death' ? '/services/death/apply' : '/services/birth/apply';
+    }
+    if (serviceType === 'death') {
+      return buildDeathApplyHref({
+        delay: deathPeriod,
+        officeType: locationScope === 'mission' ? 'mission' : undefined,
+      });
+    }
+    return buildBirthApplyHref({
+      ageGroup: birthAge,
+      registrationOffice: locationScope === 'mission' ? 'mission' : undefined,
+    });
+  }, [hasUserInteracted, serviceType, deathPeriod, birthAge, locationScope]);
 
   return (
     <section
@@ -135,7 +158,10 @@ export const ApplicationPrepSection = React.memo(function ApplicationPrepSection
                       key={id}
                       type="button"
                       aria-pressed={active}
-                      onClick={() => setServiceType(id)}
+                      onClick={() => {
+                        setServiceType(id);
+                        setHasUserInteracted(true);
+                      }}
                       className={cn(
                         'inline-flex min-h-[44px] min-w-0 cursor-pointer items-center justify-center gap-2 rounded-[9px] border px-3 py-1.5 text-sm font-semibold transition-colors',
                         active
@@ -169,7 +195,10 @@ export const ApplicationPrepSection = React.memo(function ApplicationPrepSection
                       key={id}
                       type="button"
                       aria-pressed={active}
-                      onClick={() => setLocationScope(id)}
+                      onClick={() => {
+                        setLocationScope(id);
+                        setHasUserInteracted(true);
+                      }}
                       className={cn(
                         'inline-flex min-h-[44px] min-w-0 cursor-pointer items-center justify-center gap-2 rounded-[9px] border px-3 py-1.5 text-sm font-semibold transition-colors',
                         active
@@ -201,7 +230,10 @@ export const ApplicationPrepSection = React.memo(function ApplicationPrepSection
                         key={ageOpt}
                         type="button"
                         aria-pressed={active}
-                        onClick={() => setBirthAge(ageOpt)}
+                        onClick={() => {
+                          setBirthAge(ageOpt);
+                          setHasUserInteracted(true);
+                        }}
                         className={cn(
                           'inline-flex min-h-[44px] min-w-0 cursor-pointer items-center justify-center rounded-[9px] border px-2.5 py-1.5 text-center text-xs leading-snug font-semibold break-words transition-colors sm:text-sm',
                           active
@@ -223,7 +255,10 @@ export const ApplicationPrepSection = React.memo(function ApplicationPrepSection
                         key={p}
                         type="button"
                         aria-pressed={active}
-                        onClick={() => setDeathPeriod(p)}
+                        onClick={() => {
+                          setDeathPeriod(p);
+                          setHasUserInteracted(true);
+                        }}
                         className={cn(
                           'inline-flex min-h-[44px] min-w-0 cursor-pointer items-center justify-center rounded-[9px] border px-2.5 py-1.5 text-center text-xs leading-snug font-semibold break-words transition-colors sm:text-sm',
                           active
@@ -248,9 +283,21 @@ export const ApplicationPrepSection = React.memo(function ApplicationPrepSection
             {/* Top Row: Applicable Fee + Relevant Office */}
             <div className="border-brand-tint-border grid gap-2.5 border-b pb-2.5 sm:grid-cols-2">
               <div className="min-w-0 space-y-0.5">
-                <span className="text-brand-primary text-xs font-bold tracking-wider uppercase [html[data-contrast=high]_&]:text-white">
-                  {feeRule.isVerifiedFreeRule ? t('preview.verifiedFreeHeading') : t('feeHeading')}
-                </span>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-brand-primary text-xs font-bold tracking-wider uppercase [html[data-contrast=high]_&]:text-white">
+                    {feeRule.isVerifiedFreeRule ? t('preview.verifiedFreeHeading') : t('feeHeading')}
+                  </span>
+                  <span
+                    className={cn(
+                      'rounded-full border px-2 py-0.5 text-[11px] font-bold',
+                      hasUserInteracted
+                        ? 'border-success-border bg-success-bg text-success'
+                        : 'border-warning-border bg-warning-bg text-warning',
+                    )}
+                  >
+                    {hasUserInteracted ? t('preview.selectedBadge') : t('preview.sampleBadge')}
+                  </span>
+                </div>
                 <p className="text-brand-primary font-serif text-2xl font-bold break-words tabular-nums sm:text-[26px] [html[data-contrast=high]_&]:text-white">
                   {feeDisplay}
                 </p>
